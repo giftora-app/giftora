@@ -76,23 +76,11 @@ export default function Admin() {
 
     setDeletingId(business.id);
     setStatus("Deleting business data…");
-    const steps = [
-      ["reward_redemptions", "business_id"],
-      ["visits", "business_id"],
-      ["rewards", "business_id"],
-      ["customers", "business_id"],
-    ] as const;
-    for (const [table, column] of steps) {
-      const { error } = await supabase.from(table).delete().eq(column, business.id);
-      if (error) {
-        setStatus("Could not finish deletion at " + table + ": " + error.message + ". Master Admin login is safe; please ask for help before retrying.");
-        setDeletingId(null);
-        return;
-      }
-    }
-    const { error } = await supabase.from("businesses").delete().eq("id", business.id);
+    const { error } = await supabase.rpc("delete_giftora_business", {
+      p_business_id: business.id,
+    });
     if (error) {
-      setStatus("Related data was removed, but business profile deletion failed: " + error.message);
+      setStatus("Deletion failed: " + error.message + ". Your Master Admin login is safe; no login or role is deleted.");
       setDeletingId(null);
       return;
     }
