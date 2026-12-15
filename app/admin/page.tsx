@@ -16,23 +16,22 @@ export default function Admin() {
   const [status, setStatus] = useState("Checking admin access…");
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [loading, setLoading] = useState(true);
+  const [authorized, setAuthorized] = useState(false);
 
   useEffect(() => {
+    let active = true;
     async function load() {
       if (!supabase) {
-        setStatus("Supabase connection is not configured.");
-        setLoading(false);
+        if (active) { setStatus("Supabase connection is not configured."); setLoading(false); }
         return;
       }
 
       const { data: { user }, error: userError } = await supabase.auth.getUser();
-      if (userError) {
-        setStatus("Account check error: " + userError.message);
+      if (!active) return;
+      if (userError || !user) {
+        setStatus("Please sign in with your Master Admin account.");
         setLoading(false);
-        return;
-      }
-      if (!user) {
-        window.location.href = "/login";
+        window.location.replace("/login");
         return;
       }
 
@@ -42,32 +41,45 @@ export default function Admin() {
         .eq("user_id", user.id)
         .maybeSingle();
 
-      if (roleError) {
-        setStatus("Role check error: " + roleError.message + " (code: " + roleError.code + ")");
+      if (!active) return;
+      if (roleError || roleData?.role !== "master_admin") {
+        setStatus(roleError ? "Could not verify admin access." : "This account does not have Master Admin access.");
         setLoading(false);
-        return;
-      }
-      if (roleData?.role !== "master_admin") {
-        setStatus("This account does not have Master Admin access.");
-        setLoading(false);
+        if (!roleError) window.location.replace("/dashboard");
         return;
       }
 
+      setAuthorized(true);
       setStatus("Master Admin verified");
       const { data, error } = await supabase
         .from("businesses")
         .select("id, business_name, address, phone, opening_hours, created_at")
         .order("created_at", { ascending: false });
 
+      if (!active) return;
       if (error) {
-        setStatus("Admin verified, but businesses could not load: " + error.message + " (code: " + error.code + ")");
+        setStatus("Admin verified, but businesses could not load: " + error.message);
       } else {
         setBusinesses(data ?? []);
       }
       setLoading(false);
     }
     load();
+    return () => { active = false; };
   }, []);
+
+  if (!authorized) {
+    return (
+      <main className="shell">
+        <nav className="nav"><Link href="/" className="brand">GIFTORA</Link></nav>
+        <section className="panel adminpanel">
+          <span className="tag">SECURE PLATFORM CONTROL</span>
+          <h1>Master Admin</h1>
+          <p>{status}</p>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <main className="shell">
@@ -75,7 +87,6 @@ export default function Admin() {
         <Link href="/" className="brand">GIFTORA</Link>
         <Link href="/dashboard">Business dashboard</Link>
       </nav>
-
       <section className="panel adminpanel">
         <span className="tag">PLATFORM CONTROL</span>
         <h1>Master Admin</h1>
@@ -84,14 +95,9 @@ export default function Admin() {
           <article><span>Total businesses</span><strong>{businesses.length}</strong></article>
         </div>
       </section>
-
       <section className="panel">
         <h2>All Businesses</h2>
-        {loading ? (
-          <p>Loading businesses…</p>
-        ) : businesses.length === 0 ? (
-          <p>No business profiles found yet.</p>
-        ) : (
+        {loading ? <p>Loading businesses…</p> : businesses.length === 0 ? <p>No business profiles found yet.</p> : (
           <div style={{ display: "grid", gap: 14 }}>
             {businesses.map((business) => (
               <article key={business.id} style={{ border: "1px solid #ececf2", borderRadius: 12, padding: 16 }}>
