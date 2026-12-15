@@ -9,12 +9,13 @@ export default function Dashboard(){
   const [needsSetup,setNeedsSetup]=useState(false);
   useEffect(()=>{async function load(){
     if(!supabase){setMessage("Supabase connection is not configured.");return;}
-    const {data:{user}}=await supabase.auth.getUser();
+    const {data:{user},error:userError}=await supabase.auth.getUser();
+    if(userError){setMessage("Account check error: "+userError.message);return;}
     if(!user){window.location.href="/login";return;}
     setEmail(user.email??"");
     const {data,error}=await supabase.from("businesses").select("business_name").eq("owner_id",user.id).maybeSingle();
     if(data?.business_name){setBusiness(data.business_name);setMessage("Your business workspace is ready.");}
-    else if(error){setMessage("We could not load your business profile. Please try again.");}
+    else if(error){setMessage("Business profile error: "+error.message+" (code: "+error.code+")");}
     else {setNeedsSetup(true);setMessage("Your account is signed in. Add your business details to get started.");}
   }load();},[]);
   async function logout(){await supabase?.auth.signOut();window.location.href="/login";}
