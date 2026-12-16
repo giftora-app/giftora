@@ -1,18 +1,22 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
-type BusinessInfo = { id: string; business_name: string; logo_url: string | null; };
+type BusinessInfo = { id: string; business_name: string; logo_url: string | null };
 
 export default function VisitPage() {
   const params = useParams<{ businessId: string }>();
+  const router = useRouter();
   const businessId = params.businessId;
   const [business, setBusiness] = useState<BusinessInfo | null>(null);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [message, setMessage] = useState("Loading business…");
+  const [otp, setOtp] = useState("");
+  const [verified, setVerified] = useState(false);
+  const [otpSent, setOtpSent] = useState(false);
+  const [message, setMessage] = useState("Loading Business...");
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
@@ -20,56 +24,89 @@ export default function VisitPage() {
     let active = true;
     async function load() {
       if (!supabase || !businessId) { setMessage("Check-in Is Unavailable. Please Try Again."); return; }
-      const { data, error } = await supabase.rpc("giftora_public_business", { p_business_id: businessId });
+      const [{ data, error }, { data: authData }] = await Promise.all([
+        supabase.rpc("giftora_public_business", { p_business_id: businessId }),
+        supabase.auth.getUser()
+      ]);
       if (!active) return;
       if (error || !data) { setMessage("Business Nahi Mila Ya Check-in Active Nahi Hai."); return; }
       setBusiness(data as BusinessInfo);
-      setMessage("");
+      const user = authData.user;
+      if (user?.phone && user.phone_confirmed_at) {
+        setPhone(user.phone);
+        setVerified(true);
+        setMessage("Aapka Mobile Number Verified Hai. Apna Naam Dalein.");
+      } else {
+        setMessage("Is Business Mein Visit Add Karne Ke Liye Mobile OTP Verify Karein.");
+      }
     }
     load();
     return () => { active = false; };
   }, [businessId]);
 
+  async function sendOtp(e: React.FormEvent) {
+    e.preventDefault();
+    if (!supabase || loading) return;
+    const clean = phone.trim();
+    const digits = clean.replace(/\\D/g, "");
+    if (digits.length < 10 || digits.length > 15) { setMessage("Sahi Mobile Number Country Code Ke Saath Dalein."); return; }
+    setLoading(true); setMessage("");
+    const { error } = await supabase.auth.signInWithOtp({ phone: clean, options: { shouldCreateUser: true } });
+    setLoading(false);
+    if (error) { setMessage("OTP Send Nahi Hua. Mobile OTP Service Setup Check Karein. " + error.message); return; }
+    setOtpSent(true);
+    setMessage("Aapke Mobile Number Par OTP Bheja Gaya Hai.");
+  }
+
+  async function verifyOtp(e: React.FormEvent) {
+    e.preventDefault();
+    if (!supabase || loading) return;
+    setLoading(true); setMessage("");
+    const { error } = await supabase.auth.verifyOtp({ phone: phone.trim(), token: otp.trim(), type: "sms" });
+    setLoading(false);
+    if (error) { setMessage("OTP Verify Nahi Hua. Code Check Karke Dobara Try Karein."); return; }
+    setVerified(true); setOtpSent(false); setOtp("");
+    setMessage("Mobile Number Verify Ho Gaya. Ab Apna Naam Dalein.");
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!supabase || loading || !business) return;
+    if (!supabase || loading || !business || !verified) return;
     const cleanName = name.trim();
-    const cleanPhone = phone.trim();
-    const digits = cleanPhone.replace(/\\D/g, "");
     if (cleanName.length < 2) { setMessage("Kripya Apna Sahi Naam Dalein."); return; }
-    if (digits.length < 10 || digits.length > 15) { setMessage("Kripya 10 Se 15 Digit Ka Sahi Mobile Number Dalein."); return; }
-
-    setLoading(true);
-    setMessage("");
-    const { error } = await supabase.rpc("giftora_request_visit", {
-      p_business_id: businessId, p_customer_name: cleanName, p_customer_phone: cleanPhone
+    setLoading(true); setMessage("");
+    const { error } = await supabase.rpc("giftora_request_verified_visit", {
+      p_business_id: businessId, p_customer_name: cleanName
     });
     setLoading(false);
-    if (error) { setMessage("Visit Request Submit Nahi Hui. Kripya Details Check Karke Dobara Try Karein Ya Staff Se Madad Lein."); return; }
+    if (error) { setMessage("Visit Request Submit Nahi Hui. " + error.message); return; }
     setSubmitted(true);
   }
 
-  return (
-    <main className="auth">
-      <section className="panel">
-        <span className="tag">GIFTORA CHECK-IN</span>
-        {business?.logo_url && <img src={business.logo_url} alt="Business logo" style={{ width: 88, height: 88, objectFit: "contain", marginBottom: 12 }} />}
-        <h1>{business?.business_name ?? "Business Check-in"}</h1>
-        {submitted ? <>
-          <h2>Request Sent!</h2>
-          <p>Aapki Visit Request Staff Ko Mil Gayi Hai. Staff Approve Karega Tabhi Visit Count Hogi. Kripya Counter Par Staff Ko Batayein.</p>
-        </> : <>
-          <p>Apna Naam Aur Mobile Number Bharein. Staff Aapki Visit Verify Karke Approve Karega.</p>
-          <form onSubmit={submit} style={{ display: "grid", gap: 12 }}>
-            <label>Your Name<input required minLength={2} maxLength={80} value={name} onChange={e => setName(e.target.value)} placeholder="Apna Naam" autoComplete="name" /></label>
-            <label>Mobile Number<input required type="tel" inputMode="tel" maxLength={20} value={phone} onChange={e => setPhone(e.target.value)} placeholder="Mobile Number" autoComplete="tel" /></label>
-            <button className="button" disabled={loading || !business}>{loading ? "Submitting…" : "Send Visit Request"}</button>
-          </form>
-          <small>Abhi Mobile Number Par OTP Nahi Aata. Visit Sirf Staff Approval Ke Baad Count Hogi.</small>
-        </>}
-        {message && <p role="status" aria-live="polite">{message}</p>}
-        <Link className="ghost" href="/">Giftora Home</Link>
-      </section>
-    </main>
-  );
+  return <main className="auth"><section className="panel">
+    <span className="tag">GIFTORA CUSTOMER CHECK-IN</span>
+    {business?.logo_url && <img src={business.logo_url} alt="Business Logo" style={{ width: 88, height: 88, objectFit: "contain", marginBottom: 12 }} />}
+    <h1>{business?.business_name ?? "Business Check-in"}</h1>
+    {submitted ? <>
+      <h2>Visit Request Sent!</h2>
+      <p>Aapki Visit Request {business?.business_name} Ko Mil Gayi Hai. Staff Approve Karega Tabhi Visit Count Hogi.</p>
+      <button className="button" onClick={() => router.push("/customer/dashboard/" + businessId)}>View My Rewards</button>
+    </> : !verified ? <>
+      {!otpSent ? <form onSubmit={sendOtp} style={{ display: "grid", gap: 12 }}>
+        <p>Apna Mobile Number Dalein. OTP Verify Hone Ke Baad {business?.business_name || "Is Business"} Mein Visit Add Kar Sakte Hain.</p>
+        <label>Mobile Number<input required type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+91 98765 43210" /></label>
+        <button className="button" disabled={loading}>{loading ? "Sending OTP..." : "Send OTP"}</button>
+      </form> : <form onSubmit={verifyOtp} style={{ display: "grid", gap: 12 }}>
+        <label>Verification Code<input required inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={otp} onChange={e => setOtp(e.target.value)} placeholder="Enter OTP" /></label>
+        <button className="button" disabled={loading}>{loading ? "Verifying..." : "Verify OTP"}</button>
+        <button type="button" className="ghost" onClick={() => { setOtpSent(false); setOtp(""); }}>Change Mobile Number</button>
+      </form>}
+    </> : <form onSubmit={submit} style={{ display: "grid", gap: 12 }}>
+      <p>Mobile Number Verified: {phone}. Apna Naam Dalein. Staff Approval Ke Baad Visit Count Hogi.</p>
+      <label>Your Name<input required minLength={2} maxLength={80} value={name} onChange={e => setName(e.target.value)} placeholder="Apna Naam" autoComplete="name" /></label>
+      <button className="button" disabled={loading || !business}>{loading ? "Submitting..." : "Send Visit Request"}</button>
+    </form>}
+    {message && <p role="status" aria-live="polite">{message}</p>}
+    <Link className="ghost" href="/">GIFTORA Home</Link>
+  </section></main>;
 }
