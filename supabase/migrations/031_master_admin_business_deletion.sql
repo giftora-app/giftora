@@ -5,7 +5,7 @@ RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
-AS $
+AS $$
 DECLARE
   owner_user_id uuid;
 BEGIN
