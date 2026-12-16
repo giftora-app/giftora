@@ -21,9 +21,9 @@ export default function Login() {
   }
 
   return (
-    <main className="auth">
-      <Link href="/" className="brand">GIFTORA</Link>
-      <form className="panel" onSubmit={submit}>
+    <main className="auth auth-premium">
+      <Link href="/" className="brand auth-brand">GIFTORA</Link>
+      <form className="panel auth-card" onSubmit={submit}>
         <span className="tag">BUSINESS PORTAL</span>
         <h1>Welcome back</h1>
         <p>Sign in to manage your business rewards.</p>
