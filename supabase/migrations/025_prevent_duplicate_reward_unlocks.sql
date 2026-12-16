@@ -11,6 +11,11 @@ DECLARE
   total_visits integer;
   journey_row public.customer_reward_journeys%ROWTYPE;
 BEGIN
+  -- Serialize concurrent approved visits for the same customer/business.
+  PERFORM pg_advisory_xact_lock(
+    hashtextextended(NEW.business_id::text || ':' || NEW.customer_id::text, 0)
+  );
+
   SELECT *
   INTO journey_row
   FROM public.customer_reward_journeys
