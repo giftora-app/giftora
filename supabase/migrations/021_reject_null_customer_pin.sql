@@ -131,9 +131,10 @@ BEGIN
             WHERE u.customer_id=c.id AND u.reward_id=r.id AND u.business_id=c.business_id
               AND u.redeemed_at IS NULL AND u.expires_at>now()
             ORDER BY u.unlocked_at DESC LIMIT 1),
-          'expired',EXISTS(SELECT 1 FROM public.customer_reward_unlocks u
+          'expired',COALESCE((SELECT (u.redeemed_at IS NULL AND u.expires_at<=now())
+            FROM public.customer_reward_unlocks u
             WHERE u.customer_id=c.id AND u.reward_id=r.id AND u.business_id=c.business_id
-              AND u.redeemed_at IS NULL AND u.expires_at<=now())
+            ORDER BY u.unlocked_at DESC LIMIT 1),false)
         ))
         FROM public.rewards r
         WHERE r.business_id=c.business_id AND r.active=true
