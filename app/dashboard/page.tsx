@@ -198,7 +198,7 @@ export default function Dashboard() {
 
         <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
           <h2>Customer Visit Requests</h2>
-          <p>Customer QR Code Scan Karke Apna Naam Aur Mobile Number Submit Karega. Aap Yahan Request Check Karke Visit Approve Ya Reject Kar Sakte Hain. Approval Ke Baad Hi Visit Customer Ke Account Mein Add Hogi.</p>
+          <p>Customer Aapke Unique QR Code Ko Scan Karke Aapke Business Page Par Aayega. Mobile OTP Verify Karke Naam Dalega. Aap Yahan Visit Approve Ya Reject Kar Sakte Hain. Approval Ke Baad Hi Aapke Business Ki Visit Count Hogi.</p>
           {pendingVisits.length === 0 ? <p>Abhi Koi New Visit Request Nahi Hai.</p> : <div style={{ display: "grid", gap: 10 }}>
             {pendingVisits.map(visit => <article key={visit.id} style={{ border: "1px solid #ececf2", borderRadius: 12, padding: 14, display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
               <div><b>{visit.customer_name}</b><p style={{ margin: "4px 0" }}>{visit.customer_phone}</p><small>{new Date(visit.created_at).toLocaleString()}</small></div>
@@ -230,7 +230,7 @@ export default function Dashboard() {
           </div>}
         </section>
         <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
-          <h2>Your Business QR Code</h2><p>Customer Apne Mobile Camera Se QR Code Scan Karke Aapke Check-in Page Par Pahunch Sakta Hai.</p>{qrImage ? <div style={{ display: "grid", justifyItems: "start", gap: 10 }}><img src={qrImage} alt="Business QR code" style={{ width: 240, height: 240, border: "1px solid #ececf2", borderRadius: 12, padding: 8, background: "white" }} /><a className="button" href={qrImage} download={(business.business_name || "business").replace(/[^a-z0-9]+/gi, "-").toLowerCase() + "-giftora-qr.png"}>Download QR Code</a></div> : <p>QR code tayyar nahi ho paya. Page refresh karke dekhein.</p>}<p style={{ marginTop: 12 }}>Customer QR Code Scan Karke Apni Details Submit Karega. Aapki Approval Ke Baad Hi Visit Count Hogi.</p>
+          <h2>Your Business QR Code</h2><p>Ye QR Code Sirf Aapke Business ID Se Juda Hai. Customer Scan Karega To Seedha Aapke Business Ke Page Par Aayega.</p>{qrImage ? <div style={{ display: "grid", justifyItems: "start", gap: 10 }}><img src={qrImage} alt="Business QR code" style={{ width: 240, height: 240, border: "1px solid #ececf2", borderRadius: 12, padding: 8, background: "white" }} /><a className="button" href={qrImage} download={(business.business_name || "business").replace(/[^a-z0-9]+/gi, "-").toLowerCase() + "-giftora-qr.png"}>Download QR Code</a></div> : <p>QR code tayyar nahi ho paya. Page refresh karke dekhein.</p>}<p style={{ marginTop: 12 }}>Har Business Ka QR Alag Hai. Customers, Visits Aur Rewards Har Business Ke Liye Alag-Alag Rahenge.</p>
         </section>
       </>}
     </main>
