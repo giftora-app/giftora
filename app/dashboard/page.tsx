@@ -42,6 +42,11 @@ export default function Dashboard() {
   const [processingVisit, setProcessingVisit] = useState("");
   const [readyRewardCustomers, setReadyRewardCustomers] = useState<ReadyRewardCustomer[]>([]);
   const [redeemingReward, setRedeemingReward] = useState("");
+  const [editingRewardId, setEditingRewardId] = useState("");
+  const [editRewardName, setEditRewardName] = useState("");
+  const [editVisitsRequired, setEditVisitsRequired] = useState("6");
+  const [editRewardDescription, setEditRewardDescription] = useState("");
+  const [savingRewardEdit, setSavingRewardEdit] = useState(false);
 
   async function loadWorkspace(userId: string) {
     if (!supabase) return;
@@ -146,6 +151,46 @@ export default function Dashboard() {
     if (error) { setMessage("Reward Update Nahi Hua: " + error.message); return; }
     setRewards((current) => current.map((item) => item.id === reward.id ? { ...item, active: !item.active } : item));
     setMessage("Reward Status Update Ho Gaya Hai.");
+  }
+
+  function startRewardEdit(reward: Reward) {
+    setEditingRewardId(reward.id);
+    setEditRewardName(reward.reward_name);
+    setEditVisitsRequired(String(reward.visits_required));
+    setEditRewardDescription(reward.description ?? "");
+  }
+
+  function cancelRewardEdit() {
+    setEditingRewardId("");
+    setEditRewardName("");
+    setEditVisitsRequired("6");
+    setEditRewardDescription("");
+  }
+
+  async function saveRewardEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!supabase || !business || !editingRewardId) return;
+    const required = Number(editVisitsRequired);
+    if (!editRewardName.trim() || !Number.isInteger(required) || required < 1 || required > 100) {
+      setMessage("Reward Name Aur 1 Se 100 Tak Visits Ki Sankhya Dalein.");
+      return;
+    }
+    setSavingRewardEdit(true);
+    const { data, error } = await supabase.from("rewards")
+      .update({
+        reward_name: editRewardName.trim(),
+        visits_required: required,
+        description: editRewardDescription.trim() || null
+      })
+      .eq("id", editingRewardId)
+      .eq("business_id", business.id)
+      .select("id,reward_name,visits_required,description,active")
+      .single();
+    setSavingRewardEdit(false);
+    if (error) { setMessage("Reward Edit Nahi Hua: " + error.message); return; }
+    setRewards(current => current.map(item => item.id === editingRewardId ? data as Reward : item).sort((a,b) => a.visits_required - b.visits_required));
+    cancelRewardEdit();
+    setMessage("Reward Successfully Update Ho Gaya. Customer Page Par Nayi Settings Agli Login/Refresh Par Dikhegi.");
   }
 
   async function uploadLogo(selectedFile: File = logoFile as File) {
@@ -287,9 +332,22 @@ export default function Dashboard() {
           </form>
           <h3>Your Rewards</h3>
           {rewards.length === 0 ? <p>Abhi Koi Reward Add Nahi Kiya Gaya Hai.</p> : <div style={{ display: "grid", gap: 10 }}>
-            {rewards.map(reward => <article key={reward.id} style={{ border: "1px solid #ececf2", borderRadius: 12, padding: 14, display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-              <div><b>{reward.reward_name}</b><p style={{ margin: "4px 0" }}>{reward.visits_required} Visits Required {reward.description ? "• " + reward.description : ""}</p><small>{reward.active ? "Active" : "Paused"}</small></div>
-              <button className="ghost" type="button" onClick={() => toggleReward(reward)}>{reward.active ? "Pause Reward" : "Activate Reward"}</button>
+            {rewards.map(reward => <article key={reward.id} style={{ border: "1px solid #ececf2", borderRadius: 12, padding: 14, display: "grid", gap: 12 }}>
+              {editingRewardId === reward.id ? <form onSubmit={saveRewardEdit} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 12 }}>
+                <label>Reward Name<input required value={editRewardName} onChange={e => setEditRewardName(e.target.value)} /></label>
+                <label>Visits Required<select value={editVisitsRequired} onChange={e => setEditVisitsRequired(e.target.value)} style={{ width: "100%", padding: 12, border: "1px solid var(--line)", borderRadius: 10 }}>{[6,8].map(count => <option key={count} value={count}>{count} Visits</option>)}</select></label>
+                <label>Reward Details (Optional)<input value={editRewardDescription} onChange={e => setEditRewardDescription(e.target.value)} placeholder="Example: Any Regular Coffee" /></label>
+                <div style={{ display: "flex", gap: 8, alignItems: "end", flexWrap: "wrap" }}>
+                  <button className="button" type="submit" disabled={savingRewardEdit}>{savingRewardEdit ? "Saving..." : "Save Changes"}</button>
+                  <button className="ghost" type="button" onClick={cancelRewardEdit} disabled={savingRewardEdit}>Cancel</button>
+                </div>
+              </form> : <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+                <div><b>{reward.reward_name}</b><p style={{ margin: "4px 0" }}>{reward.visits_required} Visits Required {reward.description ? "• " + reward.description : ""}</p><small>{reward.active ? "Active" : "Paused"}</small></div>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <button className="ghost" type="button" onClick={() => startRewardEdit(reward)}>Edit Reward</button>
+                  <button className="ghost" type="button" onClick={() => toggleReward(reward)}>{reward.active ? "Pause Reward" : "Activate Reward"}</button>
+                </div>
+              </div>}
             </article>)}
           </div>}
         </section>
