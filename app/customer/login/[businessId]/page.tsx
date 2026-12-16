@@ -74,11 +74,11 @@ export default function CustomerPinLogin() {
       @media(max-width:370px){.profile{display:none}.brand{font-size:21px}.hero-icon{font-size:45px}.box-grid{gap:3px}.box-number{font-size:9px}}
     `}</style>
     <header className="topbar">
-      <div className="brand-wrap"><span className="brand-gift">🎁</span><div><div className="brand">GIFTORA</div><div className="tagline">Visit • Collect • Win</div></div></div>
+      <div className="brand-wrap">{business?.logo_url ? <img src={business.logo_url} alt={business.business_name+" Logo"} style={{width:42,height:42,objectFit:"contain",borderRadius:12,background:"#fff",padding:3}} /> : <span className="brand-gift">🎁</span>}<div><div className="brand">{business?.business_name || "GIFTORA"}</div><div className="tagline">{business ? "Your Rewards & Visits" : "Visit • Collect • Win"}</div>{business && <div style={{fontSize:10,opacity:.78,marginTop:3}}>Powered By GIFTORA</div>}</div></div>
       {data&&<><div className="profile"><span className="profile-icon">👤</span><span>{business?.business_name||"Customer"}<br/><small>{data.phone}</small></span></div><button className="logout" onClick={()=>{setData(null);setPin("");setMessage("");}}>Logout</button></>}
     </header>
     {!data ? <section className="login-card">
-      <span className="pill">GIFTORA CUSTOMER</span><h1>Customer Login</h1>
+      <span className="pill">SECURE CUSTOMER LOGIN</span><h1>Customer Login</h1>
       <p>Apna Mobile Number Aur Staff Se Mila 4-Digit PIN Dalein.</p>
       <form onSubmit={login} style={{display:"grid",gap:14}}>
         <label>Mobile Number<input required type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+91 98765 43210"/></label>
