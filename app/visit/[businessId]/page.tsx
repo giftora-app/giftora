@@ -93,7 +93,7 @@ export default function VisitPage() {
       <button className="button" onClick={() => router.push("/customer/dashboard/" + businessId)}>View My Rewards</button>
     </> : !verified ? <>
       {!otpSent ? <form onSubmit={sendOtp} style={{ display: "grid", gap: 12 }}>
-        <p>Apna Mobile Number Dalein. OTP Verify Hone Ke Baad {business?.business_name || "Is Business"} Mein Visit Add Kar Sakte Hain.</p>
+        <p style={{ background: "#f1edff", color: "#5540b8", borderLeft: "4px solid #6d4aff", borderRadius: 10, padding: "14px 16px", fontSize: 16, lineHeight: 1.65, fontWeight: 500, margin: "4px 0 10px" }}>Apna Mobile Number Dalein. OTP Verify Hone Ke Baad {business?.business_name || "Is Business"} Mein Visit Add Kar Sakte Hain.</p>
         <label>Mobile Number<input required type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+91 98765 43210" /></label>
         <button className="button" disabled={loading}>{loading ? "Sending OTP..." : "Send OTP"}</button>
       </form> : <form onSubmit={verifyOtp} style={{ display: "grid", gap: 12 }}>
@@ -107,6 +107,6 @@ export default function VisitPage() {
       <button className="button" disabled={loading || !business}>{loading ? "Submitting..." : "Send Visit Request"}</button>
     </form>}
     {message && <p role="status" aria-live="polite">{message}</p>}
-    <Link className="ghost" href="/">GIFTORA Home</Link>
+    <Link className="ghost" href="/" style={{ fontSize: 14, padding: "8px 12px", minHeight: 0, width: "fit-content", marginTop: 4 }}>GIFTORA Home</Link>
   </section></main>;
 }
