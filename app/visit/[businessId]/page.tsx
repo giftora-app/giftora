@@ -78,6 +78,6 @@ export default function VisitPage() {
     </form>}
     {message && <p role="status" aria-live="polite">{message}</p>}
     <Link className="ghost" href="/" style={{ fontSize: 14, padding: "8px 12px", minHeight: 0, width: "fit-content", marginTop: 4 }}>Home</Link>
-    <div style={{ textAlign: "center", color: "#91879f", fontSize: 11, marginTop: 16 }}>Powered By <b style={{ color: "#7040bd" }}>GIFTORA</b></div>
+    <div style={{ display:"flex",alignItems:"center",justifyContent:"center",gap:6,color:"#91879f",fontSize:11,marginTop:16 }}><img src="/giftora-icon.svg" alt="" style={{width:19,height:19,borderRadius:6}}/>Powered By <b style={{color:"#7040bd"}}>GIFTORA</b></div>
   </section></main>;
 }
