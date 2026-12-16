@@ -113,7 +113,7 @@ export default function CustomerPinLogin() {
         })}
       </section>
       <section className="history"><h2>◷ Visit History</h2><p>Aapki Is Business Ke Saath Visits.</p>
-        {business.visit_history.length===0?<p>Abhi Visit History Nahi Hai.</p>:business.visit_history.map((date,i)=><div className="history-row" key={date+"-"+i}><span className="check">✓</span><span className="visit-name">Visit #{business.total_visits-i}</span><strong className="visit-date">{prettyDate(date)}</strong></div>)}
+        {business.visit_history.length===0?<p>Abhi Visit History Nahi Hai.</p>:business.visit_history.map((date,i)=><div className="history-row" key={date+"-"+i}><span className="check">✓</span><span className="visit-name">Visit</span><strong className="visit-date">{prettyDate(date)}</strong></div>)}
       </section>
       <div className="footer">Powered By <b>GIFTORA</b> · Keep Visiting, Keep Unlocking!</div>
     </div> : <section className="login-card"><h2>Abhi Koi Approved Visit Nahi Hai</h2><p>Visit Approve Hone Ke Baad Yahan Details Dikhenge.</p></section>}
