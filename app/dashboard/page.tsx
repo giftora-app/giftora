@@ -47,6 +47,10 @@ export default function Dashboard() {
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [savingLogo, setSavingLogo] = useState(false);
   const [instagramUrl, setInstagramUrl] = useState("");
+  const [businessAddress, setBusinessAddress] = useState("");
+  const [businessPhone, setBusinessPhone] = useState("");
+  const [openingHours, setOpeningHours] = useState("");
+  const [editingBusinessProfile, setEditingBusinessProfile] = useState(false);
   const [googleReviewsUrl, setGoogleReviewsUrl] = useState("");
   const [minimumBillAmount, setMinimumBillAmount] = useState("0");
   const [savingMinimumBill, setSavingMinimumBill] = useState(false);
@@ -84,6 +88,9 @@ export default function Dashboard() {
     }
     setBusiness(data);
     setInstagramUrl(data.instagram_url ?? "");
+    setBusinessAddress(data.address ?? "");
+    setBusinessPhone(data.phone ?? "");
+    setOpeningHours(data.opening_hours ?? "");
     setGoogleReviewsUrl(data.google_reviews_url ?? "");
     setMinimumBillAmount(String(data.minimum_bill_amount ?? 0));
     const visitUrl = window.location.origin + "/visit/" + data.id;
@@ -255,7 +262,7 @@ export default function Dashboard() {
   }
 
 
-  async function saveBusinessLinks(e: React.FormEvent) {
+  async function saveBusinessProfile(e: React.FormEvent) {
     e.preventDefault();
     if (!supabase || !business) return;
     const validUrl = (value: string) => !value.trim() || /^https:\/\//i.test(value.trim());
@@ -264,30 +271,26 @@ export default function Dashboard() {
       return;
     }
     setSavingBusinessLinks(true);
-    const { error } = await supabase.from("businesses").update({
-      instagram_url: instagramUrl.trim() || null,
-      google_reviews_url: googleReviewsUrl.trim() || null
-    }).eq("id", business.id);
-    setSavingBusinessLinks(false);
-    if (error) { setMessage("Business Links Save Nahi Hue: " + error.message); return; }
-    setBusiness({ ...business, instagram_url: instagramUrl.trim() || null, google_reviews_url: googleReviewsUrl.trim() || null });
-    setMessage("Instagram Aur Google Reviews Links Save Ho Gaye.");
-  }
-
-  async function saveMinimumBill(e: React.FormEvent) {
-    e.preventDefault();
-    if (!supabase || !business) return;
     const amount = Number(minimumBillAmount);
     if (!Number.isFinite(amount) || amount < 0 || amount > 10000000) {
+      setSavingBusinessLinks(false);
       setMessage("Minimum Bill Amount Sahi Dalein. Zero Ka Matlab Koi Minimum Nahi.");
       return;
     }
-    setSavingMinimumBill(true);
-    const { error } = await supabase.from("businesses").update({ minimum_bill_amount: amount }).eq("id", business.id);
-    setSavingMinimumBill(false);
-    if (error) { setMessage("Minimum Bill Amount Save Nahi Hua: " + error.message); return; }
-    setBusiness({ ...business, minimum_bill_amount: amount });
-    setMessage("Minimum Bill Amount Save Ho Gaya.");
+    const updates = {
+      address: businessAddress.trim() || null,
+      phone: businessPhone.trim() || null,
+      opening_hours: openingHours.trim() || null,
+      instagram_url: instagramUrl.trim() || null,
+      google_reviews_url: googleReviewsUrl.trim() || null,
+      minimum_bill_amount: amount
+    };
+    const { error } = await supabase.from("businesses").update(updates).eq("id", business.id);
+    setSavingBusinessLinks(false);
+    if (error) { setMessage("Business Profile Save Nahi Hua: " + error.message); return; }
+    setBusiness({ ...business, ...updates });
+    setEditingBusinessProfile(false);
+    setMessage("Business Profile Successfully Update Ho Gaya.");
   }
 
   async function processVisit(visitId: string, approve: boolean) {
@@ -402,58 +405,38 @@ export default function Dashboard() {
             })}
           </div>}
         </section>
-        <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
-          <h2>Business Information</h2>
-          <p><b>Address:</b> {business.address || "Not Added"}</p>
-          <p><b>Mobile Number:</b> {business.phone || "Not Added"}</p>
-          <p><b>Opening Hours:</b> {business.opening_hours || "Not Added"}</p>
-          <form onSubmit={saveBusinessLinks} style={{ display: "grid", gap: 12, marginTop: 16, maxWidth: 560 }}>
-            <h3 style={{ marginBottom: 0 }}>Social Links</h3>
+        <section className="panel dashboard-panel" style={{ maxWidth: "none", marginTop: 20 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+            <h2 style={{ margin: 0 }}>Business Information</h2>
+            {!editingBusinessProfile && <button className="button" type="button" onClick={() => setEditingBusinessProfile(true)}>Edit Profile</button>}
+          </div>
+          {editingBusinessProfile ? <form onSubmit={saveBusinessProfile} style={{ display: "grid", gap: 12, marginTop: 16, maxWidth: 560 }}>
+            <label>Address<input value={businessAddress} onChange={e => setBusinessAddress(e.target.value)} placeholder="Enter Business Address" /></label>
+            <label>Mobile Number<input type="tel" value={businessPhone} onChange={e => setBusinessPhone(e.target.value)} placeholder="Enter Mobile Number" /></label>
+            <label>Opening Hours<input value={openingHours} onChange={e => setOpeningHours(e.target.value)} placeholder="Example: 10 AM - 10 PM" /></label>
             <label>Instagram Link<input type="url" value={instagramUrl} onChange={e => setInstagramUrl(e.target.value)} placeholder="https://www.instagram.com/yourpage/" /></label>
             <label>Google Reviews Link<input type="url" value={googleReviewsUrl} onChange={e => setGoogleReviewsUrl(e.target.value)} placeholder="https://g.page/r/your-review-link" /></label>
-            <button className="button" type="submit" disabled={savingBusinessLinks}>{savingBusinessLinks ? "Saving..." : "Save Business Links"}</button>
-          </form>
-          <form onSubmit={saveMinimumBill} style={{ display: "grid", gap: 10, maxWidth: 560, margin: "20px 0 0" }}>
-            <h3 style={{ marginBottom: 0 }}>Minimum Bill Amount (Private)</h3>
-            <label>Minimum Bill Amount (₹)<input type="number" min="0" step="0.01" value={minimumBillAmount} onChange={e => setMinimumBillAmount(e.target.value)} /></label>
+            <label>Minimum Bill Amount (Private) ₹<input type="number" min="0" step="0.01" value={minimumBillAmount} onChange={e => setMinimumBillAmount(e.target.value)} /></label>
             <small>0 Ka Matlab Minimum Bill Ki Koi Limit Nahi.</small>
-            <button className="button" type="submit" disabled={savingMinimumBill}>{savingMinimumBill ? "Saving..." : "Save Minimum Bill"}</button>
-          </form>
-        </section>
-        <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
-          <h2>Customer Rewards</h2>
-          <p>Reward Ke Liye Required Visits Set Karein.</p>
-          <form onSubmit={addReward} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12 }}>
-            <label>Reward Name<input required value={rewardName} onChange={e => setRewardName(e.target.value)} placeholder="Example: Free Coffee" /></label>
-            <div className="reward-choice"><label>Visits Required</label><div className="reward-options">{[6, 8].map(count => <button key={count} type="button" aria-pressed={visitsRequired === String(count)} className={visitsRequired === String(count) ? "reward-option selected" : "reward-option"} onClick={() => setVisitsRequired(String(count))}><strong>{count} Visits</strong><span>{count} Successful Visits Ke Baad</span></button>)}</div><small>Visit Sirf Aapke Approve Karne Ke Baad Count Hogi.</small></div>
-            <label>Reward Details<input value={rewardDescription} onChange={e => setRewardDescription(e.target.value)} placeholder="Example: Any Regular Coffee" /></label>
-            <label>Reward Category<select value={rewardCategory} onChange={e => setRewardCategory(e.target.value)}><option>Food</option><option>Drinks</option><option>Discount</option><option>Special Gift</option><option>Other</option></select></label>
-            <label>Reward Validity (1–100 Days)<input type="number" min="1" max="100" step="1" required value={rewardValidityDays} onChange={e => setRewardValidityDays(e.target.value)} placeholder="Enter Days" /></label>
-            <label>Terms & Conditions (Optional)<input value={rewardTerms} onChange={e => setRewardTerms(e.target.value)} placeholder="Example: Dine-in only, one-time use" /></label>
-            <button className="button" disabled={savingReward} style={{ alignSelf: "end", marginBottom: 18 }}>{savingReward ? "Save Ho Raha Hai..." : "Add Reward"}</button>
-          </form>
-          <h3>Your Rewards</h3>
-          {rewards.length === 0 ? <p>Abhi Koi Reward Add Nahi Kiya Gaya Hai.</p> : <div style={{ display: "grid", gap: 10 }}>
-            {rewards.map(reward => <article key={reward.id} style={{ border: "1px solid #ececf2", borderRadius: 12, padding: 14, display: "grid", gap: 12 }}>
-              {editingRewardId === reward.id ? <form onSubmit={saveRewardEdit} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 12 }}>
-                <label>Reward Name<input required value={editRewardName} onChange={e => setEditRewardName(e.target.value)} /></label>
-                <label>Visits Required<select value={editVisitsRequired} onChange={e => setEditVisitsRequired(e.target.value)} style={{ width: "100%", padding: 12, border: "1px solid var(--line)", borderRadius: 10 }}>{[6,8].map(count => <option key={count} value={count}>{count} Visits</option>)}</select></label>
-                <label>Reward Details<input value={editRewardDescription} onChange={e => setEditRewardDescription(e.target.value)} /></label>
-                <label>Reward Category<select value={editRewardCategory} onChange={e => setEditRewardCategory(e.target.value)}>{["Food","Drinks","Discount","Special Gift","Other"].map(v => <option key={v}>{v}</option>)}</select></label>
-                <label>Reward Validity (1–100 Days)<input type="number" min="1" max="100" step="1" required value={editRewardValidityDays} onChange={e => setEditRewardValidityDays(e.target.value)} placeholder="Enter Days" /></label>
-                <label>Terms & Conditions<input value={editRewardTerms} onChange={e => setEditRewardTerms(e.target.value)} placeholder="Example: Dine-in only, one-time use" /></label>
-                <div style={{ display: "flex", gap: 8, alignItems: "end", flexWrap: "wrap" }}>
-                  <button className="button" type="submit" disabled={savingRewardEdit}>{savingRewardEdit ? "Saving..." : "Save Changes"}</button>
-                  <button className="ghost" type="button" onClick={cancelRewardEdit} disabled={savingRewardEdit}>Cancel</button>
-                </div>
-              </form> : <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-                <div><b>{reward.reward_name}</b><p style={{ margin: "4px 0" }}>{reward.visits_required} Visits Required • {reward.category} • Valid {reward.validity_days} Days {reward.description ? "• " + reward.description : ""}{reward.terms_conditions ? " • " + reward.terms_conditions : ""}</p><small>{reward.active ? "Active" : "Paused"}</small></div>
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                  <button className="ghost" type="button" onClick={() => startRewardEdit(reward)}>Edit Reward</button>
-                  <button className="ghost" type="button" onClick={() => toggleReward(reward)}>{reward.active ? "Pause Reward" : "Activate Reward"}</button>
-                </div>
-              </div>}
-            </article>)}
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <button className="button" type="submit" disabled={savingBusinessLinks}>{savingBusinessLinks ? "Saving..." : "Save Changes"}</button>
+              <button className="ghost" type="button" onClick={() => {
+                setBusinessAddress(business.address ?? "");
+                setBusinessPhone(business.phone ?? "");
+                setOpeningHours(business.opening_hours ?? "");
+                setInstagramUrl(business.instagram_url ?? "");
+                setGoogleReviewsUrl(business.google_reviews_url ?? "");
+                setMinimumBillAmount(String(business.minimum_bill_amount ?? 0));
+                setEditingBusinessProfile(false);
+              }} disabled={savingBusinessLinks}>Cancel</button>
+            </div>
+          </form> : <div style={{ display: "grid", gap: 8, marginTop: 14 }}>
+            <p style={{ margin: 0 }}><b>Address:</b> {business.address || "Not Added"}</p>
+            <p style={{ margin: 0 }}><b>Mobile Number:</b> {business.phone || "Not Added"}</p>
+            <p style={{ margin: 0 }}><b>Opening Hours:</b> {business.opening_hours || "Not Added"}</p>
+            <p style={{ margin: 0 }}><b>Instagram Link:</b> {business.instagram_url || "Not Added"}</p>
+            <p style={{ margin: 0 }}><b>Google Reviews Link:</b> {business.google_reviews_url || "Not Added"}</p>
+            <p style={{ margin: 0 }}><b>Minimum Bill Amount (Private):</b> ₹{Number(business.minimum_bill_amount || 0).toFixed(2)}</p>
           </div>}
         </section>
         <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
