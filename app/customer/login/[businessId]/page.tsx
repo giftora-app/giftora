@@ -21,14 +21,14 @@ function GiftProgress({reward}:{reward:Reward}) {
     <div className="gift-box-grid">
       {Array.from({length:total},(_,i)=>{
         const opened=i<progress;
-        return <div className={`gift-slot ${opened?"opened":"locked"}`} key={i}>
+        return <div className={`gift-slot ${opened?"opened":"locked"}`} key={i} style={{background:opened?"linear-gradient(145deg,#e8ddff,#fff8e9)":"linear-gradient(145deg,#f0eef5,#fff)",border:opened?"1px solid #bca6f3":"1px solid #e2deeb",borderRadius:16,minHeight:82,boxShadow:opened?"0 3px 10px rgba(80,55,145,.08)":"none"}}>
           <span className="gift-emoji">{opened?"🎉":"🎁"}</span>
           <small>{opened?"Done":`Visit ${i+1}`}</small>
         </div>;
       })}
     </div>
-    <div className="gift-progress-track"><span style={{width:(progress/total*100)+"%"}}/></div>
-    <p className="gift-hint">{reward.eligible?"🎊 Mubarak Ho! Aapka Reward Ready Hai.":"Bas "+(total-progress)+" Aur Visit, Phir Gift Unlock Hoga!"}</p>
+    <div className="gift-progress-track" style={{background:"#e7e0f1",borderRadius:20,height:10}}><span style={{width:(progress/total*100)+"%",background:"linear-gradient(90deg,#5930c4,#9b78ee)",borderRadius:20}}/></div>
+    <p className="gift-hint" style={{background:"#eee5ff",color:"#4e2ba7",border:"1px solid #d9c9ff",borderRadius:13,padding:11,textAlign:"center"}}>{reward.eligible?"🎊 Mubarak Ho! Aapka Reward Ready Hai.":"Bas "+(total-progress)+" Aur Visit, Phir Gift Unlock Hoga!"}</p>
   </div>;
 }
 
@@ -76,10 +76,10 @@ export default function CustomerPinLogin() {
         <article><span>Last Visit</span><strong className="date-stat">{prettyDate(business.last_visit)}</strong></article>
         <article><span>Rewards Ready</span><strong>{business.rewards.filter(r=>r.eligible).length}</strong></article>
       </section>
-      <section className="customer-rewards-section">
+      <section className="customer-rewards-section" style={{background:"#fff",border:"1px solid #e4dafa",borderRadius:24,padding:22,boxShadow:"0 8px 28px rgba(62,39,120,.08)"}}>
         <div className="rewards-heading"><div><span className="tag">COLLECT & UNLOCK</span><h2>Your Gift Boxes</h2><p>Visits Complete Karo Aur Apna Reward Unlock Karo.</p></div><span className="heading-gift">🎁</span></div>
-        {business.rewards.length===0?<div className="customer-empty"><span>🎁</span><p>Is Business Ne Abhi Koi Active Reward Add Nahi Kiya Hai.</p></div>:business.rewards.map(r=><article className={`customer-reward-card ${r.eligible?"reward-unlocked":""}`} key={r.id}>
-          <div className="reward-card-title"><div><span className="reward-kicker">{r.eligible?"REWARD UNLOCKED":"YOUR NEXT GIFT"}</span><h3>{r.reward_name}</h3></div><span className="reward-badge">{r.eligible?"🎉":"🎁"}</span></div>
+        {business.rewards.length===0?<div className="customer-empty"><span>🎁</span><p>Is Business Ne Abhi Koi Active Reward Add Nahi Kiya Hai.</p></div>:business.rewards.map(r=><article className={`customer-reward-card ${r.eligible?"reward-unlocked":""}`} key={r.id} style={{background:"linear-gradient(135deg,#fff 0%,#f5f0ff 58%,#fffaf1 100%)",border:"1px solid #d9ccfa",borderRadius:22,padding:18,boxShadow:"0 7px 20px rgba(67,43,130,.09)"}}>
+          <div className="reward-card-title"><div><span className="reward-kicker" style={{background:"#e9e0ff",color:"#5030a7",borderRadius:18,padding:"6px 11px"}}>{r.eligible?"REWARD UNLOCKED":"YOUR NEXT GIFT"}</span><h3 style={{color:"#24164f",fontSize:25}}>{r.reward_name}</h3></div><span className="reward-badge">{r.eligible?"🎉":"🎁"}</span></div>
           {r.description&&<p className="reward-description">{r.description}</p>}
           <GiftProgress reward={r}/>
         </article>)}
