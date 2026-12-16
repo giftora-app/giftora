@@ -97,14 +97,14 @@ export default function CustomerPinLogin() {
       <section className="stats">
         <article className="stat"><span>Total Visits</span><strong>{journeyVisits}</strong></article>
         <article className="stat"><span>Last Visit</span><strong className="date">{prettyDate(business.last_visit)}</strong></article>
-        <article className="stat"><span>Rewards Ready</span><strong>{business.rewards.filter(r=>Boolean(r.unlocked_at)).length}</strong></article>
+        <article className="stat"><span>Rewards Ready</span><strong>{business.rewards.filter(r=>Boolean(r.unlocked_at) && !r.expired).length}</strong></article>
       </section>
       <section className="reward-panel">
         <div className="reward-head"><div><h2>🎁 Your Gift Boxes</h2><p>Har Visit Ke Saath Gift Ke Kareeb Pahunchein.</p></div><span className="reward-count">🎁 {business.rewards[0]?.visits_required||0} Boxes</span></div>
         {business.rewards.length===0?<div className="hint">Is Business Ne Abhi Koi Active Reward Add Nahi Kiya Hai.</div>:business.rewards.map(r=>{
           const total=Math.max(1,r.visits_required),progress=r.unlocked_at?total:Math.min(total,Math.max(0,Math.min(Number(r.progress||0),journeyVisits))),rewardClaimed=r.redeemed_count>0&&progress===0&&!r.unlocked_at;
           return <article className="reward-card" key={r.id}>
-            <div className="reward-title"><div><span className="pill">{r.unlocked_at?"REWARD UNLOCKED":r.expired?"REWARD EXPIRED":rewardClaimed?"REWARD REDEEMED":"YOUR NEXT GIFT"}</span><h3>{r.reward_name}</h3></div><span className="reward-emoji">{r.unlocked_at?"🏆":rewardClaimed?"🎉":"🎁"}</span></div>
+            <div className="reward-title"><div><span className="pill">{r.expired?"REWARD EXPIRED":r.unlocked_at?"REWARD UNLOCKED":rewardClaimed?"REWARD REDEEMED":"YOUR NEXT GIFT"}</span><h3>{r.reward_name}</h3></div><span className="reward-emoji">{r.unlocked_at?"🏆":rewardClaimed?"🎉":"🎁"}</span></div>
             {r.description&&<p className="description">{r.description}</p>}
             <div className="box-grid">{Array.from({length:total},(_,i)=><div className={`gift-box ${i<progress?"done":""}`} key={i}><span className="box-icon">{i<progress?"🎁":"🔒"}</span><span className="box-number">{i+1}</span></div>)}</div>
             <div className="progress-row"><div className="track"><div className="fill" style={{width:(progress/total*100)+"%"}}/></div><span className="progress-number">{progress}/{total}</span></div>
