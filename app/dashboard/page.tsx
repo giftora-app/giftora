@@ -9,6 +9,7 @@ type Business = {
   address: string | null;
   phone: string | null;
   opening_hours: string | null;
+  logo_url: string | null;
 };
 type Reward = {
   id: string;
@@ -29,12 +30,14 @@ export default function Dashboard() {
   const [visitsRequired, setVisitsRequired] = useState("6");
   const [rewardDescription, setRewardDescription] = useState("");
   const [savingReward, setSavingReward] = useState(false);
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [savingLogo, setSavingLogo] = useState(false);
 
   async function loadWorkspace(userId: string) {
     if (!supabase) return;
     const { data, error } = await supabase
       .from("businesses")
-      .select("id,business_name,address,phone,opening_hours")
+      .select("id,business_name,address,phone,opening_hours,logo_url")
       .eq("owner_id", userId)
       .maybeSingle();
     if (error) {
@@ -114,6 +117,28 @@ export default function Dashboard() {
     setMessage("Reward status updated.");
   }
 
+  async function uploadLogo() {
+    if (!supabase || !business || !logoFile) return;
+    if (!["image/png", "image/jpeg", "image/webp"].includes(logoFile.type) || logoFile.size > 2 * 1024 * 1024) {
+      setMessage("Logo PNG, JPG ya WEBP hona chahiye aur size 2 MB se kam.");
+      return;
+    }
+    setSavingLogo(true);
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) { setSavingLogo(false); setMessage("Please sign in again."); return; }
+    const ext = logoFile.name.split(".").pop()?.toLowerCase() || "png";
+    const path = user.id + "/" + business.id + "/logo-" + Date.now() + "." + ext;
+    const { error: uploadError } = await supabase.storage.from("business-logos").upload(path, logoFile, { upsert: true, contentType: logoFile.type });
+    if (uploadError) { setSavingLogo(false); setMessage("Logo upload needs storage setup: " + uploadError.message); return; }
+    const { data: publicUrl } = supabase.storage.from("business-logos").getPublicUrl(path);
+    const { error: saveError } = await supabase.from("businesses").update({ logo_url: publicUrl.publicUrl }).eq("id", business.id);
+    setSavingLogo(false);
+    if (saveError) { setMessage("Logo uploaded, but link could not be saved: " + saveError.message); return; }
+    setBusiness({ ...business, logo_url: publicUrl.publicUrl });
+    setLogoFile(null);
+    setMessage("Business logo updated successfully.");
+  }
+
   async function logout() {
     await supabase?.auth.signOut();
     window.location.href = "/login";
@@ -134,6 +159,13 @@ export default function Dashboard() {
           <article><span>Total customers</span><strong>{stats.customers}</strong></article>
           <article><span>Total visits</span><strong>{stats.visits}</strong></article>
           <article><span>Rewards redeemed</span><strong>{stats.redeemed}</strong></article>
+        </section>
+        <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
+          <h2>Business logo</h2>
+          {business.logo_url ? <img src={business.logo_url} alt="Business logo" style={{ width: 112, height: 112, objectFit: "contain", borderRadius: 14, border: "1px solid #ececf2", padding: 8, background: "white" }} /> : <p>Abhi logo nahi laga hai.</p>}
+          <label>Upload / change logo<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e => setLogoFile(e.target.files?.[0] ?? null)} /></label>
+          <small>PNG, JPG ya WEBP; maximum 2 MB.</small>
+          <button className="button" type="button" disabled={!logoFile || savingLogo} onClick={uploadLogo}>{savingLogo ? "Uploading…" : "Save business logo"}</button>
         </section>
         <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
           <h2>Business profile</h2>
