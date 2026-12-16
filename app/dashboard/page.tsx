@@ -70,6 +70,12 @@ export default function Dashboard() {
   const [editRewardValidityDays, setEditRewardValidityDays] = useState("15");
   const [editRewardTerms, setEditRewardTerms] = useState("");
   const [savingRewardEdit, setSavingRewardEdit] = useState(false);
+  const [supportSubject, setSupportSubject] = useState("");
+  const [supportMessage, setSupportMessage] = useState("");
+  const [supportBusy, setSupportBusy] = useState(false);
+  const [supportNotice, setSupportNotice] = useState("");
+  const [ownerNotifications, setOwnerNotifications] = useState<any[]>([]);
+
 
   async function loadWorkspace(userId: string) {
     if (!supabase) return;
@@ -92,6 +98,8 @@ export default function Dashboard() {
       return;
     }
     setBusiness(data);
+    const { data: notificationRows } = await supabase.rpc("giftora_owner_notifications");
+    setOwnerNotifications(notificationRows ?? []);
     setInstagramUrl(data.instagram_url ?? "");
     setBusinessAddress(data.address ?? "");
     setBusinessPhone(data.phone ?? "");
@@ -153,6 +161,29 @@ export default function Dashboard() {
     load();
     return () => { active = false; };
   }, []);
+
+  async function submitSupportTicket(e: React.FormEvent) {
+    e.preventDefault();
+    if (!supabase || !business || supportBusy) return;
+    setSupportBusy(true);
+    const { error } = await supabase.rpc("giftora_owner_create_support_ticket", {
+      p_business_id: business.id,
+      p_subject: supportSubject,
+      p_message: supportMessage
+    });
+    setSupportBusy(false);
+    if (error) { setSupportNotice("Request Send Nahi Hui: " + error.message); return; }
+    setSupportNotice("Aapki Support Request GIFTORA Ko Bhej Di Gayi Hai.");
+    setSupportSubject("");
+    setSupportMessage("");
+  }
+
+  async function markOwnerNotificationRead(notificationId: string) {
+    if (!supabase) return;
+    const { error } = await supabase.rpc("giftora_owner_mark_notification_read", { p_notification_id: notificationId });
+    if (error) { setSupportNotice("Notification Update Nahi Hua: " + error.message); return; }
+    setOwnerNotifications(rows => rows.map(row => row.notification_id === notificationId ? { ...row, read_at: new Date().toISOString() } : row));
+  }
 
   async function addReward(e: React.FormEvent) {
     e.preventDefault();
@@ -509,6 +540,25 @@ export default function Dashboard() {
             <p style={{ margin: 0 }}><b>Google Reviews Link:</b> {business.google_reviews_url || "Not Added"}</p>
             <p style={{ margin: 0 }}><b>Minimum Bill Amount (Private):</b> ₹{Number(business.minimum_bill_amount || 0).toFixed(2)}</p>
           </div>}
+        </section>
+        <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
+          <h2>GIFTORA Support & Notifications</h2>
+          <div style={{ display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(260px,1fr))",gap:18 }}>
+            <form onSubmit={submitSupportTicket} style={{display:"grid",gap:10,alignContent:"start"}}>
+              <h3 style={{margin:"4px 0"}}>Contact Support</h3>
+              <label>Subject<input value={supportSubject} onChange={e=>setSupportSubject(e.target.value)} minLength={4} maxLength={120} required placeholder="What do you need help with?" /></label>
+              <label>Message<textarea value={supportMessage} onChange={e=>setSupportMessage(e.target.value)} minLength={10} maxLength={3000} required rows={5} placeholder="Describe your issue..." /></label>
+              <button className="button" type="submit" disabled={supportBusy || supportSubject.trim().length<4 || supportMessage.trim().length<10}>{supportBusy ? "Sending..." : "Send Support Request"}</button>
+            </form>
+            <div>
+              <h3 style={{margin:"4px 0 12px"}}>Notifications From GIFTORA</h3>
+              {ownerNotifications.length===0 ? <p>No New Notifications.</p> : ownerNotifications.map((n:any)=><article key={n.notification_id} style={{padding:12,border:"1px solid #e9e4f0",borderRadius:10,marginBottom:9,background:n.read_at ? "transparent" : "rgba(120,75,190,.06)"}}>
+                <b>{n.title}</b><p style={{margin:"6px 0",fontSize:13}}>{n.message}</p><small>{new Date(n.created_at).toLocaleString()}</small>
+                {!n.read_at && <div><button className="ghost" type="button" onClick={()=>markOwnerNotificationRead(n.notification_id)} style={{marginTop:8}}>Mark As Read</button></div>}
+              </article>)}
+            </div>
+          </div>
+          {supportNotice && <p role="status" style={{marginTop:12,fontSize:13}}>{supportNotice}</p>}
         </section>
         <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
           <h2>Your Business QR Code</h2>{qrImage ? <div style={{ display: "grid", justifyItems: "start", gap: 10 }}><img src={qrImage} alt="Business QR code" style={{ width: 240, height: 240, border: "1px solid #ececf2", borderRadius: 12, padding: 8, background: "white" }} /><a className="button" href={qrImage} download={(business.business_name || "business").replace(/[^a-z0-9]+/gi, "-").toLowerCase() + "-giftora-qr.png"}>Download QR Code</a></div> : <p>QR code tayyar nahi ho paya. Page refresh karke dekhein.</p>}
