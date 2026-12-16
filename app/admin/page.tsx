@@ -55,6 +55,12 @@ export default function Admin() {
   const [search, setSearch] = useState("");
   const [activeSection, setActiveSection] = useState("overview");
   const [counts, setCounts] = useState({ customers: 0, visits: 0, redemptions: 0 });
+  const [adminUser, setAdminUser] = useState<any>(null);
+  const [adminName, setAdminName] = useState("");
+  const [theme, setTheme] = useState("light");
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [uploadingAsset, setUploadingAsset] = useState("");
+  const [settingsMessage, setSettingsMessage] = useState("");
 
   async function loadBusinesses() {
     if (!supabase) return;
@@ -79,6 +85,8 @@ export default function Admin() {
   }
 
   useEffect(() => {
+    const savedTheme = window.localStorage.getItem("giftora-admin-theme");
+    if (savedTheme === "dark" || savedTheme === "light") setTheme(savedTheme);
     let active = true;
     async function load() {
       if (!supabase) {
@@ -102,6 +110,8 @@ export default function Admin() {
         if (!roleError) window.location.replace("/dashboard");
         return;
       }
+      setAdminUser(user);
+      setAdminName(String(user.user_metadata?.full_name || user.user_metadata?.name || ""));
       setAuthorized(true);
       setStatus("Master Admin access verified");
       await loadBusinesses();
@@ -109,6 +119,41 @@ export default function Admin() {
     load();
     return () => { active = false; };
   }, []);
+
+  function changeTheme(nextTheme: string) {
+    setTheme(nextTheme);
+    window.localStorage.setItem("giftora-admin-theme", nextTheme);
+  }
+
+  async function saveAdminProfile() {
+    if (!supabase) return;
+    setSavingProfile(true);
+    const { data, error } = await supabase.auth.updateUser({ data: { full_name: adminName.trim() } });
+    setSavingProfile(false);
+    if (error) { setSettingsMessage("Profile Save Nahi Hua: " + error.message); return; }
+    setAdminUser(data.user);
+    setSettingsMessage("Admin Profile Successfully Save Ho Gaya.");
+  }
+
+  async function uploadAdminAsset(file: File, kind: "avatar" | "logo") {
+    if (!supabase || !adminUser) return;
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 2 * 1024 * 1024) {
+      setSettingsMessage("PNG, JPG Ya WEBP Image Chunein, Size 2 MB Se Kam Rakhein.");
+      return;
+    }
+    setUploadingAsset(kind);
+    const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+    const path = adminUser.id + "/master-admin/" + kind + "-" + Date.now() + "." + ext;
+    const { error: uploadError } = await supabase.storage.from("business-logos").upload(path, file, { upsert: true, contentType: file.type });
+    if (uploadError) { setUploadingAsset(""); setSettingsMessage("Image Upload Nahi Hua: " + uploadError.message); return; }
+    const { data } = supabase.storage.from("business-logos").getPublicUrl(path);
+    const key = kind === "avatar" ? "admin_avatar_url" : "platform_logo_url";
+    const { data: updated, error: saveError } = await supabase.auth.updateUser({ data: { [key]: data.publicUrl } });
+    setUploadingAsset("");
+    if (saveError) { setSettingsMessage("Image Upload Hua Lekin Profile Me Save Nahi Hua: " + saveError.message); return; }
+    setAdminUser(updated.user);
+    setSettingsMessage(kind === "avatar" ? "Profile Photo Update Ho Gaya." : "GIFTORA Logo Is Master Admin Profile Me Save Ho Gaya.");
+  }
 
   async function logout() {
     if (!supabase) return;
@@ -197,7 +242,7 @@ export default function Admin() {
   }
 
   return (
-    <main className="admin-app">
+    <main className={theme === "dark" ? "admin-app theme-dark" : "admin-app"}>
       <aside className="sidebar">
         <Link href="/" className="brand">
           <GiftoraMark />
@@ -207,6 +252,7 @@ export default function Admin() {
         <button className={activeSection === "overview" ? "side-link active" : "side-link"} onClick={() => setActiveSection("overview")}><span>▦</span> Overview</button>
         <button className={activeSection === "businesses" ? "side-link active" : "side-link"} onClick={() => setActiveSection("businesses")}><span>▣</span> Business Management <i>{businesses.length}</i></button>
         <button className={activeSection === "analytics" ? "side-link active" : "side-link"} onClick={() => setActiveSection("analytics")}><span>◷</span> Platform Analytics</button>
+        <button className={activeSection === "settings" ? "side-link active" : "side-link"} onClick={() => setActiveSection("settings")}><span>⚙</span> Profile & Settings</button>
         <div className="side-label tools-label">PLATFORM</div>
         <button className={activeSection === "subscriptions" ? "side-link active" : "side-link"} onClick={() => setActiveSection("subscriptions")}><span>◇</span> Plans & Payments</button>
         <div className="sidebar-bottom">
@@ -217,8 +263,8 @@ export default function Admin() {
 
       <section className="main-area">
         <header className="topbar">
-          <div><span className="crumb">GIFTORA <b>/</b> MASTER ADMIN</span><h1>{activeSection === "overview" ? "Overview" : activeSection === "businesses" ? "Business Management" : activeSection === "analytics" ? "Platform Analytics" : "Plans & Payments"}</h1></div>
-          <div className="admin-profile"><span className="online-dot" /><span className="profile-avatar">G</span><div><b>Master Admin</b><small>Platform Owner</small></div></div>
+          <div><span className="crumb">GIFTORA <b>/</b> MASTER ADMIN</span><h1>{activeSection === "overview" ? "Overview" : activeSection === "businesses" ? "Business Management" : activeSection === "analytics" ? "Platform Analytics" : activeSection === "settings" ? "Profile & Settings" : "Plans & Payments"}</h1></div>
+          <button className="admin-profile" onClick={() => setActiveSection("settings")} aria-label="Open Profile and Settings"><span className="online-dot" />{adminUser?.user_metadata?.admin_avatar_url ? <img className="profile-avatar-image" src={adminUser.user_metadata.admin_avatar_url} alt="Admin profile" /> : <span className="profile-avatar">{(adminName || "G").slice(0,1).toUpperCase()}</span>}<span className="profile-text"><b>{adminName || "Master Admin"}</b><small>Platform Owner · Profile & Settings</small></span></button>
         </header>
 
         <div className="content">
@@ -269,6 +315,31 @@ export default function Admin() {
           {activeSection === "analytics" && <div className="analytics-grid">
             <section className="surface-card"><h3>Platform Performance</h3><p className="muted">Verified totals across all businesses</p><div className="big-total">{counts.visits.toLocaleString()}</div><b>Total Approved Visits</b><div className="simple-bars"><div><span style={{ width: businesses.length ? "100%" : "0%" }} /></div><small>{businesses.length} registered businesses</small><div><span style={{ width: counts.customers ? "100%" : "0%" }} /></div><small>{counts.customers} customer profiles</small><div><span style={{ width: counts.redemptions ? "100%" : "0%" }} /></div><small>{counts.redemptions} rewards redeemed</small></div></section>
             <section className="surface-card"><h3>Business Account Health</h3><p className="muted">Active and suspended account counts</p><div className="health-number">{activeBusinesses}<small>Active</small></div><div className="health-track"><span style={{ width: businesses.length ? (activeBusinesses / businesses.length * 100) + "%" : "0%" }} /></div><p className="muted">{suspendedBusinesses} suspended · {businesses.length} total</p></section>
+          </div>}
+
+          {activeSection === "settings" && <div className="settings-grid">
+            <section className="surface-card settings-card">
+              <span className="settings-kicker">MASTER ADMIN ACCOUNT</span><h2>My Profile</h2>
+              <p className="muted">Yahan Se Apna Naam Aur Profile Photo Manage Karein.</p>
+              <div className="profile-edit-row">{adminUser?.user_metadata?.admin_avatar_url ? <img className="profile-preview" src={adminUser.user_metadata.admin_avatar_url} alt="Admin profile preview" /> : <div className="profile-preview profile-placeholder">{(adminName || "G").slice(0,1).toUpperCase()}</div>}
+                <label className="upload-button">{uploadingAsset === "avatar" ? "Uploading…" : "Change Profile Photo"}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={!!uploadingAsset} onChange={e => { const f=e.target.files?.[0]; if(f) uploadAdminAsset(f,"avatar"); e.currentTarget.value=""; }} /></label></div>
+              <label className="settings-label">Admin Name</label><input className="settings-input" value={adminName} onChange={e => setAdminName(e.target.value)} placeholder="Enter Your Name" />
+              <button className="save-settings" onClick={saveAdminProfile} disabled={savingProfile}>{savingProfile ? "Saving…" : "Save Profile"}</button>
+            </section>
+            <section className="surface-card settings-card">
+              <span className="settings-kicker">GIFTORA BRANDING</span><h2>Platform Logo</h2>
+              <p className="muted">Apna GIFTORA Logo Yahan Upload Kar Sakte Hain. Ye Filhal Master Admin Profile Ke Saath Save Hoga.</p>
+              <div className="logo-preview-box">{adminUser?.user_metadata?.platform_logo_url ? <img src={adminUser.user_metadata.platform_logo_url} alt="GIFTORA logo" /> : <img src="/giftora-logo.svg" alt="Current GIFTORA logo" />}</div>
+              <label className="upload-button">{uploadingAsset === "logo" ? "Uploading…" : "Upload / Change GIFTORA Logo"}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={!!uploadingAsset} onChange={e => { const f=e.target.files?.[0]; if(f) uploadAdminAsset(f,"logo"); e.currentTarget.value=""; }} /></label><small className="settings-help">PNG, JPG Ya WEBP · Maximum 2 MB</small>
+            </section>
+            <section className="surface-card settings-card appearance-card">
+              <span className="settings-kicker">DISPLAY PREFERENCES</span><h2>Appearance</h2><p className="muted">Master Admin Ka Background Aur Interface Apni Pasand Se Chunein.</p>
+              <div className="theme-options">
+                <button className={theme === "light" ? "theme-choice selected" : "theme-choice"} onClick={() => changeTheme("light")}><span className="theme-swatch light-swatch">Aa</span><b>White Mode</b><small>Light Background</small></button>
+                <button className={theme === "dark" ? "theme-choice selected" : "theme-choice"} onClick={() => changeTheme("dark")}><span className="theme-swatch dark-swatch">Aa</span><b>Black Mode</b><small>Dark Background</small></button>
+              </div>
+            </section>
+            {settingsMessage && <div className="settings-message" role="status">{settingsMessage}</div>}
           </div>}
 
           {activeSection === "subscriptions" && <section className="surface-card payments-card"><span className="coming-icon">◇</span><span className="coming-label">PLANNED MODULE</span><h2>Subscriptions & Payments</h2><p>Payment collection, monthly plans, due dates, automatic renewals and revenue reports are not active yet. We will connect these only when the subscription rules and payment provider are ready.</p><div className="planned-grid"><article><b>Subscription Plans</b><small>Plan names, prices and durations</small></article><article><b>Payment Records</b><small>Successful, pending and failed payments</small></article><article><b>Revenue Reports</b><small>Verified monthly and yearly totals</small></article></div><span className="not-connected">Not Connected · No Payments Are Being Collected</span></section>}
@@ -359,8 +430,44 @@ export default function Admin() {
         .planned-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:750px;margin:25px auto}.planned-grid article{padding:15px;border:1px solid #eeeaf5;border-radius:11px;text-align:left}.planned-grid b,.planned-grid small{display:block}.planned-grid b{font-size:10px}.planned-grid small{font-size:9px;color:#958ba3;margin-top:7px;line-height:1.5}
         .not-connected{display:inline-block;padding:8px 12px;border-radius:30px;background:#fff5e6;color:#a66b14;font-size:9px;font-weight:800}
         .footer{display:flex;justify-content:space-between;gap:12px;color:#a39aaf;font-size:9px;padding:23px 2px 5px}.footer b{color:#c1a2ed;margin:0 4px}
+        .admin-profile{border:0;background:transparent;cursor:pointer;color:#21163f;padding:0;text-align:left}
+        .profile-avatar-image{width:36px;height:36px;border-radius:50%;object-fit:cover}
+        .settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+        .settings-card h2{font-size:17px;margin:9px 0 5px}
+        .settings-kicker{font-size:9px;font-weight:900;letter-spacing:1.5px;color:#8b5cf6}
+        .profile-edit-row{display:flex;align-items:center;gap:14px;margin:20px 0}
+        .profile-preview{width:64px;height:64px;border-radius:18px;object-fit:cover}
+        .profile-placeholder{display:grid;place-items:center;background:linear-gradient(135deg,#6d35c8,#aa83ee);color:#fff;font-size:26px;font-weight:900}
+        .upload-button,.save-settings{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:9px;background:#7040bd;color:#fff;padding:11px 14px;font-size:10px;font-weight:800;cursor:pointer}
+        .upload-button input{display:none}
+        .settings-label{display:block;font-size:10px;font-weight:800;margin:12px 0 7px}
+        .settings-input{width:100%;padding:12px;border:1px solid #e9e3f0;border-radius:9px;font:inherit;font-size:12px;color:#21163f;background:#fff}
+        .save-settings{margin-top:12px}.save-settings:disabled{opacity:.6}
+        .logo-preview-box{height:90px;display:flex;align-items:center;justify-content:flex-start;margin:18px 0}
+        .logo-preview-box img{max-width:100%;max-height:75px;object-fit:contain}
+        .settings-help{display:block;color:#958ba3;font-size:9px;margin-top:10px}
+        .theme-options{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+        .theme-choice{border:1px solid #e9e3f0;border-radius:12px;background:#fff;padding:12px;text-align:left;cursor:pointer;color:#21163f}
+        .theme-choice.selected{border:2px solid #8252ce;box-shadow:0 0 0 3px #8b5cf61a}
+        .theme-swatch{height:58px;border-radius:8px;display:grid;place-items:center;font-size:20px;font-weight:900;margin-bottom:10px}
+        .light-swatch{background:#fff;color:#21163f;border:1px solid #eee}.dark-swatch{background:#171321;color:#fff}
+        .theme-choice b,.theme-choice small{display:block;font-size:10px}.theme-choice small{font-size:9px;color:#958ba3;margin-top:4px}
+        .settings-message{grid-column:1/-1;background:#eaf8f0;color:#16764e;padding:12px;border-radius:9px;font-size:11px}
+        .admin-app.theme-dark{background:#111018;color:#f4efff}
+        .theme-dark .topbar,.theme-dark .surface-card,.theme-dark .metric-card{background:#1d1927;border-color:#342d40;color:#f4efff}
+        .theme-dark .topbar h1,.theme-dark .metric-value,.theme-dark .card-heading h3,.theme-dark .surface-card h2,.theme-dark .surface-card h3,.theme-dark .activity-row b,.theme-dark .quick-actions b{color:#f4efff}
+        .theme-dark .content{color:#f4efff}
+        .theme-dark .metric-label,.theme-dark .metric-detail,.theme-dark .card-heading p,.theme-dark .muted,.theme-dark .activity-row small,.theme-dark .quick-actions small{color:#b6abc8}
+        .theme-dark .activity-row,.theme-dark .business-table td{border-color:#342d40}
+        .theme-dark .business-table th{background:#282333;color:#c2b7d3}
+        .theme-dark .business-table td{color:#d8cfe5}.theme-dark .business-name{color:#fff!important}
+        .theme-dark .search-input,.theme-dark .settings-input{background:#15121d;border-color:#40364f;color:#fff}
+        .theme-dark .quick-actions button,.theme-dark .theme-choice,.theme-dark .table-actions button{background:#211c2c;border-color:#40364f;color:#f4efff}
+        .theme-dark .theme-choice.selected{border-color:#a77be9}
+        .theme-dark .planned-grid article{border-color:#40364f}.theme-dark .planned-grid b{color:#fff}
+        .theme-dark .footer{color:#a99dbb}.theme-dark .admin-profile{color:#fff}.theme-dark .text-button{color:#c6a6ff}
         @media(max-width:1100px){.sidebar{width:220px}.content{padding:25px 23px}.topbar{padding:0 23px}.metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-        @media(max-width:760px){.admin-app{display:block}.sidebar{width:100%;min-height:0;padding:12px 13px;display:block}.brand{padding:0 3px 12px}.brand .giftora-mark{width:36px;height:36px}.brand b{font-size:16px}.side-label,.tools-label,.sidebar-bottom{display:none}.sidebar .side-link{display:inline-flex;width:auto;padding:9px 10px;margin:0 3px 3px 0;font-size:10px;gap:7px}.side-link>span{font-size:14px;width:auto}.side-link i{display:none}.topbar{height:75px;padding:0 16px}.topbar h1{font-size:18px}.admin-profile>div,.online-dot{display:none}.profile-avatar{width:32px;height:32px}.content{padding:16px 13px}.welcome-banner{min-height:150px;padding:23px 20px}.welcome-copy{max-width:75%}.welcome-copy h2{font-size:21px}.welcome-copy p{font-size:10px}.banner-art{right:-35px;opacity:.55}.section-heading{align-items:flex-start;gap:8px}.verified-pill{font-size:8px}.metrics-grid{gap:9px}.metric-card{padding:13px}.metric-value{font-size:23px}.metric-label{font-size:9px}.metric-detail{font-size:8px}.two-column,.analytics-grid{grid-template-columns:1fr}.quick-actions{gap:6px}.quick-actions button{padding:10px 7px}.quick-actions b{font-size:8px}.quick-actions small{font-size:7px}.surface-card{padding:14px}.footer{flex-direction:column;font-size:8px}.planned-grid{grid-template-columns:1fr}.payments-card{padding:27px 17px}}
+        @media(max-width:760px){.settings-grid{grid-template-columns:1fr}.admin-app{display:block}.sidebar{width:100%;min-height:0;padding:12px 13px;display:block}.brand{padding:0 3px 12px}.brand .giftora-mark{width:36px;height:36px}.brand b{font-size:16px}.side-label,.tools-label,.sidebar-bottom{display:none}.sidebar .side-link{display:inline-flex;width:auto;padding:9px 10px;margin:0 3px 3px 0;font-size:10px;gap:7px}.side-link>span{font-size:14px;width:auto}.side-link i{display:none}.topbar{height:75px;padding:0 16px}.topbar h1{font-size:18px}.admin-profile>div,.online-dot{display:none}.profile-avatar{width:32px;height:32px}.content{padding:16px 13px}.welcome-banner{min-height:150px;padding:23px 20px}.welcome-copy{max-width:75%}.welcome-copy h2{font-size:21px}.welcome-copy p{font-size:10px}.banner-art{right:-35px;opacity:.55}.section-heading{align-items:flex-start;gap:8px}.verified-pill{font-size:8px}.metrics-grid{gap:9px}.metric-card{padding:13px}.metric-value{font-size:23px}.metric-label{font-size:9px}.metric-detail{font-size:8px}.two-column,.analytics-grid{grid-template-columns:1fr}.quick-actions{gap:6px}.quick-actions button{padding:10px 7px}.quick-actions b{font-size:8px}.quick-actions small{font-size:7px}.surface-card{padding:14px}.footer{flex-direction:column;font-size:8px}.planned-grid{grid-template-columns:1fr}.payments-card{padding:27px 17px}}
         @media(max-width:390px){.welcome-copy{max-width:90%}.banner-art{right:-75px}.verified-pill{max-width:135px;line-height:1.4}.quick-actions{grid-template-columns:1fr}.quick-actions button{display:grid;grid-template-columns:30px 1fr;column-gap:8px;align-items:center}.quick-actions button>span{grid-row:span 2;margin:0}.quick-actions small{margin:2px 0 0}}
       `}</style>
     </main>
