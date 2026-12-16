@@ -57,6 +57,13 @@ export default function Admin() {
   const [counts, setCounts] = useState({ customers: 0, visits: 0, redemptions: 0 });
   const [ownerCounts, setOwnerCounts] = useState({ total: 0, active: 0, multiple: 0 });
   const [rewardCounts, setRewardCounts] = useState({ total: 0, active: 0, redeemed: 0 });
+  const [supportTickets, setSupportTickets] = useState<any[]>([]);
+  const [activityRows, setActivityRows] = useState<any[]>([]);
+  const [reportTotals, setReportTotals] = useState<any>(null);
+  const [notificationTitle, setNotificationTitle] = useState("");
+  const [notificationMessage, setNotificationMessage] = useState("");
+  const [moduleBusy, setModuleBusy] = useState(false);
+  const [moduleMessage, setModuleMessage] = useState("");
   const [adminUser, setAdminUser] = useState<any>(null);
   const [adminName, setAdminName] = useState("");
   const [theme, setTheme] = useState("light");
@@ -108,6 +115,41 @@ export default function Admin() {
     setLoading(false);
   }
 
+  async function loadAdminModules() {
+    if (!supabase) return;
+    const [tickets, activity, reports] = await Promise.all([
+      supabase.rpc("giftora_master_admin_support_tickets"),
+      supabase.rpc("giftora_master_admin_activity"),
+      supabase.rpc("giftora_master_admin_report_totals"),
+    ]);
+    if (!tickets.error) setSupportTickets(tickets.data ?? []);
+    if (!activity.error) setActivityRows(activity.data ?? []);
+    if (!reports.error && reports.data?.[0]) setReportTotals(reports.data[0]);
+  }
+
+  async function updateSupportTicket(ticketId: string, nextStatus: string) {
+    if (!supabase || moduleBusy) return;
+    const reply = window.prompt("Optional reply to the business owner (leave blank for no reply):") ?? "";
+    setModuleBusy(true);
+    const { error } = await supabase.rpc("giftora_master_admin_update_support_ticket", { p_ticket_id: ticketId, p_status: nextStatus, p_admin_reply: reply });
+    setModuleBusy(false);
+    if (error) { setModuleMessage("Ticket Update Nahi Hua: " + error.message); return; }
+    setModuleMessage("Support Ticket Update Ho Gaya.");
+    await loadAdminModules();
+  }
+
+  async function sendPlatformNotification() {
+    if (!supabase || moduleBusy) return;
+    setModuleBusy(true);
+    const { data, error } = await supabase.rpc("giftora_master_admin_broadcast_notification", { p_title: notificationTitle, p_message: notificationMessage });
+    setModuleBusy(false);
+    if (error) { setModuleMessage("Notification Send Nahi Hua: " + error.message); return; }
+    setModuleMessage(Number(data) + " Owner Accounts Ko Notification Bhej Diya Gaya.");
+    setNotificationTitle("");
+    setNotificationMessage("");
+    await loadAdminModules();
+  }
+
   useEffect(() => {
     const savedTheme = window.localStorage.getItem("giftora-admin-theme");
     if (savedTheme === "dark" || savedTheme === "light") setTheme(savedTheme);
@@ -139,6 +181,7 @@ export default function Admin() {
       setAuthorized(true);
       setStatus("Master Admin access verified");
       await loadBusinesses();
+      await loadAdminModules();
     }
     load();
     return () => { active = false; };
@@ -392,15 +435,40 @@ export default function Admin() {
             <p className="module-note">Is Overview Mein Reward Edit, Delete, Customer Lookup Ya Export Ka Option Enable Nahi Hai. Business Owners Apne Reward Programs Ko Apne Dashboard Se Manage Karenge.</p>
           </section>}
 
-{["owners","support","notifications","reports","activity","application"].includes(activeSection) && <section className="surface-card module-workspace">
-            <div className="card-heading"><div><h3>{({customers:"Customer Management",owners:"Owner Management",rewards:"Rewards Management",support:"Support & Complaints",notifications:"Notifications",reports:"Reports & Downloads",activity:"Activity Log",application:"Application Control"} as Record<string,string>)[activeSection]}</h3><p>GIFTORA Platform Management Workspace</p></div><span className="count-pill">MODULE</span></div>
-            <div className="privacy-callout"><b>Privacy First</b><p>Master Admin Ko Sirf Platform Chalane Ke Liye Zaroori Access Milega. Customer Ke Naam, Mobile Number Aur Individual Visit History Default Se Private Rahenge.</p></div>
-            <div className="module-info-grid">
-              <article><span>✓</span><b>Business-Scoped Data</b><small>Har Owner Apne Business Ka Data Hi Dekhega.</small></article>
-              <article><span>✓</span><b>Platform-Level Control</b><small>Business Accounts Aur Platform Settings Yahan Se Manage Honge.</small></article>
-              <article><span>◷</span><b>Controlled Access</b><small>Personal Customer Records Ka Access Sirf Zaroori Support Process Ke Liye Design Hoga.</small></article>
-            </div>
-            <p className="module-note">Is Module Ke Detailed Actions Ko Safe Database Permissions Aur Audit Records Ke Saath Agle Implementation Step Mein Connect Kiya Jayega. Abhi Koi Fake Edit, Export Ya Notification Action Enable Nahi Hai.</p>
+{activeSection === "support" && <section className="surface-card module-workspace">
+            <div className="card-heading"><div><h3>Support & Complaints</h3><p>Owner-submitted support requests only</p></div><span className="count-pill">{supportTickets.length} TICKETS</span></div>
+            <div className="privacy-callout"><b>Privacy Protected</b><p>Ticket Content Wahi Hai Jo Business Owner Ne Khud Support Ke Liye Bheja Hai. Customer Personal Records Yahan Load Nahi Hote.</p></div>
+            {supportTickets.length === 0 ? <div className="empty-state">Abhi Koi Support Ticket Nahi Aaya.</div> : supportTickets.map((t:any) => <article className="module-row" key={t.ticket_id}>
+              <div className="module-row-head"><b>{t.subject}</b><span className="status-badge status-active">{t.status}</span></div>
+              <small>{t.business_name} · {new Date(t.created_at).toLocaleString()}</small><p>{t.message}</p>{t.admin_reply && <p><b>Last Reply:</b> {t.admin_reply}</p>}
+              <div className="module-actions"><button disabled={moduleBusy} onClick={() => updateSupportTicket(t.ticket_id,"in_progress")}>In Progress</button><button disabled={moduleBusy} onClick={() => updateSupportTicket(t.ticket_id,"resolved")}>Resolve</button><button disabled={moduleBusy} onClick={() => updateSupportTicket(t.ticket_id,"closed")}>Close</button></div>
+            </article>)}
+            {moduleMessage && <p className="module-note" role="status">{moduleMessage}</p>}
+          </section>}
+          {activeSection === "notifications" && <section className="surface-card module-workspace">
+            <div className="card-heading"><div><h3>Owner Notifications</h3><p>Send an announcement to all registered business owners</p></div><span className="count-pill">BROADCAST</span></div>
+            <div className="privacy-callout"><b>Safe Delivery</b><p>Notification Sirf Business Owner Accounts Ko Jayega. Customer Ko Koi Direct Message Nahi Jayega.</p></div>
+            <label className="settings-label">Notification Title</label><input className="settings-input" maxLength={100} value={notificationTitle} onChange={e=>setNotificationTitle(e.target.value)} placeholder="e.g. GIFTORA Update" />
+            <label className="settings-label">Message</label><textarea className="settings-input module-textarea" maxLength={2000} value={notificationMessage} onChange={e=>setNotificationMessage(e.target.value)} placeholder="Write a short announcement for business owners..." />
+            <button className="save-settings" disabled={moduleBusy || notificationTitle.trim().length<3 || notificationMessage.trim().length<3} onClick={sendPlatformNotification}>{moduleBusy ? "Sending…" : "Send To All Owners"}</button>
+            {moduleMessage && <p className="module-note" role="status">{moduleMessage}</p>}
+          </section>}
+          {activeSection === "reports" && <section className="surface-card module-workspace">
+            <div className="card-heading"><div><h3>Platform Reports</h3><p>Privacy-safe combined platform totals</p></div><span className="count-pill">AGGREGATE ONLY</span></div>
+            {reportTotals ? <div className="customer-overview-grid">
+              {[[ "Businesses",reportTotals.total_businesses ],["Active Businesses",reportTotals.active_businesses],["Suspended Businesses",reportTotals.suspended_businesses],["Owners",reportTotals.total_owners],["Customers",reportTotals.total_customers],["Approved Visits",reportTotals.total_visits],["Reward Programs",reportTotals.total_rewards],["Redemptions",reportTotals.total_redemptions]].map(([label,value]:any)=><article key={label}><span>{label}</span><strong>{Number(value).toLocaleString()}</strong><small>Combined platform count</small></article>)}
+            </div> : <div className="empty-state">Report Data Load Nahi Hua. Migration 038 Verify Karein.</div>}
+            <div className="privacy-callout"><b>No Individual Business Reports</b><p>Is Report Mein Kisi Business Ka Private Sales Data, Customer Identity Ya Individual Visit List Include Nahi Hai.</p></div>
+          </section>}
+          {activeSection === "activity" && <section className="surface-card module-workspace">
+            <div className="card-heading"><div><h3>Master Admin Activity Log</h3><p>Recorded support and notification actions</p></div><span className="count-pill">{activityRows.length} RECORDS</span></div>
+            {activityRows.length === 0 ? <div className="empty-state">Abhi Koi Admin Activity Record Nahi Hai.</div> : activityRows.map((a:any,i:number)=><div className="activity-row" key={i}><span className="activity-icon new-icon">◷</span><div><b>{a.action}</b><small>{a.target_type}{a.target_id ? " · "+a.target_id : ""} · {a.details || ""}</small></div><strong>{new Date(a.created_at).toLocaleString()}</strong></div>)}
+            <p className="module-note">Activity Log Abhi Support Ticket Aur Notification Actions Record Karta Hai. Purane Historical Actions Ismein Nahi Honge.</p>
+          </section>}
+          {activeSection === "application" && <section className="surface-card module-workspace">
+            <div className="card-heading"><div><h3>Application Control</h3><p>Current platform controls and readiness</p></div><span className="count-pill">SAFE MODE</span></div>
+            <div className="module-info-grid"><article><span>✓</span><b>Business Accounts</b><small>Business Management Se Suspend / Reactivate Ho Sakte Hain.</small></article><article><span>✓</span><b>Privacy Controls</b><small>Customer, Visit Aur Redemption Records Owner-Scoped Hain.</small></article><article><span>◷</span><b>Payments</b><small>Billing Aur Payment Collection Abhi Not Connected Hai.</small></article></div>
+            <div className="privacy-callout"><b>Dangerous Global Switches Disabled</b><p>Maintenance Mode Aur Global Login Blocking Tab Tak Enable Nahi Honge Jab Tak Har Route Par Properly Enforce Aur Test Na Ho.</p></div>
           </section>}
 
           {activeSection === "analytics" && <div className="analytics-grid">
@@ -553,7 +621,7 @@ export default function Admin() {
         .theme-dark .customer-overview-grid article{background:#211c2c;border-color:#40364f}
         .theme-dark .customer-overview-grid article span,.theme-dark .customer-overview-grid article small{color:#b6abc8}
         .theme-dark .customer-overview-grid article strong{color:#fff}
-        .module-workspace{min-height:360px}.privacy-callout{margin:18px 0;padding:16px 18px;border-radius:13px;background:#f1eaff;border:1px solid #e4d8ff;color:#38205f}.privacy-callout b{font-size:13px}.privacy-callout p{margin:7px 0 0;font-size:11px;line-height:1.7;color:#655080}.module-info-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}.module-info-grid article{border:1px solid #eeeaf5;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px}.module-info-grid article>span{width:28px;height:28px;border-radius:9px;background:#e9f7ef;color:#21845a;display:grid;place-items:center}.module-info-grid b{font-size:12px}.module-info-grid small,.module-note{font-size:10px;line-height:1.6;color:#776f8b}.module-note{padding-top:12px;border-top:1px solid #eeeaf5}
+        .module-workspace{min-height:360px}.module-row{border:1px solid #eeeaf5;border-radius:12px;padding:15px;margin:12px 0}.module-row-head{display:flex;justify-content:space-between;gap:12px;align-items:center}.module-row>small{display:block;color:#958ba3;margin-top:6px;font-size:9px}.module-row p{font-size:11px;line-height:1.6;color:#625873}.module-actions{display:flex;flex-wrap:wrap;gap:8px}.module-actions button{border:1px solid #e8e0f1;background:#fff;color:#6940a6;border-radius:8px;padding:8px 11px;font-size:10px;font-weight:700}.module-actions button:disabled{opacity:.5}.module-textarea{min-height:120px;resize:vertical}.theme-dark .module-row{border-color:#40364f}.theme-dark .module-row p{color:#c8bfd7}.theme-dark .module-actions button{background:#211c2c;border-color:#40364f;color:#f4efff}.privacy-callout{margin:18px 0;padding:16px 18px;border-radius:13px;background:#f1eaff;border:1px solid #e4d8ff;color:#38205f}.privacy-callout b{font-size:13px}.privacy-callout p{margin:7px 0 0;font-size:11px;line-height:1.7;color:#655080}.module-info-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}.module-info-grid article{border:1px solid #eeeaf5;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px}.module-info-grid article>span{width:28px;height:28px;border-radius:9px;background:#e9f7ef;color:#21845a;display:grid;place-items:center}.module-info-grid b{font-size:12px}.module-info-grid small,.module-note{font-size:10px;line-height:1.6;color:#776f8b}.module-note{padding-top:12px;border-top:1px solid #eeeaf5}
         @media(max-width:760px){.module-info-grid{grid-template-columns:1fr}}
         .admin-app.theme-dark{background:#111018;color:#f4efff}
         .theme-dark .topbar,.theme-dark .surface-card,.theme-dark .metric-card{background:#1d1927;border-color:#342d40;color:#f4efff}
