@@ -14,6 +14,7 @@ type Business = {
   instagram_url: string | null;
   google_reviews_url: string | null;
   minimum_bill_amount: number;
+  account_status: string | null;
 };
 type PendingVisit = { id: string; customer_name: string; customer_phone: string; created_at: string; };
 type Customer = { id: string; name: string; phone: string; };
@@ -74,7 +75,7 @@ export default function Dashboard() {
     if (!supabase) return;
     const { data, error } = await supabase
       .from("businesses")
-      .select("id,business_name,address,phone,opening_hours,logo_url,instagram_url,google_reviews_url,minimum_bill_amount")
+      .select("id,business_name,address,phone,opening_hours,logo_url,instagram_url,google_reviews_url,minimum_bill_amount,account_status")
       .eq("owner_id", userId)
       .maybeSingle();
     if (error) {
@@ -84,6 +85,10 @@ export default function Dashboard() {
     if (!data) {
       setNeedsSetup(true);
       setMessage("Aapka Account Login Ho Gaya Hai. Shuru Karne Ke Liye Business Details Add Karein.");
+      return;
+    }
+    if ((data.account_status ?? "active") !== "active") {
+      setMessage("Aapka GIFTORA Business Account Filhaal Suspended Hai. Platform Admin Se Sampark Karein.");
       return;
     }
     setBusiness(data);
