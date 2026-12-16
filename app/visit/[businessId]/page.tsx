@@ -37,7 +37,7 @@ export default function VisitPage() {
         setVerified(true);
         setMessage("Aapka Mobile Number Verified Hai. Apna Naam Dalein.");
       } else {
-        setMessage("Is Business Mein Visit Add Karne Ke Liye Mobile OTP Verify Karein.");
+        setMessage("");
       }
     }
     load();
