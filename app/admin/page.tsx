@@ -1,4 +1,5 @@
 "use client";
+
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
@@ -13,6 +14,42 @@ type Business = {
   account_status: string | null;
 };
 
+const palette = {
+  ink: "#21163f",
+  muted: "#776f8b",
+  purple: "#6d35c8",
+  violet: "#8b5cf6",
+  gold: "#e5ad45",
+  line: "#eeeaf5",
+  surface: "#ffffff",
+  canvas: "#f7f5fb",
+};
+
+function GiftoraMark() {
+  return (
+    <span className="giftora-mark" aria-hidden="true">
+      <svg viewBox="0 0 40 40" fill="none">
+        <rect x="5" y="16" width="30" height="19" rx="5" fill="white" fillOpacity=".17" stroke="white" strokeWidth="1.6" />
+        <path d="M20 16v19M5 22h30" stroke="white" strokeWidth="1.8" />
+        <path d="M20 16c-8 0-12-2-10-7 2-4 8-1 10 7Zm0 0c8 0 12-2 10-7-2-4-8-1-10 7Z" fill="#F4C76D" stroke="white" strokeWidth="1.3" />
+      </svg>
+    </span>
+  );
+}
+
+function MetricCard({ label, value, detail, icon, accent }: { label: string; value: string | number; detail: string; icon: string; accent: string }) {
+  return (
+    <article className="metric-card">
+      <div className="metric-top">
+        <span className="metric-label">{label}</span>
+        <span className="metric-icon" style={{ background: accent }}>{icon}</span>
+      </div>
+      <strong className="metric-value">{value}</strong>
+      <span className="metric-detail">{detail}</span>
+    </article>
+  );
+}
+
 export default function Admin() {
   const [status, setStatus] = useState("Checking admin access…");
   const [businesses, setBusinesses] = useState<Business[]>([]);
@@ -20,6 +57,7 @@ export default function Admin() {
   const [authorized, setAuthorized] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [activeSection, setActiveSection] = useState("overview");
   const [counts, setCounts] = useState({ customers: 0, visits: 0, redemptions: 0 });
 
   async function loadBusinesses() {
@@ -69,7 +107,7 @@ export default function Admin() {
         return;
       }
       setAuthorized(true);
-      setStatus("Master Admin verified");
+      setStatus("Master Admin access verified");
       await loadBusinesses();
     }
     load();
@@ -86,7 +124,6 @@ export default function Admin() {
     if (!supabase || deletingId) return;
     const currentStatus = business.account_status ?? "active";
     const nextStatus = currentStatus === "active" ? "suspended" : "active";
-    const action = nextStatus === "suspended" ? "suspend" : "reactivate";
     const confirmed = window.confirm(
       nextStatus === "suspended"
         ? "Suspend " + business.business_name + "? Its public QR check-in and customer activity will stop."
@@ -123,7 +160,7 @@ export default function Admin() {
       setDeletingId(null);
       return;
     }
-    setBusinesses((current) => current.filter((item) => item.id !== business.id));
+    setBusinesses(current => current.filter(item => item.id !== business.id));
     setStatus("Business and related records deleted. Master Admin login is unchanged.");
     setDeletingId(null);
     await loadBusinesses();
@@ -133,100 +170,229 @@ export default function Admin() {
     const q = search.trim().toLowerCase();
     if (!q) return businesses;
     return businesses.filter((b) =>
-      [b.business_name, b.address ?? "", b.phone ?? ""].some((v) => v.toLowerCase().includes(q))
+      [b.business_name, b.address ?? "", b.phone ?? "", b.id].some((v) => v.toLowerCase().includes(q))
     );
   }, [businesses, search]);
 
+  const activeBusinesses = businesses.filter((b) => (b.account_status ?? "active") === "active").length;
+  const suspendedBusinesses = businesses.length - activeBusinesses;
+
   if (!authorized) {
     return (
-      <main className="shell">
-        <nav className="nav"><Link href="/" className="brand">GIFTORA</Link></nav>
-        <section className="panel adminpanel">
-          <span className="tag">SECURE PLATFORM CONTROL</span>
+      <main className="admin-gate">
+        <div className="gate-card">
+          <div className="gate-brand"><GiftoraMark /><span>GIFTORA</span></div>
+          <span className="eyebrow">SECURE PLATFORM CONTROL</span>
           <h1>Master Admin</h1>
           <p>{status}</p>
-        </section>
+        </div>
+        <style jsx>{`
+          .admin-gate{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 15% 10%,#eee5ff,transparent 35%),#f7f5fb;color:#21163f;font-family:Arial,sans-serif}
+          .gate-card{width:min(100%,440px);background:white;border:1px solid #eeeaf5;border-radius:24px;padding:34px;box-shadow:0 24px 70px #35205d12}
+          .gate-brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:2px;font-size:19px;margin-bottom:34px}
+          .giftora-mark{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#6d35c8,#9b70ef)}
+          .giftora-mark svg{width:31px;height:31px}
+          .eyebrow{font-size:10px;font-weight:800;letter-spacing:1.6px;color:#8b5cf6}
+          h1{font-size:32px;margin:10px 0}
+          p{color:#776f8b;line-height:1.6}
+        `}</style>
       </main>
     );
   }
 
   return (
-    <main className="shell">
-      <nav className="nav">
-        <Link href="/" className="brand">GIFTORA</Link>
-        <button type="button" className="ghost" onClick={logout}>Sign out</button>
-      </nav>
-      <section className="panel" style={{ maxWidth: "none", marginTop: 24 }}>
-        <span className="tag">GIFTORA PLATFORM OWNER</span>
-        <h1 style={{ fontSize: 42, letterSpacing: -1 }}>Master Admin</h1>
-        <p>{status}</p>
-        <div className="stats">
-          <article><span>Total businesses</span><strong>{businesses.length}</strong></article>
-          <article><span>Total customers</span><strong>{counts.customers}</strong></article>
-          <article><span>Total visits</span><strong>{counts.visits}</strong></article>
+    <main className="admin-app">
+      <aside className="sidebar">
+        <Link href="/" className="brand">
+          <GiftoraMark />
+          <span><b>GIFTORA</b><small>PLATFORM CONTROL</small></span>
+        </Link>
+        <div className="side-label">WORKSPACE</div>
+        <button className={activeSection === "overview" ? "side-link active" : "side-link"} onClick={() => setActiveSection("overview")}><span>▦</span> Overview</button>
+        <button className={activeSection === "businesses" ? "side-link active" : "side-link"} onClick={() => setActiveSection("businesses")}><span>▣</span> Business Management <i>{businesses.length}</i></button>
+        <button className={activeSection === "analytics" ? "side-link active" : "side-link"} onClick={() => setActiveSection("analytics")}><span>◷</span> Platform Analytics</button>
+        <div className="side-label tools-label">PLATFORM</div>
+        <button className={activeSection === "subscriptions" ? "side-link active" : "side-link"} onClick={() => setActiveSection("subscriptions")}><span>◇</span> Plans & Payments</button>
+        <div className="sidebar-bottom">
+          <div className="secure-note"><span>✦</span><div><b>Secure workspace</b><small>Master Admin access</small></div></div>
+          <button className="logout-button" onClick={logout}>↪ <span>Sign out</span></button>
         </div>
-        <div className="stats">
-          <article><span>Rewards redeemed</span><strong>{counts.redemptions}</strong></article>
-          <article><span>Monthly payments</span><strong>Not connected</strong><small>Payment gateway setup required</small></article>
-          <article><span>Platform revenue</span><strong>—</strong><small>Shown after payment integration</small></article>
-        </div>
-      </section>
+      </aside>
 
-      <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
-        <h2>Business Management</h2>
-        <p>Search and review businesses registered on Giftora. Business records shown here are shared only with Master Admin.</p>
-        <input
-          aria-label="Search businesses"
-          placeholder="Search by business name, address or phone"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          style={{ width: "100%", padding: 14, border: "1px solid #ececf2", borderRadius: 10, margin: "8px 0 18px", font: "inherit" }}
-        />
-        {loading ? <p>Loading platform data…</p> : filteredBusinesses.length === 0 ? (
-          <p>{businesses.length === 0 ? "No business profiles found yet." : "No businesses match your search."}</p>
-        ) : (
-          <div style={{ display: "grid", gap: 14 }}>
-            {filteredBusinesses.map((business) => (
-              <article key={business.id} style={{ border: "1px solid #ececf2", borderRadius: 12, padding: 16 }}>
-                <h3 style={{ marginTop: 0 }}>{business.business_name}</h3>
-                <p>{business.address || "Address not added"}</p>
-                <p>{business.phone || "Phone not added"}</p>
-                <p>{business.opening_hours || "Opening hours not added"}</p>
-                <small>Registered: {new Date(business.created_at).toLocaleDateString()}</small>
-                <p><b>Account Status:</b> {business.account_status ?? "active"}</p>
-                <div style={{ marginTop: 14, display: "flex", gap: 8, flexWrap: "wrap" }}>
-                  <button
-                    type="button"
-                    disabled={deletingId === business.id}
-                    onClick={() => toggleBusinessStatus(business)}
-                    style={{ background: (business.account_status ?? "active") === "active" ? "#9a6700" : "#16794b", color: "white", border: 0, borderRadius: 8, padding: "10px 14px", cursor: "pointer" }}
-                  >
-                    {(business.account_status ?? "active") === "active" ? "Suspend Business" : "Reactivate Business"}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={deletingId === business.id}
-                    onClick={() => deleteBusiness(business)}
-                    style={{ background: "#b42318", color: "white", border: 0, borderRadius: 8, padding: "10px 14px", cursor: "pointer" }}
-                  >
-                    {deletingId === business.id ? "Deleting…" : "Delete business and its data"}
-                  </button>
-                </div>
-              </article>
-            ))}
+      <section className="main-area">
+        <header className="topbar">
+          <div><span className="crumb">GIFTORA <b>/</b> MASTER ADMIN</span><h1>{activeSection === "overview" ? "Overview" : activeSection === "businesses" ? "Business Management" : activeSection === "analytics" ? "Platform Analytics" : "Plans & Payments"}</h1></div>
+          <div className="admin-profile"><span className="online-dot" /><span className="profile-avatar">G</span><div><b>Master Admin</b><small>Platform Owner</small></div></div>
+        </header>
+
+        <div className="content">
+          <div className="welcome-banner">
+            <div className="welcome-copy"><span className="welcome-kicker">YOUR PLATFORM AT A GLANCE</span><h2>Welcome To GIFTORA <span>✦</span></h2><p>Manage Your Business Network, Track Growth And Keep Everything Running Smoothly.</p></div>
+            <div className="banner-art" aria-hidden="true"><div className="banner-orbit orbit-one" /><div className="banner-orbit orbit-two" /><div className="banner-gift">🎁</div><span className="spark spark-a">✦</span><span className="spark spark-b">✧</span></div>
           </div>
-        )}
-      </section>
 
-      <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
-        <h2>Subscriptions & Payments</h2>
-        <p>Payment collection, monthly plans, due dates, automatic renewals and revenue reports are not active yet. They need a payment provider and subscription database before any real payment can be accepted.</p>
-        <div className="cards">
-          <article><b>PLANS</b><h3>Subscription plans</h3><p>Plan durations and prices will be configured here after the subscription system is added.</p></article>
-          <article><b>PAYMENTS</b><h3>Payment records</h3><p>Successful, pending and failed payments will appear here after gateway integration.</p></article>
-          <article><b>REPORTS</b><h3>Revenue reports</h3><p>Monthly and yearly revenue will be calculated from verified payment records.</p></article>
+          <div className="section-heading"><div><h2>Platform Overview</h2><p>Your GIFTORA network in real time</p></div><span className="verified-pill"><i /> {status}</span></div>
+          <div className="metrics-grid">
+            <MetricCard label="Total Businesses" value={businesses.length} detail={activeBusinesses + " Active Businesses"} icon="▣" accent="#eee5ff" />
+            <MetricCard label="Total Customers" value={counts.customers} detail="Across All Businesses" icon="♙" accent="#e4f5ef" />
+            <MetricCard label="Total Visits" value={counts.visits} detail="Staff-Approved Visits" icon="↗" accent="#fff1d9" />
+            <MetricCard label="Rewards Redeemed" value={counts.redemptions} detail="Completed Redemptions" icon="◇" accent="#e8efff" />
+          </div>
+
+          {activeSection === "overview" && <>
+            <div className="two-column">
+              <section className="surface-card">
+                <div className="card-heading"><div><h3>Business Activity</h3><p>Current business account status</p></div><button className="text-button" onClick={() => setActiveSection("businesses")}>View All →</button></div>
+                <div className="activity-list">
+                  <div className="activity-row"><span className="activity-icon active-icon">✓</span><div><b>Active Businesses</b><small>Businesses currently able to receive visits</small></div><strong>{activeBusinesses}</strong></div>
+                  <div className="activity-row"><span className="activity-icon paused-icon">Ⅱ</span><div><b>Suspended Businesses</b><small>Temporarily paused accounts</small></div><strong>{suspendedBusinesses}</strong></div>
+                  <div className="activity-row"><span className="activity-icon new-icon">✦</span><div><b>Latest Registration</b><small>{businesses[0] ? businesses[0].business_name : "No registrations yet"}</small></div><strong>{businesses[0] ? new Date(businesses[0].created_at).toLocaleDateString() : "—"}</strong></div>
+                </div>
+              </section>
+              <section className="surface-card">
+                <div className="card-heading"><div><h3>Quick Actions</h3><p>Common platform controls</p></div></div>
+                <div className="quick-actions">
+                  <button onClick={() => setActiveSection("businesses")}><span>▣</span><b>Manage Businesses</b><small>Search, suspend or reactivate</small></button>
+                  <button onClick={() => setActiveSection("analytics")}><span>▥</span><b>View Analytics</b><small>See platform totals</small></button>
+                  <button onClick={() => setActiveSection("subscriptions")}><span>◇</span><b>Plans & Payments</b><small>View future billing setup</small></button>
+                </div>
+              </section>
+            </div>
+            <section className="surface-card recent-card">
+              <div className="card-heading"><div><h3>Recently Registered Businesses</h3><p>Latest business profiles added to GIFTORA</p></div><button className="text-button" onClick={() => setActiveSection("businesses")}>Manage Businesses →</button></div>
+              <BusinessTable businesses={businesses.slice(0, 5)} loading={loading} deletingId={deletingId} onToggle={toggleBusinessStatus} onDelete={deleteBusiness} />
+            </section>
+          </>}
+
+          {activeSection === "businesses" && <section className="surface-card business-section">
+            <div className="card-heading"><div><h3>All Businesses</h3><p>Search and manage every registered business profile</p></div><span className="count-pill">{filteredBusinesses.length} RESULTS</span></div>
+            <input className="search-input" aria-label="Search businesses" placeholder="⌕   Search by business name, address, phone or Business ID" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <BusinessTable businesses={filteredBusinesses} loading={loading} deletingId={deletingId} onToggle={toggleBusinessStatus} onDelete={deleteBusiness} />
+          </section>}
+
+          {activeSection === "analytics" && <div className="analytics-grid">
+            <section className="surface-card"><h3>Platform Performance</h3><p className="muted">Verified totals across all businesses</p><div className="big-total">{counts.visits.toLocaleString()}</div><b>Total Approved Visits</b><div className="simple-bars"><div><span style={{ width: businesses.length ? "100%" : "0%" }} /></div><small>{businesses.length} registered businesses</small><div><span style={{ width: counts.customers ? "100%" : "0%" }} /></div><small>{counts.customers} customer profiles</small><div><span style={{ width: counts.redemptions ? "100%" : "0%" }} /></div><small>{counts.redemptions} rewards redeemed</small></div></section>
+            <section className="surface-card"><h3>Business Account Health</h3><p className="muted">Active and suspended account counts</p><div className="health-number">{activeBusinesses}<small>Active</small></div><div className="health-track"><span style={{ width: businesses.length ? (activeBusinesses / businesses.length * 100) + "%" : "0%" }} /></div><p className="muted">{suspendedBusinesses} suspended · {businesses.length} total</p></section>
+          </div>}
+
+          {activeSection === "subscriptions" && <section className="surface-card payments-card"><span className="coming-icon">◇</span><span className="coming-label">PLANNED MODULE</span><h2>Subscriptions & Payments</h2><p>Payment collection, monthly plans, due dates, automatic renewals and revenue reports are not active yet. We will connect these only when the subscription rules and payment provider are ready.</p><div className="planned-grid"><article><b>Subscription Plans</b><small>Plan names, prices and durations</small></article><article><b>Payment Records</b><small>Successful, pending and failed payments</small></article><article><b>Revenue Reports</b><small>Verified monthly and yearly totals</small></article></div><span className="not-connected">Not Connected · No Payments Are Being Collected</span></section>}
+
+          <footer className="footer"><span>© {new Date().getFullYear()} GIFTORA · Made For Smarter Rewards</span><span>Master Admin Workspace <b>•</b> Secure Access</span></footer>
         </div>
       </section>
+
+      <style jsx global>{`
+        *{box-sizing:border-box}
+        body{margin:0;background:#f7f5fb}
+        .admin-app{min-height:100vh;background:#f7f5fb;color:#21163f;font-family:Arial,Helvetica,sans-serif;display:flex}
+        .sidebar{width:258px;min-height:100vh;background:#211638;color:#fff;padding:27px 17px 20px;display:flex;flex-direction:column;flex-shrink:0}
+        .brand{display:flex;align-items:center;gap:11px;color:#fff;text-decoration:none;padding:0 8px 35px}
+        .giftora-mark{display:grid;place-items:center;width:43px;height:43px;border-radius:14px;background:linear-gradient(140deg,#7a45d2,#a47cf0);box-shadow:0 7px 20px #09031645;flex-shrink:0}
+        .giftora-mark svg{width:33px;height:33px}
+        .brand b{display:block;font-size:19px;letter-spacing:2px}
+        .brand small{display:block;font-size:8px;letter-spacing:1.7px;color:#b9a9d3;margin-top:4px}
+        .side-label{font-size:9px;letter-spacing:1.7px;color:#9385aa;font-weight:800;padding:0 12px 12px}
+        .side-link{width:100%;display:flex;align-items:center;gap:12px;text-align:left;border:0;background:transparent;color:#c8bfd7;padding:13px 12px;border-radius:11px;font-size:12px;font-weight:700;cursor:pointer;margin:2px 0}
+        .side-link>span{font-size:17px;width:19px;text-align:center}
+        .side-link i{font-style:normal;font-size:10px;margin-left:auto;background:#ffffff18;padding:3px 7px;border-radius:20px}
+        .side-link.active{background:linear-gradient(100deg,#7040bb,#8956d2);color:white;box-shadow:0 8px 20px #12092755}
+        .tools-label{margin-top:30px}
+        .sidebar-bottom{margin-top:auto}
+        .secure-note{display:flex;align-items:center;gap:10px;padding:14px 10px;border:1px solid #ffffff18;border-radius:12px;margin-bottom:15px}
+        .secure-note>span{color:#f0c36a;font-size:22px}
+        .secure-note b,.secure-note small{display:block}
+        .secure-note b{font-size:11px}.secure-note small{font-size:9px;color:#a99cbb;margin-top:4px}
+        .logout-button{width:100%;border:0;background:transparent;color:#d7cfe3;text-align:left;padding:12px;display:flex;gap:12px;cursor:pointer;font-size:13px}
+        .main-area{min-width:0;flex:1}
+        .topbar{height:91px;background:#fff;border-bottom:1px solid #eeeaf5;padding:0 38px;display:flex;align-items:center;justify-content:space-between}
+        .crumb{font-size:9px;font-weight:800;letter-spacing:1.5px;color:#988eaa}.crumb b{color:#c9bfd7;margin:0 7px}
+        .topbar h1{font-size:22px;margin:7px 0 0;letter-spacing:-.5px}
+        .admin-profile{display:flex;align-items:center;gap:10px;font-size:11px}.admin-profile>div b,.admin-profile>div small{display:block}.admin-profile>div small{color:#958ba5;margin-top:4px;font-size:10px}
+        .profile-avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:white;font-weight:900;background:linear-gradient(135deg,#6d35c8,#aa83ee)}
+        .online-dot{width:7px;height:7px;border-radius:50%;background:#22b879;margin-right:1px}
+        .content{max-width:1500px;margin:auto;padding:29px 38px 22px}
+        .welcome-banner{min-height:172px;border-radius:18px;padding:29px 34px;background:linear-gradient(110deg,#4b2487,#7140b9 60%,#9365d2);color:#fff;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;box-shadow:0 12px 28px #5a319322}
+        .welcome-copy{position:relative;z-index:2;max-width:620px}.welcome-kicker{font-size:9px;font-weight:800;letter-spacing:2px;color:#e3d3ff}
+        .welcome-copy h2{font-size:26px;margin:11px 0 7px;letter-spacing:-.5px}.welcome-copy h2 span{color:#f6ce76}
+        .welcome-copy p{font-size:11px;line-height:1.7;color:#e5d9f4;margin:0}
+        .banner-art{width:210px;height:140px;position:absolute;right:50px;top:15px;display:grid;place-items:center}
+        .banner-gift{font-size:73px;filter:drop-shadow(0 10px 10px #29104455);z-index:1;transform:rotate(-7deg)}
+        .banner-orbit{position:absolute;border:1px solid #ffffff35;border-radius:50%;width:130px;height:130px}
+        .orbit-two{width:175px;height:175px;border-style:dashed}
+        .spark{position:absolute;color:#ffda85;font-size:22px}.spark-a{top:8px;right:35px}.spark-b{bottom:7px;left:30px}
+        .section-heading{display:flex;align-items:center;justify-content:space-between;margin:27px 0 14px}
+        .section-heading h2{font-size:16px;margin:0}.section-heading p{font-size:10px;color:#91879f;margin:5px 0 0}
+        .verified-pill{font-size:9px;color:#16865b;background:#e9f8f0;padding:8px 11px;border-radius:30px;font-weight:700}
+        .verified-pill i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#20ad70;margin-right:5px}
+        .metrics-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+        .metric-card{background:white;border:1px solid #eeeaf5;border-radius:14px;padding:17px 18px;box-shadow:0 4px 15px #2e174c05;min-width:0}
+        .metric-top{display:flex;justify-content:space-between;align-items:center}.metric-label{font-size:10px;color:#827990;font-weight:700}
+        .metric-icon{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;color:#6540a5;font-size:17px}
+        .metric-value{display:block;font-size:27px;letter-spacing:-1px;margin:10px 0 5px}.metric-detail{font-size:9px;color:#a098ad}
+        .two-column{display:grid;grid-template-columns:1.1fr .9fr;gap:15px;margin-top:16px}
+        .surface-card{background:#fff;border:1px solid #eeeaf5;border-radius:15px;padding:19px;box-shadow:0 4px 16px #2e174c05;min-width:0}
+        .card-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}
+        .card-heading h3,.surface-card h3{font-size:13px;margin:0}.card-heading p,.muted{font-size:10px;color:#978da5;margin:5px 0 0}
+        .text-button{border:0;background:transparent;color:#7040bd;font-size:10px;font-weight:800;cursor:pointer;white-space:nowrap}
+        .activity-row{display:flex;align-items:center;gap:11px;padding:12px 0;border-top:1px solid #f2eff6}
+        .activity-icon{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;font-size:13px;font-weight:800}
+        .active-icon{background:#e7f7ef;color:#1a9a64}.paused-icon{background:#fff2df;color:#b77b1c}.new-icon{background:#f0eaff;color:#8052cb}
+        .activity-row>div{flex:1;min-width:0}.activity-row b,.activity-row small{display:block}.activity-row b{font-size:10px}.activity-row small{font-size:9px;color:#9a91a7;margin-top:4px}.activity-row>strong{font-size:11px;white-space:nowrap}
+        .quick-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+        .quick-actions button{border:1px solid #eeeaf5;background:#fff;border-radius:11px;padding:13px 9px;text-align:left;cursor:pointer;min-width:0}
+        .quick-actions button>span{display:grid;place-items:center;width:29px;height:29px;border-radius:9px;background:#f1eaff;color:#7040bd;font-size:15px;margin-bottom:10px}
+        .quick-actions b,.quick-actions small{display:block}.quick-actions b{font-size:9px}.quick-actions small{font-size:8px;color:#978da5;line-height:1.5;margin-top:5px}
+        .recent-card{margin-top:15px}.business-section{margin-top:0}.count-pill{font-size:9px;font-weight:800;color:#7547bd;background:#f2ebff;border-radius:20px;padding:7px 9px;white-space:nowrap}
+        .search-input{width:100%;border:1px solid #eae5f1;border-radius:10px;padding:13px 14px;font:inherit;font-size:11px;outline:none;margin:0 0 13px;background:#fcfbfe;color:#21163f}
+        .search-input:focus{border-color:#9971d5;box-shadow:0 0 0 3px #8b5cf61a}
+        .business-table-wrap{overflow-x:auto}.business-table{width:100%;border-collapse:collapse;min-width:620px}
+        .business-table th{text-align:left;font-size:9px;letter-spacing:.5px;color:#9b91a9;background:#faf9fc;padding:11px 10px;font-weight:800}
+        .business-table td{padding:12px 10px;border-bottom:1px solid #f1eef5;font-size:10px;color:#514765;vertical-align:middle}
+        .business-name{font-weight:800;color:#2b2040!important}.business-sub{display:block;color:#a098ad;font-size:9px;margin-top:4px;max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .status-badge{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border-radius:20px;font-size:9px;font-weight:800}
+        .status-badge:before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
+        .status-active{background:#e8f8f0;color:#178a5b}.status-suspended{background:#fff2e4;color:#b4751b}
+        .table-actions{display:flex;gap:6px;white-space:nowrap}.table-actions button{border:1px solid #e9e3f0;background:white;border-radius:7px;padding:7px 8px;font-size:9px;font-weight:700;cursor:pointer;color:#6740a7}.table-actions button.danger{color:#b42318}.table-actions button:disabled{opacity:.5;cursor:wait}
+        .empty-state{text-align:center;color:#9288a0;font-size:11px;padding:30px 10px}
+        .analytics-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:15px}.big-total{font-size:40px;font-weight:900;margin:25px 0 4px}.analytics-grid .surface-card>b{font-size:11px}
+        .simple-bars{margin-top:22px}.simple-bars>div{height:7px;background:#f0edf5;border-radius:10px;margin:8px 0 5px;overflow:hidden}.simple-bars>div span{height:100%;display:block;background:linear-gradient(90deg,#6d35c8,#b18bed);border-radius:10px}.simple-bars small{font-size:9px;color:#948aa2}
+        .health-number{font-size:43px;font-weight:900;color:#19895e;margin-top:30px}.health-number small{font-size:11px;color:#8e849b;margin-left:8px;font-weight:600}
+        .health-track{height:9px;background:#f1edf5;border-radius:20px;margin:17px 0 10px;overflow:hidden}.health-track span{height:100%;display:block;background:linear-gradient(90deg,#1b9b69,#7bd4a7);border-radius:20px}
+        .payments-card{text-align:center;padding:38px 25px}.coming-icon{display:grid;place-items:center;margin:0 auto 15px;width:54px;height:54px;border-radius:17px;background:#f1eaff;color:#7040bd;font-size:27px}
+        .coming-label{font-size:9px;letter-spacing:1.8px;font-weight:900;color:#8a5bc9}.payments-card h2{font-size:23px;margin:9px 0}.payments-card>p{max-width:610px;margin:0 auto;color:#8c8299;font-size:11px;line-height:1.8}
+        .planned-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:750px;margin:25px auto}.planned-grid article{padding:15px;border:1px solid #eeeaf5;border-radius:11px;text-align:left}.planned-grid b,.planned-grid small{display:block}.planned-grid b{font-size:10px}.planned-grid small{font-size:9px;color:#958ba3;margin-top:7px;line-height:1.5}
+        .not-connected{display:inline-block;padding:8px 12px;border-radius:30px;background:#fff5e6;color:#a66b14;font-size:9px;font-weight:800}
+        .footer{display:flex;justify-content:space-between;gap:12px;color:#a39aaf;font-size:9px;padding:23px 2px 5px}.footer b{color:#c1a2ed;margin:0 4px}
+        @media(max-width:1100px){.sidebar{width:220px}.content{padding:25px 23px}.topbar{padding:0 23px}.metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+        @media(max-width:760px){.admin-app{display:block}.sidebar{width:100%;min-height:0;padding:12px 13px;display:block}.brand{padding:0 3px 12px}.brand .giftora-mark{width:36px;height:36px}.brand b{font-size:16px}.side-label,.tools-label,.sidebar-bottom{display:none}.sidebar .side-link{display:inline-flex;width:auto;padding:9px 10px;margin:0 3px 3px 0;font-size:10px;gap:7px}.side-link>span{font-size:14px;width:auto}.side-link i{display:none}.topbar{height:75px;padding:0 16px}.topbar h1{font-size:18px}.admin-profile>div,.online-dot{display:none}.profile-avatar{width:32px;height:32px}.content{padding:16px 13px}.welcome-banner{min-height:150px;padding:23px 20px}.welcome-copy{max-width:75%}.welcome-copy h2{font-size:21px}.welcome-copy p{font-size:10px}.banner-art{right:-35px;opacity:.55}.section-heading{align-items:flex-start;gap:8px}.verified-pill{font-size:8px}.metrics-grid{gap:9px}.metric-card{padding:13px}.metric-value{font-size:23px}.metric-label{font-size:9px}.metric-detail{font-size:8px}.two-column,.analytics-grid{grid-template-columns:1fr}.quick-actions{gap:6px}.quick-actions button{padding:10px 7px}.quick-actions b{font-size:8px}.quick-actions small{font-size:7px}.surface-card{padding:14px}.footer{flex-direction:column;font-size:8px}.planned-grid{grid-template-columns:1fr}.payments-card{padding:27px 17px}}
+        @media(max-width:390px){.welcome-copy{max-width:90%}.banner-art{right:-75px}.verified-pill{max-width:135px;line-height:1.4}.quick-actions{grid-template-columns:1fr}.quick-actions button{display:grid;grid-template-columns:30px 1fr;column-gap:8px;align-items:center}.quick-actions button>span{grid-row:span 2;margin:0}.quick-actions small{margin:2px 0 0}}
+      `}</style>
     </main>
+  );
+}
+
+function BusinessTable({ businesses, loading, deletingId, onToggle, onDelete }: {
+  businesses: Business[];
+  loading: boolean;
+  deletingId: string | null;
+  onToggle: (business: Business) => void;
+  onDelete: (business: Business) => void;
+}) {
+  if (loading) return <div className="empty-state">Loading platform data…</div>;
+  if (!businesses.length) return <div className="empty-state">No business profiles found.</div>;
+  return (
+    <div className="business-table-wrap"><table className="business-table">
+      <thead><tr><th>BUSINESS</th><th>CONTACT</th><th>REGISTERED</th><th>STATUS</th><th>ACTIONS</th></tr></thead>
+      <tbody>{businesses.map((business) => {
+        const active = (business.account_status ?? "active") === "active";
+        return <tr key={business.id}>
+          <td><span className="business-name">{business.business_name}</span><span className="business-sub">{business.address || "Address not added"}</span><span className="business-sub">ID: {business.id}</span></td>
+          <td>{business.phone || "—"}<span className="business-sub">{business.opening_hours || "Hours not added"}</span></td>
+          <td>{new Date(business.created_at).toLocaleDateString()}</td>
+          <td><span className={active ? "status-badge status-active" : "status-badge status-suspended"}>{active ? "Active" : "Suspended"}</span></td>
+          <td><div className="table-actions"><button disabled={deletingId === business.id} onClick={() => onToggle(business)}>{active ? "Suspend" : "Reactivate"}</button><button className="danger" disabled={deletingId === business.id} onClick={() => onDelete(business)}>{deletingId === business.id ? "Working…" : "Delete"}</button></div></td>
+        </tr>;
+      })}</tbody>
+    </table></div>
   );
 }
