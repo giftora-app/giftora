@@ -1,39 +1,168 @@
 "use client";
-import { useEffect,useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
-export default function Dashboard(){
-  const [email,setEmail]=useState("");
-  const [business,setBusiness]=useState("Your business");
-  const [message,setMessage]=useState("Loading your workspace…");
-  const [needsSetup,setNeedsSetup]=useState(false);
-  useEffect(()=>{async function load(){
-    if(!supabase){setMessage("Supabase connection is not configured.");return;}
-    const {data:{user},error:userError}=await supabase.auth.getUser();
-    if(userError){setMessage("Account check error: "+userError.message);return;}
-    if(!user){window.location.href="/login";return;}
-    const { data: roleData } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", user.id)
+
+type Business = {
+  id: string;
+  business_name: string;
+  address: string | null;
+  phone: string | null;
+  opening_hours: string | null;
+};
+type Reward = {
+  id: string;
+  reward_name: string;
+  visits_required: number;
+  description: string | null;
+  active: boolean;
+};
+
+export default function Dashboard() {
+  const [email, setEmail] = useState("");
+  const [business, setBusiness] = useState<Business | null>(null);
+  const [message, setMessage] = useState("Loading your workspace…");
+  const [needsSetup, setNeedsSetup] = useState(false);
+  const [stats, setStats] = useState({ customers: 0, visits: 0, redeemed: 0 });
+  const [rewards, setRewards] = useState<Reward[]>([]);
+  const [rewardName, setRewardName] = useState("");
+  const [visitsRequired, setVisitsRequired] = useState("6");
+  const [rewardDescription, setRewardDescription] = useState("");
+  const [savingReward, setSavingReward] = useState(false);
+
+  async function loadWorkspace(userId: string) {
+    if (!supabase) return;
+    const { data, error } = await supabase
+      .from("businesses")
+      .select("id,business_name,address,phone,opening_hours")
+      .eq("owner_id", userId)
       .maybeSingle();
-    if (roleData?.role === "master_admin") {
-      window.location.replace("/admin");
+    if (error) {
+      setMessage("Business profile error: " + error.message);
       return;
     }
-    setEmail(user.email??"");
-    const {data,error}=await supabase.from("businesses").select("business_name").eq("owner_id",user.id).maybeSingle();
-    if(data?.business_name){setBusiness(data.business_name);setMessage("Your business workspace is ready.");}
-    else if(error){setMessage("Business profile error: "+error.message+" (code: "+error.code+")");}
-    else {setNeedsSetup(true);setMessage("Your account is signed in. Add your business details to get started.");}
-  }load();},[]);
-  async function logout(){await supabase?.auth.signOut();window.location.href="/login";}
-  return <main className="shell">
-    <nav className="nav"><Link href="/" className="brand">GIFTORA</Link><button className="ghost" onClick={logout}>Sign out</button></nav>
-    <div className="dashhead"><span className="tag">BUSINESS DASHBOARD</span><h1>{business}</h1><p>{email}</p><p>{message}</p>
-      {needsSetup && <Link className="button" href="/business-setup">Add business details →</Link>}
-    </div>
-    <section className="stats"><article><span>Total customers</span><strong>—</strong></article><article><span>Visits</span><strong>—</strong></article><article><span>Rewards redeemed</span><strong>—</strong></article></section>
-    <section className="panel"><h2>Workspace setup</h2><p>Your business profile, QR check-ins and rewards will appear here as we complete the next setup steps.</p></section>
-  </main>;
+    if (!data) {
+      setNeedsSetup(true);
+      setMessage("Your account is signed in. Add your business details to get started.");
+      return;
+    }
+    setBusiness(data);
+    setNeedsSetup(false);
+    setMessage("Your business workspace is ready.");
+    const [customers, visits, redeemed, rewardRows] = await Promise.all([
+      supabase.from("customers").select("id", { count: "exact", head: true }).eq("business_id", data.id),
+      supabase.from("visits").select("id", { count: "exact", head: true }).eq("business_id", data.id),
+      supabase.from("reward_redemptions").select("id", { count: "exact", head: true }).eq("business_id", data.id),
+      supabase.from("rewards").select("id,reward_name,visits_required,description,active").eq("business_id", data.id).order("visits_required", { ascending: true })
+    ]);
+    setStats({
+      customers: customers.count ?? 0,
+      visits: visits.count ?? 0,
+      redeemed: redeemed.count ?? 0
+    });
+    if (rewardRows.error) setMessage("Workspace ready. Rewards could not load: " + rewardRows.error.message);
+    else setRewards((rewardRows.data ?? []) as Reward[]);
+  }
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      if (!supabase) { setMessage("Supabase connection is not configured."); return; }
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      if (!active) return;
+      if (userError || !user) { window.location.replace("/login"); return; }
+      const { data: roleData } = await supabase.from("user_roles").select("role").eq("user_id", user.id).maybeSingle();
+      if (!active) return;
+      if (roleData?.role === "master_admin") { window.location.replace("/admin"); return; }
+      setEmail(user.email ?? "");
+      await loadWorkspace(user.id);
+    }
+    load();
+    return () => { active = false; };
+  }, []);
+
+  async function addReward(e: React.FormEvent) {
+    e.preventDefault();
+    if (!supabase || !business) return;
+    const required = Number(visitsRequired);
+    if (!rewardName.trim() || !Number.isInteger(required) || required < 1 || required > 100) {
+      setMessage("Enter a reward name and a visit target between 1 and 100.");
+      return;
+    }
+    setSavingReward(true);
+    const { data, error } = await supabase.from("rewards").insert({
+      business_id: business.id,
+      reward_name: rewardName.trim(),
+      visits_required: required,
+      description: rewardDescription.trim() || null,
+      active: true
+    }).select("id,reward_name,visits_required,description,active").single();
+    setSavingReward(false);
+    if (error) { setMessage("Could not save reward: " + error.message); return; }
+    setRewards((current) => [...current, data as Reward].sort((a, b) => a.visits_required - b.visits_required));
+    setRewardName("");
+    setVisitsRequired("6");
+    setRewardDescription("");
+    setMessage("Reward saved successfully.");
+  }
+
+  async function toggleReward(reward: Reward) {
+    if (!supabase || !business) return;
+    const { error } = await supabase.from("rewards").update({ active: !reward.active }).eq("id", reward.id).eq("business_id", business.id);
+    if (error) { setMessage("Could not update reward: " + error.message); return; }
+    setRewards((current) => current.map((item) => item.id === reward.id ? { ...item, active: !item.active } : item));
+    setMessage("Reward status updated.");
+  }
+
+  async function logout() {
+    await supabase?.auth.signOut();
+    window.location.href = "/login";
+  }
+
+  return (
+    <main className="shell">
+      <nav className="nav"><Link href="/" className="brand">GIFTORA</Link><button className="ghost" onClick={logout}>Sign out</button></nav>
+      <div className="dashhead">
+        <span className="tag">BUSINESS DASHBOARD</span>
+        <h1>{business?.business_name ?? "Your business"}</h1>
+        <p>{email}</p>
+        <p>{message}</p>
+        {needsSetup && <Link className="button" href="/business-setup">Add business details →</Link>}
+      </div>
+      {business && <>
+        <section className="stats">
+          <article><span>Total customers</span><strong>{stats.customers}</strong></article>
+          <article><span>Total visits</span><strong>{stats.visits}</strong></article>
+          <article><span>Rewards redeemed</span><strong>{stats.redeemed}</strong></article>
+        </section>
+        <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
+          <h2>Business profile</h2>
+          <p><b>Address:</b> {business.address || "Not added"}</p>
+          <p><b>Phone:</b> {business.phone || "Not added"}</p>
+          <p><b>Opening hours:</b> {business.opening_hours || "Not added"}</p>
+        </section>
+        <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
+          <h2>Set up customer rewards</h2>
+          <p>Choose how many successful visits a customer needs before receiving a reward. You can create more than one reward.</p>
+          <form onSubmit={addReward} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12 }}>
+            <label>Reward name<input required value={rewardName} onChange={e => setRewardName(e.target.value)} placeholder="e.g. Free coffee" /></label>
+            <label>Visits required<input required type="number" min="1" max="100" value={visitsRequired} onChange={e => setVisitsRequired(e.target.value)} /></label>
+            <label>Description (optional)<input value={rewardDescription} onChange={e => setRewardDescription(e.target.value)} placeholder="e.g. Any regular coffee" /></label>
+            <button className="button" disabled={savingReward} style={{ alignSelf: "end", marginBottom: 18 }}>{savingReward ? "Saving…" : "Add reward"}</button>
+          </form>
+          <h3>Rewards for your business</h3>
+          {rewards.length === 0 ? <p>No rewards added yet.</p> : <div style={{ display: "grid", gap: 10 }}>
+            {rewards.map(reward => <article key={reward.id} style={{ border: "1px solid #ececf2", borderRadius: 12, padding: 14, display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+              <div><b>{reward.reward_name}</b><p style={{ margin: "4px 0" }}>{reward.visits_required} visits required {reward.description ? "• " + reward.description : ""}</p><small>{reward.active ? "Active" : "Paused"}</small></div>
+              <button className="ghost" type="button" onClick={() => toggleReward(reward)}>{reward.active ? "Pause reward" : "Activate reward"}</button>
+            </article>)}
+          </div>}
+        </section>
+        <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
+          <h2>QR check-ins</h2>
+          <p>Your business QR and customer visit confirmation will be added here next. We are keeping visit counts protected so customers cannot create fake visits by simply opening a link.</p>
+        </section>
+      </>}
+    </main>
+  );
 }
