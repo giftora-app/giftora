@@ -12,6 +12,15 @@ export default function Dashboard(){
     const {data:{user},error:userError}=await supabase.auth.getUser();
     if(userError){setMessage("Account check error: "+userError.message);return;}
     if(!user){window.location.href="/login";return;}
+    const { data: roleData } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (roleData?.role === "master_admin") {
+      window.location.replace("/admin");
+      return;
+    }
     setEmail(user.email??"");
     const {data,error}=await supabase.from("businesses").select("business_name").eq("owner_id",user.id).maybeSingle();
     if(data?.business_name){setBusiness(data.business_name);setMessage("Your business workspace is ready.");}
