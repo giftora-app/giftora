@@ -327,6 +327,10 @@ export default function Dashboard() {
       }));
     }
     setProcessingVisit("");
+    if (approve) {
+      const { data: readyRows, error: readyError } = await supabase.rpc("giftora_owner_reward_ready_customers", { p_business_id: business.id });
+      if (!readyError) setReadyRewardCustomers((readyRows ?? []) as ReadyRewardCustomer[]);
+    }
     setMessage(approve ? "Visit Approve Ho Gayi. Customer Ki Visit Successfully Add Ho Gayi." : "Visit Request Reject Kar Di Gayi.");
   }
 
@@ -350,7 +354,8 @@ export default function Dashboard() {
     });
     setRedeemingReward("");
     if (error) { setMessage("Reward Redeem Nahi Hua: " + error.message); return; }
-    setReadyRewardCustomers(current => current.filter(item => !(item.customer_id === customer.customer_id && item.reward_id === customer.reward_id)));
+    const { data: readyRows, error: readyError } = await supabase.rpc("giftora_owner_reward_ready_customers", { p_business_id: business.id });
+    if (!readyError) setReadyRewardCustomers((readyRows ?? []) as ReadyRewardCustomer[]);
     const { count } = await supabase.from("reward_redemptions").select("id", { count: "exact", head: true }).eq("business_id", business.id);
     setStats(current => ({ ...current, redeemed: count ?? current.redeemed }));
     setMessage("Reward Successfully Redeem Ho Gaya. Customer Ke Next Reward Cycle Ki Counting Shuru Ho Gayi.");
