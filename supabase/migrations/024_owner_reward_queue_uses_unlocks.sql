@@ -1,5 +1,5 @@
--- GIFTORA: show redeem buttons only for rewards actually unlocked by the challenge trigger.
--- This keeps the owner queue consistent with giftora_redeem_customer_reward().
+-- GIFTORA: show one redeem button only for each reward actually unlocked.
+-- Keep the owner queue aligned with the redemption function and ignore expired unlocks.
 CREATE OR REPLACE FUNCTION public.giftora_owner_reward_ready_customers(p_business_id uuid)
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -33,15 +33,20 @@ BEGIN
     '[]'::jsonb
   )
   INTO result
-  FROM public.customer_reward_unlocks u
+  FROM (
+    SELECT DISTINCT ON (u.business_id, u.customer_id, u.reward_id)
+      u.business_id, u.customer_id, u.reward_id, u.unlocked_at, u.expires_at
+    FROM public.customer_reward_unlocks u
+    WHERE u.business_id = p_business_id
+      AND u.redeemed_at IS NULL
+      AND u.expires_at > now()
+    ORDER BY u.business_id, u.customer_id, u.reward_id, u.unlocked_at DESC
+  ) u
   JOIN public.customers c
     ON c.id = u.customer_id AND c.business_id = u.business_id
   JOIN public.rewards r
     ON r.id = u.reward_id AND r.business_id = u.business_id
-  WHERE u.business_id = p_business_id
-    AND r.active = true
-    AND u.redeemed_at IS NULL
-    AND u.expires_at > now();
+  WHERE r.active = true;
 
   RETURN result;
 END;
