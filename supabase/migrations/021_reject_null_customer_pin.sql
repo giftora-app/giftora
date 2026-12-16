@@ -18,7 +18,9 @@ DECLARE
 BEGIN
   digits := regexp_replace(COALESCE(p_phone,''),'[^0-9]','','g');
   IF char_length(digits) NOT BETWEEN 10 AND 15
-     OR COALESCE(p_pin,'') !~ '^[0-9]{4}
+     OR COALESCE(p_pin,'') !~ '^[0-9]{4}$' THEN
+    RETURN jsonb_build_object('error','Mobile number ya 4-digit PIN check karein');
+  END IF;
 
   IF NOT EXISTS (
     SELECT 1 FROM public.businesses
