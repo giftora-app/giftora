@@ -335,7 +335,18 @@ export default function Admin() {
             <BusinessTable businesses={filteredBusinesses} loading={loading} deletingId={deletingId} onToggle={toggleBusinessStatus} onDelete={deleteBusiness} />
           </section>}
 
-          {["customers","owners","rewards","support","notifications","reports","activity","application"].includes(activeSection) && <section className="surface-card module-workspace">
+          {activeSection === "customers" && <section className="surface-card module-workspace">
+            <div className="card-heading"><div><h3>Customer Privacy Overview</h3><p>Platform-level customer information without exposing individual records</p></div><span className="count-pill">PRIVACY PROTECTED</span></div>
+            <div className="customer-overview-grid">
+              <article><span>Total Customer Profiles</span><strong>{counts.customers.toLocaleString()}</strong><small>Across all registered businesses</small></article>
+              <article><span>Staff-Approved Visits</span><strong>{counts.visits.toLocaleString()}</strong><small>Combined platform total</small></article>
+              <article><span>Rewards Redeemed</span><strong>{counts.redemptions.toLocaleString()}</strong><small>Combined platform total</small></article>
+            </div>
+            <div className="privacy-callout"><b>Customer Privacy Is Protected</b><p>Master Admin Yahan Customer Ke Naam, Mobile Number, Individual Visit History Ya Reward Details Nahi Dekh Sakta. Ye Records Sirf Sambandhit Business Owner Ke Liye Available Hain. Platform Ko Sirf Aggregate Counts Dikhte Hain.</p></div>
+            <p className="module-note">Is Section Mein Abhi Sirf Verified Aggregate Counts Hain. Customer Search, Individual Profile, Export Ya Contact Karne Ka Koi Option Enable Nahi Hai.</p>
+          </section>}
+
+          {["owners","rewards","support","notifications","reports","activity","application"].includes(activeSection) && <section className="surface-card module-workspace">
             <div className="card-heading"><div><h3>{({customers:"Customer Management",owners:"Owner Management",rewards:"Rewards Management",support:"Support & Complaints",notifications:"Notifications",reports:"Reports & Downloads",activity:"Activity Log",application:"Application Control"} as Record<string,string>)[activeSection]}</h3><p>GIFTORA Platform Management Workspace</p></div><span className="count-pill">MODULE</span></div>
             <div className="privacy-callout"><b>Privacy First</b><p>Master Admin Ko Sirf Platform Chalane Ke Liye Zaroori Access Milega. Customer Ke Naam, Mobile Number Aur Individual Visit History Default Se Private Rahenge.</p></div>
             <div className="module-info-grid">
@@ -488,6 +499,14 @@ export default function Admin() {
         .light-swatch{background:#fff;color:#21163f;border:1px solid #eee}.dark-swatch{background:#171321;color:#fff}
         .theme-choice b,.theme-choice small{display:block;font-size:10px}.theme-choice small{font-size:9px;color:#958ba3;margin-top:4px}
         .settings-message{grid-column:1/-1;background:#eaf8f0;color:#16764e;padding:12px;border-radius:9px;font-size:11px}
+        .customer-overview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:22px 0}
+        .customer-overview-grid article{border:1px solid #eeeaf5;border-radius:13px;padding:18px;display:flex;flex-direction:column;gap:8px}
+        .customer-overview-grid article span{font-size:10px;color:#817790;font-weight:700}
+        .customer-overview-grid article strong{font-size:28px;color:#2b2040}
+        .customer-overview-grid article small{font-size:9px;color:#978da5}
+        .theme-dark .customer-overview-grid article{background:#211c2c;border-color:#40364f}
+        .theme-dark .customer-overview-grid article span,.theme-dark .customer-overview-grid article small{color:#b6abc8}
+        .theme-dark .customer-overview-grid article strong{color:#fff}
         .module-workspace{min-height:360px}.privacy-callout{margin:18px 0;padding:16px 18px;border-radius:13px;background:#f1eaff;border:1px solid #e4d8ff;color:#38205f}.privacy-callout b{font-size:13px}.privacy-callout p{margin:7px 0 0;font-size:11px;line-height:1.7;color:#655080}.module-info-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}.module-info-grid article{border:1px solid #eeeaf5;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px}.module-info-grid article>span{width:28px;height:28px;border-radius:9px;background:#e9f7ef;color:#21845a;display:grid;place-items:center}.module-info-grid b{font-size:12px}.module-info-grid small,.module-note{font-size:10px;line-height:1.6;color:#776f8b}.module-note{padding-top:12px;border-top:1px solid #eeeaf5}
         @media(max-width:760px){.module-info-grid{grid-template-columns:1fr}}
         .admin-app.theme-dark{background:#111018;color:#f4efff}
