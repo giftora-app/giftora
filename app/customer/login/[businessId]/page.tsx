@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 type Reward = { id:string; reward_name:string; description:string|null; visits_required:number; progress:number; eligible:boolean; redeemed_count:number; unlocked_at:string|null; expires_at:string|null; expired:boolean|null };
 type BusinessData = { business_id:string; business_name:string; logo_url:string|null; total_visits:number; last_visit:string|null; visit_history:string[]; rewards:Reward[] };
 type JourneyData = { started_at:string; expires_at:string; visits_at_start:number; validity_days:number; } | null;
-type PortalData = { phone:string; business:BusinessData|null; journey?:JourneyData };
+type PortalData = { phone:string; business:BusinessData|null; journey?:JourneyData; error?:string };
 
 function prettyDate(value:string|null) {
   if(!value) return "Abhi Koi Visit Nahi";
@@ -32,6 +32,7 @@ export default function CustomerPinLogin() {
     const {data:portal,error}=await supabase.rpc("giftora_customer_pin_login",{p_business_id:businessId,p_phone:phone.trim(),p_pin:pin});
     setLoading(false);
     if(error){setMessage(error.message);return;}
+    if(portal?.error){setMessage(portal.error);return;}
     const {data:journey,error:journeyError}=await supabase.rpc("giftora_customer_journey_status",{p_business_id:businessId,p_phone:phone.trim(),p_pin:pin});
     if(journeyError){setMessage("Journey Details Load Nahi Hue: "+journeyError.message);return;}
     setData({...portal,journey:journey as JourneyData} as PortalData);
