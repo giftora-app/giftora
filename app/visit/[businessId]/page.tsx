@@ -57,7 +57,7 @@ export default function VisitPage() {
     <h1 style={{ marginTop: 8 }}>{business?.business_name ?? "Business Check-in"}</h1>
     {submitted ? <>
       <h2>Visit Request Sent!</h2>
-      <p>Aapki Gift Journey Shuru Ho Gayi Hai! Aapke 15 Din Ka Time Ab Start Ho Gaya Hai. Staff Approve Karega Tabhi Ye Visit Count Hogi.</p>
+      <p>Aapki Gift Journey Shuru Ho Gayi Hai! Reward Ki Validity Business Ki Settings Ke Hisab Se Hogi. Staff Approve Karega Tabhi Ye Visit Count Hogi.</p>
       <p>Apni Visits Aur Rewards Dekhne Ke Liye Staff Se 4-Digit PIN Le Kar Customer Login Karein.</p>
       <Link className="button" href={"/customer/login/" + businessId}>Customer Login</Link>
     </> : <form onSubmit={submit} style={{ display: "grid", gap: 12 }}>
