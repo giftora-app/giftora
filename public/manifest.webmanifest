@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "GIFTORA",
+  "short_name": "GIFTORA",
+  "description": "Rewards and loyalty for local businesses",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f8f7fc",
+  "theme_color": "#24183f",
+  "icons": [
+    {
+      "src": "/giftora-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
