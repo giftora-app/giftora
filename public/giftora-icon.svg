@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="GIFTORA app icon">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7657ff"/><stop offset="1" stop-color="#24183f"/></linearGradient><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe7a3"/><stop offset="1" stop-color="#d9a83f"/></linearGradient></defs>
+<rect width="512" height="512" rx="116" fill="url(#bg)"/>
+<path d="M115 210h282v190a28 28 0 0 1-28 28H143a28 28 0 0 1-28-28z" fill="#fff" opacity=".98"/>
+<path d="M92 177a25 25 0 0 1 25-25h278a25 25 0 0 1 25 25v43H92z" fill="url(#gold)"/>
+<path d="M242 152h28v276h-28z" fill="#d8a53d"/>
+<path d="M256 153c-77-4-105-40-84-77 22-39 83-5 84 77zm0 0c77-4 105-40 84-77-22-39-83-5-84 77z" fill="none" stroke="#fff4d3" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M151 270h210" stroke="#6b4eff" stroke-width="12" stroke-linecap="round" opacity=".18"/>
+<text x="256" y="355" text-anchor="middle" font-family="Arial,sans-serif" font-size="76" font-weight="900" fill="#49358e">G</text>
+</svg>
