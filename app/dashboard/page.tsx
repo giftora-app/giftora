@@ -344,7 +344,7 @@ export default function Dashboard() {
 
         <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
           <h2>Customer Visit Requests</h2>
-          <p>Customer Aapke Unique QR Code Ko Scan Karke Aapke Business Page Par Aayega. Apna Naam Aur Mobile Number Dalega. OTP Ki Zarurat Nahi Hai. Aap Yahan Visit Approve Ya Reject Kar Sakte Hain. Approval Ke Baad Hi Aapke Business Ki Visit Count Hogi.</p>
+          <p>Customer QR Scan Karke Apna Naam Aur Mobile Number Dalega. Visit Count Hone Se Pehle Aap Approval Dein.</p>
           {pendingVisits.length === 0 ? <p>Abhi Koi New Visit Request Nahi Hai.</p> : <div style={{ display: "grid", gap: 10 }}>
             {pendingVisits.map(visit => <article key={visit.id} style={{ border: "1px solid #ececf2", borderRadius: 12, padding: 14, display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
               <div><b>{visit.customer_name}</b><p style={{ margin: "4px 0" }}>{visit.customer_phone}</p><small>{new Date(visit.created_at).toLocaleString()}</small></div>
@@ -354,7 +354,7 @@ export default function Dashboard() {
         </section>
         <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
           <h2>Customer PIN Setup</h2>
-          <p>Visit Approve Hone Ke Baad Customer Ka 4-Digit PIN Yahan Set Karein. PIN Customer Ko Private Mein Batayein. SMS OTP Ki Zarurat Nahi Hai.</p>
+          <p>Visit Approve Hone Ke Baad Customer Ka 4-Digit PIN Set Karein.</p>
           {customersList.length === 0 ? <p>Abhi Koi Customer Nahi Hai.</p> : <><div style={{position:"relative",maxWidth:420,marginBottom:12}}><span style={{position:"absolute",left:13,top:12,fontSize:18,color:"#777"}}>⌕</span><input aria-label="Search customers by mobile number or name" value={customerSearch} onChange={e => setCustomerSearch(e.target.value)} placeholder="Search By Mobile Number Or Name..." style={{width:"100%",padding:"12px 14px 12px 42px",border:"1px solid var(--line)",borderRadius:12}} /></div><div style={{display:"grid",gap:10}}>{customersList.filter(customer => (customer.phone + " " + customer.name).toLowerCase().includes(customerSearch.trim().toLowerCase())).map(customer => <article key={customer.id} style={{border:"1px solid var(--line)",borderRadius:12,padding:12,display:"flex",justifyContent:"space-between",gap:10,alignItems:"center",flexWrap:"wrap"}}><div><b>{customer.name}</b><p style={{margin:"4px 0"}}>{customer.phone}</p></div><button className="button" type="button" onClick={()=>setCustomerPin(customer)}>Set / Reset PIN</button></article>)}</div>{customersList.filter(customer => (customer.phone + " " + customer.name).toLowerCase().includes(customerSearch.trim().toLowerCase())).length === 0 && <p>Koi Customer Match Nahi Hua.</p>}</>}
           <h2>Rewards Ready For Redemption</h2>
           <p>Jin Customers Ki Required Visits Complete Ho Gayi Hain, Unka Reward Yahan Se Redeem Karein.</p>
@@ -374,8 +374,7 @@ export default function Dashboard() {
           <p><b>Mobile Number:</b> {business.phone || "Not Added"}</p>
           <p><b>Opening Hours:</b> {business.opening_hours || "Not Added"}</p>
           <form onSubmit={saveBusinessLinks} style={{ display: "grid", gap: 12, marginTop: 16, maxWidth: 560 }}>
-            <h3 style={{ marginBottom: 0 }}>Social Media & Reviews Links</h3>
-            <p style={{ margin: 0 }}>Yahan Links Add Ya Update Karein. QR Scan Karne Wale Customers Ko Business Page Par Ye Dono Options Dikhenge.</p>
+            <h3 style={{ marginBottom: 0 }}>Social Links</h3>
             <label>Instagram Link<input type="url" value={instagramUrl} onChange={e => setInstagramUrl(e.target.value)} placeholder="https://www.instagram.com/yourpage/" /></label>
             <label>Google Reviews Link<input type="url" value={googleReviewsUrl} onChange={e => setGoogleReviewsUrl(e.target.value)} placeholder="https://g.page/r/your-review-link" /></label>
             <button className="button" type="submit" disabled={savingBusinessLinks}>{savingBusinessLinks ? "Saving..." : "Save Business Links"}</button>
@@ -383,7 +382,7 @@ export default function Dashboard() {
         </section>
         <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
           <h2>Customer Rewards</h2>
-          <p>Choose Karein Ki Customer Ko Reward Paane Ke Liye 6 Ya 8 Visits Complete Karni Hongi. Aap Multiple Rewards Bhi Set Kar Sakte Hain.</p>
+          <p>Reward Ke Liye Required Visits Set Karein.</p>
           <form onSubmit={addReward} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12 }}>
             <label>Reward Name<input required value={rewardName} onChange={e => setRewardName(e.target.value)} placeholder="Example: Free Coffee" /></label>
             <div className="reward-choice"><label>Visits Required</label><div className="reward-options">{[6, 8].map(count => <button key={count} type="button" aria-pressed={visitsRequired === String(count)} className={visitsRequired === String(count) ? "reward-option selected" : "reward-option"} onClick={() => setVisitsRequired(String(count))}><strong>{count} Visits</strong><span>{count} Successful Visits Ke Baad</span></button>)}</div><small>Visit Sirf Aapke Approve Karne Ke Baad Count Hogi.</small></div>
@@ -418,7 +417,7 @@ export default function Dashboard() {
           </div>}
         </section>
         <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
-          <h2>Your Business QR Code</h2><p>Ye QR Code Sirf Aapke Business ID Se Juda Hai. Customer Scan Karega To Seedha Aapke Business Ke Page Par Aayega.</p>{qrImage ? <div style={{ display: "grid", justifyItems: "start", gap: 10 }}><img src={qrImage} alt="Business QR code" style={{ width: 240, height: 240, border: "1px solid #ececf2", borderRadius: 12, padding: 8, background: "white" }} /><a className="button" href={qrImage} download={(business.business_name || "business").replace(/[^a-z0-9]+/gi, "-").toLowerCase() + "-giftora-qr.png"}>Download QR Code</a></div> : <p>QR code tayyar nahi ho paya. Page refresh karke dekhein.</p>}<p style={{ marginTop: 12 }}>Har Business Ka QR Alag Hai. Customers, Visits Aur Rewards Har Business Ke Liye Alag-Alag Rahenge.</p>
+          <h2>Your Business QR Code</h2>{qrImage ? <div style={{ display: "grid", justifyItems: "start", gap: 10 }}><img src={qrImage} alt="Business QR code" style={{ width: 240, height: 240, border: "1px solid #ececf2", borderRadius: 12, padding: 8, background: "white" }} /><a className="button" href={qrImage} download={(business.business_name || "business").replace(/[^a-z0-9]+/gi, "-").toLowerCase() + "-giftora-qr.png"}>Download QR Code</a></div> : <p>QR code tayyar nahi ho paya. Page refresh karke dekhein.</p>}
         </section>
       </>}
     </main>
