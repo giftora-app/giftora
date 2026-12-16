@@ -52,6 +52,11 @@ export default function BusinessSetup() {
       setMessage("Supabase connection is not configured.");
       return;
     }
+    const validHttps = (value: string) => !value.trim() || /^https:\/\//i.test(value.trim());
+    if (!validHttps(instagram) || !validHttps(googleReviews)) {
+      setMessage("Instagram Aur Google Reviews Ke Liye Valid https:// Link Dalein.");
+      return;
+    }
     setBusy(true);
     setMessage("");
     const { data: { user }, error: userError } = await supabase.auth.getUser();
