@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 
@@ -18,6 +18,8 @@ export default function Admin() {
   const [loading, setLoading] = useState(true);
   const [authorized, setAuthorized] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [counts, setCounts] = useState({ customers: 0, visits: 0, redemptions: 0 });
 
   async function loadBusinesses() {
     if (!supabase) return;
@@ -27,6 +29,17 @@ export default function Admin() {
       .order("created_at", { ascending: false });
     if (error) setStatus("Admin verified, but businesses could not load: " + error.message);
     else setBusinesses(data ?? []);
+
+    const [customers, visits, redemptions] = await Promise.all([
+      supabase.from("customers").select("id", { count: "exact", head: true }),
+      supabase.from("visits").select("id", { count: "exact", head: true }),
+      supabase.from("reward_redemptions").select("id", { count: "exact", head: true }),
+    ]);
+    setCounts({
+      customers: customers.count ?? 0,
+      visits: visits.count ?? 0,
+      redemptions: redemptions.count ?? 0,
+    });
     setLoading(false);
   }
 
@@ -79,21 +92,27 @@ export default function Admin() {
       window.alert("Name did not match. Nothing was deleted.");
       return;
     }
-
     setDeletingId(business.id);
     setStatus("Deleting business data…");
-    const { error } = await supabase.rpc("delete_giftora_business", {
-      p_business_id: business.id,
-    });
+    const { error } = await supabase.rpc("delete_giftora_business", { p_business_id: business.id });
     if (error) {
-      setStatus("Deletion failed: " + error.message + ". Your Master Admin login is safe; no login or role is deleted.");
+      setStatus("Deletion failed: " + error.message + ". Your Master Admin login is safe.");
       setDeletingId(null);
       return;
     }
     setBusinesses((current) => current.filter((item) => item.id !== business.id));
-    setStatus("Business and its related data deleted. Your Master Admin login is unchanged.");
+    setStatus("Business and related records deleted. Master Admin login is unchanged.");
     setDeletingId(null);
+    await loadBusinesses();
   }
+
+  const filteredBusinesses = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return businesses;
+    return businesses.filter((b) =>
+      [b.business_name, b.address ?? "", b.phone ?? ""].some((v) => v.toLowerCase().includes(q))
+    );
+  }, [businesses, search]);
 
   if (!authorized) {
     return (
@@ -114,25 +133,43 @@ export default function Admin() {
         <Link href="/" className="brand">GIFTORA</Link>
         <button type="button" className="ghost" onClick={logout}>Sign out</button>
       </nav>
-      <section className="panel adminpanel">
-        <span className="tag">PLATFORM CONTROL</span>
-        <h1>Master Admin</h1>
+      <section className="panel" style={{ maxWidth: "none", marginTop: 24 }}>
+        <span className="tag">GIFTORA PLATFORM OWNER</span>
+        <h1 style={{ fontSize: 42, letterSpacing: -1 }}>Master Admin</h1>
         <p>{status}</p>
         <div className="stats">
           <article><span>Total businesses</span><strong>{businesses.length}</strong></article>
+          <article><span>Total customers</span><strong>{counts.customers}</strong></article>
+          <article><span>Total visits</span><strong>{counts.visits}</strong></article>
+        </div>
+        <div className="stats">
+          <article><span>Rewards redeemed</span><strong>{counts.redemptions}</strong></article>
+          <article><span>Monthly payments</span><strong>Not connected</strong><small>Payment gateway setup required</small></article>
+          <article><span>Platform revenue</span><strong>—</strong><small>Shown after payment integration</small></article>
         </div>
       </section>
-      <section className="panel">
-        <h2>All Businesses</h2>
-        {loading ? <p>Loading businesses…</p> : businesses.length === 0 ? <p>No business profiles found yet.</p> : (
+
+      <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
+        <h2>Business Management</h2>
+        <p>Search and review businesses registered on Giftora. Business records shown here are shared only with Master Admin.</p>
+        <input
+          aria-label="Search businesses"
+          placeholder="Search by business name, address or phone"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          style={{ width: "100%", padding: 14, border: "1px solid #ececf2", borderRadius: 10, margin: "8px 0 18px", font: "inherit" }}
+        />
+        {loading ? <p>Loading platform data…</p> : filteredBusinesses.length === 0 ? (
+          <p>{businesses.length === 0 ? "No business profiles found yet." : "No businesses match your search."}</p>
+        ) : (
           <div style={{ display: "grid", gap: 14 }}>
-            {businesses.map((business) => (
+            {filteredBusinesses.map((business) => (
               <article key={business.id} style={{ border: "1px solid #ececf2", borderRadius: 12, padding: 16 }}>
                 <h3 style={{ marginTop: 0 }}>{business.business_name}</h3>
                 <p>{business.address || "Address not added"}</p>
                 <p>{business.phone || "Phone not added"}</p>
                 <p>{business.opening_hours || "Opening hours not added"}</p>
-                <small>Added: {new Date(business.created_at).toLocaleDateString()}</small>
+                <small>Registered: {new Date(business.created_at).toLocaleDateString()}</small>
                 <div style={{ marginTop: 14 }}>
                   <button
                     type="button"
@@ -140,13 +177,23 @@ export default function Admin() {
                     onClick={() => deleteBusiness(business)}
                     style={{ background: "#b42318", color: "white", border: 0, borderRadius: 8, padding: "10px 14px", cursor: "pointer" }}
                   >
-                    {deletingId === business.id ? "Deleting…" : "Delete business and all its data"}
+                    {deletingId === business.id ? "Deleting…" : "Delete business and its data"}
                   </button>
                 </div>
               </article>
             ))}
           </div>
         )}
+      </section>
+
+      <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
+        <h2>Subscriptions & Payments</h2>
+        <p>Payment collection, monthly plans, due dates, automatic renewals and revenue reports are not active yet. They need a payment provider and subscription database before any real payment can be accepted.</p>
+        <div className="cards">
+          <article><b>PLANS</b><h3>Subscription plans</h3><p>Plan durations and prices will be configured here after the subscription system is added.</p></article>
+          <article><b>PAYMENTS</b><h3>Payment records</h3><p>Successful, pending and failed payments will appear here after gateway integration.</p></article>
+          <article><b>REPORTS</b><h3>Revenue reports</h3><p>Monthly and yearly revenue will be calculated from verified payment records.</p></article>
+        </div>
       </section>
     </main>
   );
