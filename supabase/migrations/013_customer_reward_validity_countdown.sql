@@ -1,4 +1,9 @@
 -- GIFTORA: start each customer's reward validity when the reward unlocks.
+-- Keep the database limit aligned with the 1-100 day dashboard field.
+ALTER TABLE public.rewards
+  DROP CONSTRAINT IF EXISTS rewards_validity_days_check,
+  ADD CONSTRAINT rewards_validity_days_check CHECK (validity_days BETWEEN 1 AND 100);
+
 CREATE TABLE IF NOT EXISTS public.customer_reward_unlocks (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   business_id uuid NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
