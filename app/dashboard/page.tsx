@@ -19,6 +19,9 @@ type Reward = {
   reward_name: string;
   visits_required: number;
   description: string | null;
+  category: string;
+  validity_days: number;
+  terms_conditions: string | null;
   active: boolean;
 };
 type ReadyRewardCustomer = { customer_id: string; customer_name: string; customer_phone: string; reward_id: string; reward_name: string; visits_required: number; new_visits: number };
@@ -33,6 +36,10 @@ export default function Dashboard() {
   const [rewardName, setRewardName] = useState("");
   const [visitsRequired, setVisitsRequired] = useState("6");
   const [rewardDescription, setRewardDescription] = useState("");
+  const [rewardCategory, setRewardCategory] = useState("Food");
+  const [rewardValidityDays, setRewardValidityDays] = useState("15");
+  const [rewardTerms, setRewardTerms] = useState("");
+  const [customerSearch, setCustomerSearch] = useState("");
   const [savingReward, setSavingReward] = useState(false);
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [savingLogo, setSavingLogo] = useState(false);
@@ -46,6 +53,9 @@ export default function Dashboard() {
   const [editRewardName, setEditRewardName] = useState("");
   const [editVisitsRequired, setEditVisitsRequired] = useState("6");
   const [editRewardDescription, setEditRewardDescription] = useState("");
+  const [editRewardCategory, setEditRewardCategory] = useState("Food");
+  const [editRewardValidityDays, setEditRewardValidityDays] = useState("15");
+  const [editRewardTerms, setEditRewardTerms] = useState("");
   const [savingRewardEdit, setSavingRewardEdit] = useState(false);
 
   async function loadWorkspace(userId: string) {
@@ -73,7 +83,7 @@ export default function Dashboard() {
       supabase.from("customers").select("id", { count: "exact", head: true }).eq("business_id", data.id),
       supabase.from("visits").select("id", { count: "exact", head: true }).eq("business_id", data.id),
       supabase.from("reward_redemptions").select("id", { count: "exact", head: true }).eq("business_id", data.id),
-      supabase.from("rewards").select("id,reward_name,visits_required,description,active").eq("business_id", data.id).order("visits_required", { ascending: true }),
+      supabase.from("rewards").select("id,reward_name,visits_required,description,category,validity_days,terms_conditions,active").eq("business_id", data.id).order("visits_required", { ascending: true }),
       supabase.from("pending_visits").select("id,customer_name,customer_phone,created_at").eq("business_id", data.id).eq("status", "pending").order("created_at", { ascending: true }),
       supabase.from("customers").select("id,name,phone").eq("business_id", data.id).order("created_at", { ascending: true })
     ]);
@@ -124,7 +134,8 @@ export default function Dashboard() {
     e.preventDefault();
     if (!supabase || !business) return;
     const required = Number(visitsRequired);
-    if (!rewardName.trim() || !Number.isInteger(required) || required < 1 || required > 100) {
+    const validity = Number(rewardValidityDays);
+    if (!rewardName.trim() || !Number.isInteger(required) || required < 1 || required > 100 || !Number.isInteger(validity) || validity < 1 || validity > 90) {
       setMessage("Reward Name Aur 1 Se 100 Tak Visits Ki Sankhya Dalein.");
       return;
     }
@@ -134,14 +145,20 @@ export default function Dashboard() {
       reward_name: rewardName.trim(),
       visits_required: required,
       description: rewardDescription.trim() || null,
+      category: rewardCategory,
+      validity_days: validity,
+      terms_conditions: rewardTerms.trim() || null,
       active: true
-    }).select("id,reward_name,visits_required,description,active").single();
+    }).select("id,reward_name,visits_required,description,category,validity_days,terms_conditions,active").single();
     setSavingReward(false);
     if (error) { setMessage("Reward Save Nahi Hua: " + error.message); return; }
     setRewards((current) => [...current, data as Reward].sort((a, b) => a.visits_required - b.visits_required));
     setRewardName("");
     setVisitsRequired("6");
     setRewardDescription("");
+    setRewardCategory("Food");
+    setRewardValidityDays("15");
+    setRewardTerms("");
     setMessage("Reward Successfully Save Ho Gaya.");
   }
 
@@ -158,6 +175,9 @@ export default function Dashboard() {
     setEditRewardName(reward.reward_name);
     setEditVisitsRequired(String(reward.visits_required));
     setEditRewardDescription(reward.description ?? "");
+    setEditRewardCategory(reward.category || "Other");
+    setEditRewardValidityDays(String(reward.validity_days || 15));
+    setEditRewardTerms(reward.terms_conditions ?? "");
   }
 
   function cancelRewardEdit() {
@@ -165,13 +185,17 @@ export default function Dashboard() {
     setEditRewardName("");
     setEditVisitsRequired("6");
     setEditRewardDescription("");
+    setEditRewardCategory("Food");
+    setEditRewardValidityDays("15");
+    setEditRewardTerms("");
   }
 
   async function saveRewardEdit(e: React.FormEvent) {
     e.preventDefault();
     if (!supabase || !business || !editingRewardId) return;
     const required = Number(editVisitsRequired);
-    if (!editRewardName.trim() || !Number.isInteger(required) || required < 1 || required > 100) {
+    const validity = Number(editRewardValidityDays);
+    if (!editRewardName.trim() || !Number.isInteger(required) || required < 1 || required > 100 || !Number.isInteger(validity) || validity < 1 || validity > 90) {
       setMessage("Reward Name Aur 1 Se 100 Tak Visits Ki Sankhya Dalein.");
       return;
     }
@@ -180,11 +204,14 @@ export default function Dashboard() {
       .update({
         reward_name: editRewardName.trim(),
         visits_required: required,
-        description: editRewardDescription.trim() || null
+        description: editRewardDescription.trim() || null,
+        category: editRewardCategory,
+        validity_days: validity,
+        terms_conditions: editRewardTerms.trim() || null
       })
       .eq("id", editingRewardId)
       .eq("business_id", business.id)
-      .select("id,reward_name,visits_required,description,active")
+      .select("id,reward_name,visits_required,description,category,validity_days,terms_conditions,active")
       .single();
     setSavingRewardEdit(false);
     if (error) { setMessage("Reward Edit Nahi Hua: " + error.message); return; }
@@ -302,7 +329,7 @@ export default function Dashboard() {
         <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
           <h2>Customer PIN Setup</h2>
           <p>Visit Approve Hone Ke Baad Customer Ka 4-Digit PIN Yahan Set Karein. PIN Customer Ko Private Mein Batayein. SMS OTP Ki Zarurat Nahi Hai.</p>
-          {customersList.length === 0 ? <p>Abhi Koi Customer Nahi Hai.</p> : <div style={{display:"grid",gap:10}}>{customersList.map(customer => <article key={customer.id} style={{border:"1px solid var(--line)",borderRadius:12,padding:12,display:"flex",justifyContent:"space-between",gap:10,alignItems:"center",flexWrap:"wrap"}}><div><b>{customer.name}</b><p style={{margin:"4px 0"}}>{customer.phone}</p></div><button className="button" type="button" onClick={()=>setCustomerPin(customer)}>Set / Reset PIN</button></article>)}</div>}
+          {customersList.length === 0 ? <p>Abhi Koi Customer Nahi Hai.</p> : <><div style={{position:"relative",maxWidth:420,marginBottom:12}}><span style={{position:"absolute",left:13,top:12,fontSize:18,color:"#777"}}>⌕</span><input aria-label="Search customers by mobile number or name" value={customerSearch} onChange={e => setCustomerSearch(e.target.value)} placeholder="Search By Mobile Number Or Name..." style={{width:"100%",padding:"12px 14px 12px 42px",border:"1px solid var(--line)",borderRadius:12}} /></div><div style={{display:"grid",gap:10}}>{customersList.filter(customer => (customer.phone + " " + customer.name).toLowerCase().includes(customerSearch.trim().toLowerCase())).map(customer => <article key={customer.id} style={{border:"1px solid var(--line)",borderRadius:12,padding:12,display:"flex",justifyContent:"space-between",gap:10,alignItems:"center",flexWrap:"wrap"}}><div><b>{customer.name}</b><p style={{margin:"4px 0"}}>{customer.phone}</p></div><button className="button" type="button" onClick={()=>setCustomerPin(customer)}>Set / Reset PIN</button></article>)}</div>{customersList.filter(customer => (customer.phone + " " + customer.name).toLowerCase().includes(customerSearch.trim().toLowerCase())).length === 0 && <p>Koi Customer Match Nahi Hua.</p>}</>}
           <h2>Rewards Ready For Redemption</h2>
           <p>Jin Customers Ki Required Visits Complete Ho Gayi Hain, Unka Reward Yahan Se Redeem Karein.</p>
           {readyRewardCustomers.length === 0 ? <p>Abhi Koi Customer Reward Redemption Ke Liye Ready Nahi Hai.</p> : <div style={{ display: "grid", gap: 10 }}>
@@ -327,7 +354,10 @@ export default function Dashboard() {
           <form onSubmit={addReward} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12 }}>
             <label>Reward Name<input required value={rewardName} onChange={e => setRewardName(e.target.value)} placeholder="Example: Free Coffee" /></label>
             <div className="reward-choice"><label>Visits Required</label><div className="reward-options">{[6, 8].map(count => <button key={count} type="button" aria-pressed={visitsRequired === String(count)} className={visitsRequired === String(count) ? "reward-option selected" : "reward-option"} onClick={() => setVisitsRequired(String(count))}><strong>{count} Visits</strong><span>{count} Successful Visits Ke Baad</span></button>)}</div><small>Visit Sirf Aapke Approve Karne Ke Baad Count Hogi.</small></div>
-            <label>Reward Details (Optional)<input value={rewardDescription} onChange={e => setRewardDescription(e.target.value)} placeholder="Example: Any Regular Coffee" /></label>
+            <label>Reward Details<input value={rewardDescription} onChange={e => setRewardDescription(e.target.value)} placeholder="Example: Any Regular Coffee" /></label>
+            <label>Reward Category<select value={rewardCategory} onChange={e => setRewardCategory(e.target.value)}><option>Food</option><option>Drinks</option><option>Discount</option><option>Special Gift</option><option>Other</option></select></label>
+            <label>Reward Validity<select value={rewardValidityDays} onChange={e => setRewardValidityDays(e.target.value)}>{[7,10,15,30,45,60,90].map(days => <option key={days} value={days}>{days} Days After Unlock</option>)}</select></label>
+            <label>Terms & Conditions (Optional)<input value={rewardTerms} onChange={e => setRewardTerms(e.target.value)} placeholder="Example: Dine-in only, one-time use" /></label>
             <button className="button" disabled={savingReward} style={{ alignSelf: "end", marginBottom: 18 }}>{savingReward ? "Save Ho Raha Hai..." : "Add Reward"}</button>
           </form>
           <h3>Your Rewards</h3>
@@ -336,13 +366,16 @@ export default function Dashboard() {
               {editingRewardId === reward.id ? <form onSubmit={saveRewardEdit} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 12 }}>
                 <label>Reward Name<input required value={editRewardName} onChange={e => setEditRewardName(e.target.value)} /></label>
                 <label>Visits Required<select value={editVisitsRequired} onChange={e => setEditVisitsRequired(e.target.value)} style={{ width: "100%", padding: 12, border: "1px solid var(--line)", borderRadius: 10 }}>{[6,8].map(count => <option key={count} value={count}>{count} Visits</option>)}</select></label>
-                <label>Reward Details (Optional)<input value={editRewardDescription} onChange={e => setEditRewardDescription(e.target.value)} placeholder="Example: Any Regular Coffee" /></label>
+                <label>Reward Details<input value={editRewardDescription} onChange={e => setEditRewardDescription(e.target.value)} /></label>
+                <label>Reward Category<select value={editRewardCategory} onChange={e => setEditRewardCategory(e.target.value)}>{["Food","Drinks","Discount","Special Gift","Other"].map(v => <option key={v}>{v}</option>)}</select></label>
+                <label>Reward Validity<select value={editRewardValidityDays} onChange={e => setEditRewardValidityDays(e.target.value)}>{[7,10,15,30,45,60,90].map(days => <option key={days} value={days}>{days} Days After Unlock</option>)}</select></label>
+                <label>Terms & Conditions<input value={editRewardTerms} onChange={e => setEditRewardTerms(e.target.value)} placeholder="Example: Dine-in only, one-time use" /></label>
                 <div style={{ display: "flex", gap: 8, alignItems: "end", flexWrap: "wrap" }}>
                   <button className="button" type="submit" disabled={savingRewardEdit}>{savingRewardEdit ? "Saving..." : "Save Changes"}</button>
                   <button className="ghost" type="button" onClick={cancelRewardEdit} disabled={savingRewardEdit}>Cancel</button>
                 </div>
               </form> : <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-                <div><b>{reward.reward_name}</b><p style={{ margin: "4px 0" }}>{reward.visits_required} Visits Required {reward.description ? "• " + reward.description : ""}</p><small>{reward.active ? "Active" : "Paused"}</small></div>
+                <div><b>{reward.reward_name}</b><p style={{ margin: "4px 0" }}>{reward.visits_required} Visits Required • {reward.category} • Valid {reward.validity_days} Days {reward.description ? "• " + reward.description : ""}{reward.terms_conditions ? " • " + reward.terms_conditions : ""}</p><small>{reward.active ? "Active" : "Paused"}</small></div>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   <button className="ghost" type="button" onClick={() => startRewardEdit(reward)}>Edit Reward</button>
                   <button className="ghost" type="button" onClick={() => toggleReward(reward)}>{reward.active ? "Pause Reward" : "Activate Reward"}</button>
