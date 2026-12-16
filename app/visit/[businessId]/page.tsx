@@ -60,8 +60,8 @@ export default function VisitPage() {
       {business.phone && <p style={{ margin: 0 }}>📞 <a href={"tel:" + business.phone}>{business.phone}</a></p>}
       {business.opening_hours && <p style={{ margin: 0 }}>🕒 {business.opening_hours}</p>}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
-        {business.instagram_url && <a href={business.instagram_url} target="_blank" rel="noreferrer">Instagram</a>}
-        {business.google_reviews_url && <a href={business.google_reviews_url} target="_blank" rel="noreferrer">Google Reviews</a>}
+        {business.instagram_url?.startsWith("https://") && <a href={business.instagram_url} target="_blank" rel="noreferrer">Instagram</a>}
+        {business.google_reviews_url?.startsWith("https://") && <a href={business.google_reviews_url} target="_blank" rel="noreferrer">Google Reviews</a>}
       </div>
     </div>}
     {submitted ? <>
