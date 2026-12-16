@@ -10,6 +10,7 @@ export default function BusinessSetup() {
   const [instagram, setInstagram] = useState("");
   const [googleReviews, setGoogleReviews] = useState("");
   const [openingHours, setOpeningHours] = useState("");
+  const [logoFile, setLogoFile] = useState<File | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -59,7 +60,7 @@ export default function BusinessSetup() {
       setMessage("Please sign in again.");
       return;
     }
-    const { error } = await supabase.from("businesses").insert({
+    const { data: created, error } = await supabase.from("businesses").insert({
       owner_id: user.id,
       business_name: businessName.trim(),
       address: address.trim(),
@@ -67,12 +68,30 @@ export default function BusinessSetup() {
       instagram_url: instagram.trim() || null,
       google_reviews_url: googleReviews.trim() || null,
       opening_hours: openingHours.trim()
-    });
-    setBusy(false);
-    if (error) {
-      setMessage(error.message);
+    }).select("id").single();
+    if (error || !created) {
+      setBusy(false);
+      setMessage(error?.message ?? "Business profile could not be created.");
       return;
     }
+    if (logoFile) {
+      const ext = logoFile.name.split(".").pop()?.toLowerCase() || "png";
+      const path = user.id + "/" + created.id + "/logo-" + Date.now() + "." + ext;
+      const { error: uploadError } = await supabase.storage.from("business-logos").upload(path, logoFile, { upsert: true, contentType: logoFile.type });
+      if (uploadError) {
+        setBusy(false);
+        setMessage("Business created, but logo upload needs storage setup: " + uploadError.message);
+        return;
+      }
+      const { data: publicUrl } = supabase.storage.from("business-logos").getPublicUrl(path);
+      const { error: logoSaveError } = await supabase.from("businesses").update({ logo_url: publicUrl.publicUrl }).eq("id", created.id);
+      if (logoSaveError) {
+        setBusy(false);
+        setMessage("Business created, but logo link could not be saved: " + logoSaveError.message);
+        return;
+      }
+    }
+    setBusy(false);
     window.location.href = "/dashboard";
   }
 
@@ -83,6 +102,8 @@ export default function BusinessSetup() {
         <span className="tag">BUSINESS PROFILE</span>
         <h1>Add your business</h1>
         <p>Business name, address, phone number and opening hours are required. Instagram and Google Reviews links are optional.</p>
+        <label>Business logo (optional)<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e => setLogoFile(e.target.files?.[0] ?? null)} /></label>
+        <small>PNG, JPG ya WEBP image; maximum 2 MB.</small>
         <label>Business name<input required value={businessName} onChange={e => setBusinessName(e.target.value)} placeholder="e.g. T3 Cafe & Restaurant" /></label>
         <label>Address<input required value={address} onChange={e => setAddress(e.target.value)} placeholder="Business address" /></label>
         <label>Phone number<input required type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="Contact number" /></label>
