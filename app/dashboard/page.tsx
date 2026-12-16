@@ -255,11 +255,9 @@ export default function Dashboard() {
           </div>}
         </section>
         <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
-        <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
           <h2>Customer PIN Setup</h2>
           <p>Visit Approve Hone Ke Baad Customer Ka 4-Digit PIN Yahan Set Karein. PIN Customer Ko Private Mein Batayein. SMS OTP Ki Zarurat Nahi Hai.</p>
           {customersList.length === 0 ? <p>Abhi Koi Customer Nahi Hai.</p> : <div style={{display:"grid",gap:10}}>{customersList.map(customer => <article key={customer.id} style={{border:"1px solid var(--line)",borderRadius:12,padding:12,display:"flex",justifyContent:"space-between",gap:10,alignItems:"center",flexWrap:"wrap"}}><div><b>{customer.name}</b><p style={{margin:"4px 0"}}>{customer.phone}</p></div><button className="button" type="button" onClick={()=>setCustomerPin(customer)}>Set / Reset PIN</button></article>)}</div>}
-        </section>
           <h2>Rewards Ready For Redemption</h2>
           <p>Jin Customers Ki Required Visits Complete Ho Gayi Hain, Unka Reward Yahan Se Redeem Karein.</p>
           {readyRewardCustomers.length === 0 ? <p>Abhi Koi Customer Reward Redemption Ke Liye Ready Nahi Hai.</p> : <div style={{ display: "grid", gap: 10 }}>
