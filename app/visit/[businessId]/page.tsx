@@ -17,25 +17,35 @@ export default function VisitPage() {
   const [submitted, setSubmitted] = useState(false);
 
   useEffect(() => {
+    let active = true;
     async function load() {
-      if (!supabase || !businessId) { setMessage("Check-in is unavailable. Please try again."); return; }
+      if (!supabase || !businessId) { setMessage("Check-in Is Unavailable. Please Try Again."); return; }
       const { data, error } = await supabase.rpc("giftora_public_business", { p_business_id: businessId });
-      if (error || !data) { setMessage("Business nahi mila ya check-in active nahi hai."); return; }
+      if (!active) return;
+      if (error || !data) { setMessage("Business Nahi Mila Ya Check-in Active Nahi Hai."); return; }
       setBusiness(data as BusinessInfo);
       setMessage("");
     }
     load();
+    return () => { active = false; };
   }, [businessId]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!supabase) return;
+    if (!supabase || loading || !business) return;
+    const cleanName = name.trim();
+    const cleanPhone = phone.trim();
+    const digits = cleanPhone.replace(/\\D/g, "");
+    if (cleanName.length < 2) { setMessage("Kripya Apna Sahi Naam Dalein."); return; }
+    if (digits.length < 10 || digits.length > 15) { setMessage("Kripya 10 Se 15 Digit Ka Sahi Mobile Number Dalein."); return; }
+
     setLoading(true);
+    setMessage("");
     const { error } = await supabase.rpc("giftora_request_visit", {
-      p_business_id: businessId, p_customer_name: name.trim(), p_customer_phone: phone.trim()
+      p_business_id: businessId, p_customer_name: cleanName, p_customer_phone: cleanPhone
     });
     setLoading(false);
-    if (error) { setMessage("Request submit nahi hui: " + error.message + ". Kripya staff se madad lein."); return; }
+    if (error) { setMessage("Visit Request Submit Nahi Hui. Kripya Details Check Karke Dobara Try Karein Ya Staff Se Madad Lein."); return; }
     setSubmitted(true);
   }
 
@@ -44,21 +54,21 @@ export default function VisitPage() {
       <section className="panel">
         <span className="tag">GIFTORA CHECK-IN</span>
         {business?.logo_url && <img src={business.logo_url} alt="Business logo" style={{ width: 88, height: 88, objectFit: "contain", marginBottom: 12 }} />}
-        <h1>{business?.business_name ?? "Business check-in"}</h1>
+        <h1>{business?.business_name ?? "Business Check-in"}</h1>
         {submitted ? <>
-          <h2>Request sent!</h2>
-          <p>Aapki visit request staff ko mil gayi hai. Staff approve karega tabhi visit count hoga. Kripya counter par staff ko batayein.</p>
+          <h2>Request Sent!</h2>
+          <p>Aapki Visit Request Staff Ko Mil Gayi Hai. Staff Approve Karega Tabhi Visit Count Hogi. Kripya Counter Par Staff Ko Batayein.</p>
         </> : <>
-          <p>Apna naam aur mobile number bharein. Staff aapki visit verify karke approve karega.</p>
+          <p>Apna Naam Aur Mobile Number Bharein. Staff Aapki Visit Verify Karke Approve Karega.</p>
           <form onSubmit={submit} style={{ display: "grid", gap: 12 }}>
-            <label>Your name<input required minLength={2} maxLength={80} value={name} onChange={e => setName(e.target.value)} placeholder="Apna naam" /></label>
-            <label>Mobile number<input required inputMode="tel" maxLength={20} value={phone} onChange={e => setPhone(e.target.value)} placeholder="Mobile number" /></label>
-            <button className="button" disabled={loading || !business}>{loading ? "Submitting…" : "Send visit request"}</button>
+            <label>Your Name<input required minLength={2} maxLength={80} value={name} onChange={e => setName(e.target.value)} placeholder="Apna Naam" autoComplete="name" /></label>
+            <label>Mobile Number<input required type="tel" inputMode="tel" maxLength={20} value={phone} onChange={e => setPhone(e.target.value)} placeholder="Mobile Number" autoComplete="tel" /></label>
+            <button className="button" disabled={loading || !business}>{loading ? "Submitting…" : "Send Visit Request"}</button>
           </form>
-          <small>Abhi phone number par OTP nahi aata. Visit sirf staff approval ke baad count hogi.</small>
+          <small>Abhi Mobile Number Par OTP Nahi Aata. Visit Sirf Staff Approval Ke Baad Count Hogi.</small>
         </>}
-        {message && <p>{message}</p>}
-        <Link className="ghost" href="/">Giftora home</Link>
+        {message && <p role="status" aria-live="polite">{message}</p>}
+        <Link className="ghost" href="/">Giftora Home</Link>
       </section>
     </main>
   );
