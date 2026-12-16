@@ -106,7 +106,6 @@ export default function Admin() {
     <main className="shell">
       <nav className="nav">
         <Link href="/" className="brand">GIFTORA</Link>
-        <Link href="/dashboard">Business dashboard</Link>
       </nav>
       <section className="panel adminpanel">
         <span className="tag">PLATFORM CONTROL</span>
