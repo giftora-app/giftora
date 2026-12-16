@@ -13,6 +13,7 @@ type Business = {
   logo_url: string | null;
   instagram_url: string | null;
   google_reviews_url: string | null;
+  minimum_bill_amount: number;
 };
 type PendingVisit = { id: string; customer_name: string; customer_phone: string; created_at: string; };
 type Customer = { id: string; name: string; phone: string; };
@@ -47,6 +48,8 @@ export default function Dashboard() {
   const [savingLogo, setSavingLogo] = useState(false);
   const [instagramUrl, setInstagramUrl] = useState("");
   const [googleReviewsUrl, setGoogleReviewsUrl] = useState("");
+  const [minimumBillAmount, setMinimumBillAmount] = useState("0");
+  const [savingMinimumBill, setSavingMinimumBill] = useState(false);
   const [savingBusinessLinks, setSavingBusinessLinks] = useState(false);
   const [qrImage, setQrImage] = useState("");
   const [pendingVisits, setPendingVisits] = useState<PendingVisit[]>([]);
@@ -67,7 +70,7 @@ export default function Dashboard() {
     if (!supabase) return;
     const { data, error } = await supabase
       .from("businesses")
-      .select("id,business_name,address,phone,opening_hours,logo_url,instagram_url,google_reviews_url")
+      .select("id,business_name,address,phone,opening_hours,logo_url,instagram_url,google_reviews_url,minimum_bill_amount")
       .eq("owner_id", userId)
       .maybeSingle();
     if (error) {
@@ -82,6 +85,7 @@ export default function Dashboard() {
     setBusiness(data);
     setInstagramUrl(data.instagram_url ?? "");
     setGoogleReviewsUrl(data.google_reviews_url ?? "");
+    setMinimumBillAmount(String(data.minimum_bill_amount ?? 0));
     const visitUrl = window.location.origin + "/visit/" + data.id;
     try { setQrImage(await QRCode.toDataURL(visitUrl, { width: 280, margin: 2, errorCorrectionLevel: "H" })); } catch { setQrImage(""); }
     setNeedsSetup(false);
@@ -269,10 +273,37 @@ export default function Dashboard() {
     setMessage("Instagram Aur Google Reviews Links Save Ho Gaye.");
   }
 
+  async function saveMinimumBill(e: React.FormEvent) {
+    e.preventDefault();
+    if (!supabase || !business) return;
+    const amount = Number(minimumBillAmount);
+    if (!Number.isFinite(amount) || amount < 0 || amount > 10000000) {
+      setMessage("Minimum Bill Amount Sahi Dalein. Zero Ka Matlab Koi Minimum Nahi.");
+      return;
+    }
+    setSavingMinimumBill(true);
+    const { error } = await supabase.from("businesses").update({ minimum_bill_amount: amount }).eq("id", business.id);
+    setSavingMinimumBill(false);
+    if (error) { setMessage("Minimum Bill Amount Save Nahi Hua: " + error.message); return; }
+    setBusiness({ ...business, minimum_bill_amount: amount });
+    setMessage("Minimum Bill Amount Save Ho Gaya.");
+  }
+
   async function processVisit(visitId: string, approve: boolean) {
     if (!supabase || !business) return;
+    let billAmount: number | null = null;
+    if (approve) {
+      const entered = window.prompt("Is Visit Ka Bill Amount ₹ Mein Dalein. Minimum Bill: ₹" + Number(business.minimum_bill_amount || 0).toFixed(2));
+      if (entered === null) return;
+      billAmount = Number(entered);
+      if (!Number.isFinite(billAmount) || billAmount < 0) { setMessage("Valid Bill Amount Dalein."); return; }
+      if (billAmount < Number(business.minimum_bill_amount || 0)) {
+        setMessage("Bill Minimum ₹" + Number(business.minimum_bill_amount).toFixed(2) + " Hona Chahiye.");
+        return;
+      }
+    }
     setProcessingVisit(visitId);
-    const { error } = await supabase.rpc("giftora_process_pending_visit", { p_pending_id: visitId, p_approve: approve });
+    const { error } = await supabase.rpc("giftora_process_pending_visit", { p_pending_id: visitId, p_approve: approve, p_bill_amount: billAmount });
     if (error) {
       setProcessingVisit("");
       setMessage("Visit Update Nahi Hui: " + error.message + ". Kya Supabase Migration 004 Run Hui Hai?");
@@ -371,6 +402,13 @@ export default function Dashboard() {
         <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
           <h2>Business Information</h2>
           <p><b>Address:</b> {business.address || "Not Added"}</p>
+          <form onSubmit={saveMinimumBill} style={{ display: "grid", gap: 10, maxWidth: 560, margin: "16px 0" }}>
+            <h3 style={{ marginBottom: 0 }}>Minimum Bill Amount (Private)</h3>
+            <p style={{ margin: 0 }}>Har Approved Visit Ke Bill Ko Staff Verify Karega. Customer Ko Bill Amount Nahi Dikhega.</p>
+            <label>Minimum Bill Amount (₹)<input type="number" min="0" step="0.01" value={minimumBillAmount} onChange={e => setMinimumBillAmount(e.target.value)} /></label>
+            <small>0 Ka Matlab Minimum Bill Ki Koi Limit Nahi.</small>
+            <button className="button" type="submit" disabled={savingMinimumBill}>{savingMinimumBill ? "Saving..." : "Save Minimum Bill"}</button>
+          </form>
           <p><b>Mobile Number:</b> {business.phone || "Not Added"}</p>
           <p><b>Opening Hours:</b> {business.opening_hours || "Not Added"}</p>
           <form onSubmit={saveBusinessLinks} style={{ display: "grid", gap: 12, marginTop: 16, maxWidth: 560 }}>
