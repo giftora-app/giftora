@@ -150,13 +150,27 @@ export default function Dashboard() {
 
 
   async function processVisit(visitId: string, approve: boolean) {
-    if (!supabase) return;
+    if (!supabase || !business) return;
     setProcessingVisit(visitId);
     const { error } = await supabase.rpc("giftora_process_pending_visit", { p_pending_id: visitId, p_approve: approve });
-    setProcessingVisit("");
-    if (error) { setMessage("Visit Update Nahi Hui: " + error.message + ". Kya Supabase Migration 004 Run Hui Hai?"); return; }
+    if (error) {
+      setProcessingVisit("");
+      setMessage("Visit Update Nahi Hui: " + error.message + ". Kya Supabase Migration 004 Run Hui Hai?");
+      return;
+    }
     setPendingVisits(current => current.filter(item => item.id !== visitId));
-    if (approve) setStats(current => ({ ...current, visits: current.visits + 1, customers: current.customers }));
+    if (approve) {
+      const [customerCount, visitCount] = await Promise.all([
+        supabase.from("customers").select("id", { count: "exact", head: true }).eq("business_id", business.id),
+        supabase.from("visits").select("id", { count: "exact", head: true }).eq("business_id", business.id)
+      ]);
+      setStats(current => ({
+        ...current,
+        customers: customerCount.count ?? current.customers,
+        visits: visitCount.count ?? current.visits
+      }));
+    }
+    setProcessingVisit("");
     setMessage(approve ? "Visit Approve Ho Gayi. Customer Ki Visit Successfully Add Ho Gayi." : "Visit Request Reject Kar Di Gayi.");
   }
 
