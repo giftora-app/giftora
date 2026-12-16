@@ -47,7 +47,7 @@ BEGIN
            AND u.customer_id = NEW.customer_id
            AND u.reward_id = reward_row.id
            AND u.redeemed_at IS NULL
-           AND u.expires_at > now()
+           AND u.visits_at_unlock > journey_row.visits_at_start
        )
     THEN
       INSERT INTO public.customer_reward_unlocks (
