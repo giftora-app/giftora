@@ -28,11 +28,7 @@ const palette = {
 function GiftoraMark() {
   return (
     <span className="giftora-mark" aria-hidden="true">
-      <svg viewBox="0 0 40 40" fill="none">
-        <rect x="5" y="16" width="30" height="19" rx="5" fill="white" fillOpacity=".17" stroke="white" strokeWidth="1.6" />
-        <path d="M20 16v19M5 22h30" stroke="white" strokeWidth="1.8" />
-        <path d="M20 16c-8 0-12-2-10-7 2-4 8-1 10 7Zm0 0c8 0 12-2 10-7-2-4-8-1-10 7Z" fill="#F4C76D" stroke="white" strokeWidth="1.3" />
-      </svg>
+      <img src="/giftora-icon.svg" alt="" style={{width:"100%",height:"100%",objectFit:"cover",borderRadius:"inherit"}} />
     </span>
   );
 }
