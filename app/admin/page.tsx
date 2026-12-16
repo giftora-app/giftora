@@ -10,6 +10,7 @@ type Business = {
   phone: string | null;
   opening_hours: string | null;
   created_at: string;
+  account_status: string | null;
 };
 
 export default function Admin() {
@@ -25,7 +26,7 @@ export default function Admin() {
     if (!supabase) return;
     const { data, error } = await supabase
       .from("businesses")
-      .select("id, business_name, address, phone, opening_hours, created_at")
+      .select("id, business_name, address, phone, opening_hours, created_at, account_status")
       .order("created_at", { ascending: false });
     if (error) setStatus("Admin verified, but businesses could not load: " + error.message);
     else setBusinesses(data ?? []);
@@ -79,6 +80,28 @@ export default function Admin() {
     if (!supabase) return;
     await supabase.auth.signOut();
     window.location.replace("/login");
+  }
+
+  async function toggleBusinessStatus(business: Business) {
+    if (!supabase || deletingId) return;
+    const currentStatus = business.account_status ?? "active";
+    const nextStatus = currentStatus === "active" ? "suspended" : "active";
+    const action = nextStatus === "suspended" ? "suspend" : "reactivate";
+    const confirmed = window.confirm(
+      nextStatus === "suspended"
+        ? "Suspend " + business.business_name + "? Its public QR check-in and customer activity will stop."
+        : "Reactivate " + business.business_name + "? Its public QR check-in and customer activity will resume."
+    );
+    if (!confirmed) return;
+    setDeletingId(business.id);
+    const { error } = await supabase.from("businesses").update({ account_status: nextStatus }).eq("id", business.id);
+    setDeletingId(null);
+    if (error) {
+      setStatus("Business status update failed: " + error.message);
+      return;
+    }
+    setBusinesses(current => current.map(item => item.id === business.id ? { ...item, account_status: nextStatus } : item));
+    setStatus(business.business_name + " " + (nextStatus === "suspended" ? "suspended" : "reactivated") + " successfully.");
   }
 
   async function deleteBusiness(business: Business) {
@@ -170,7 +193,16 @@ export default function Admin() {
                 <p>{business.phone || "Phone not added"}</p>
                 <p>{business.opening_hours || "Opening hours not added"}</p>
                 <small>Registered: {new Date(business.created_at).toLocaleDateString()}</small>
-                <div style={{ marginTop: 14 }}>
+                <p><b>Account Status:</b> {business.account_status ?? "active"}</p>
+                <div style={{ marginTop: 14, display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <button
+                    type="button"
+                    disabled={deletingId === business.id}
+                    onClick={() => toggleBusinessStatus(business)}
+                    style={{ background: (business.account_status ?? "active") === "active" ? "#9a6700" : "#16794b", color: "white", border: 0, borderRadius: 8, padding: "10px 14px", cursor: "pointer" }}
+                  >
+                    {(business.account_status ?? "active") === "active" ? "Suspend Business" : "Reactivate Business"}
+                  </button>
                   <button
                     type="button"
                     disabled={deletingId === business.id}
