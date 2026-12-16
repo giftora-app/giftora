@@ -7,6 +7,8 @@ export default function RegisterBusiness() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [verified, setVerified] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -74,8 +76,8 @@ export default function RegisterBusiness() {
         <p>{verified ? "Your email is verified. Create a password to finish setting up your Giftora account." : "Enter your Gmail address. We will send a verification email before asking you to create a password."}</p>
         <label>Email address<input type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} readOnly={verified} placeholder="you@example.com" /></label>
         {verified && <>
-          <label>Create password<input type="password" required minLength={8} autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 8 characters" /></label>
-          <label>Confirm password<input type="password" required minLength={8} autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="Enter password again" /></label>
+          <label>Create password<input type={showPassword ? "text" : "password"} required minLength={8} autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 8 characters" /><button type="button" onClick={() => setShowPassword(v => !v)} aria-label={showPassword ? "Hide password" : "Show password"} style={{ marginTop: 8, padding: "7px 12px", borderRadius: 8, border: "1px solid #ddd", background: "#fff", cursor: "pointer" }}>{showPassword ? "Hide password" : "Show password"}</button></label>
+          <label>Confirm password<input type={showConfirmPassword ? "text" : "password"} required minLength={8} autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="Enter password again" /><button type="button" onClick={() => setShowConfirmPassword(v => !v)} aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"} style={{ marginTop: 8, padding: "7px 12px", borderRadius: 8, border: "1px solid #ddd", background: "#fff", cursor: "pointer" }}>{showConfirmPassword ? "Hide password" : "Show password"}</button></label>
         </>}
         <button className="button" disabled={busy}>{busy ? (verified ? "Saving password…" : "Sending email…") : (verified ? "Create Account" : "Send Verification Email")}</button>
         {message && <small className="notice">{message}</small>}
