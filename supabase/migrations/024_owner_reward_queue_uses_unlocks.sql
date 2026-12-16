@@ -26,7 +26,7 @@ BEGIN
         'reward_id', r.id,
         'reward_name', r.reward_name,
         'visits_required', r.visits_required,
-        'new_visits', u.visits_at_unlock
+        'new_visits', r.visits_required
       )
       ORDER BY c.name, r.reward_name
     ),
