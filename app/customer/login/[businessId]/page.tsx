@@ -44,8 +44,7 @@ export default function CustomerPinLogin() {
   const remainingMs=journey ? Math.max(0,new Date(journey.expires_at).getTime()-clockNow) : 0;
   const countdown=journey ? [Math.floor(remainingMs/86400000),Math.floor((remainingMs%86400000)/3600000),Math.floor((remainingMs%3600000)/60000),Math.floor((remainingMs%60000)/1000)].map(n=>String(n).padStart(2,"0")).join(":") : "";
   const challengeExpired=!!journey && remainingMs<=0;
-  const journeyVisits=business?.rewards.reduce((max,r)=>Math.max(max,Number(r.progress||0)),0)||0;
-  const rewardAlreadyReceived=!!business && business.rewards.length>0 && business.rewards.some(r=>r.redeemed_count>0) && business.rewards.every(r=>Math.min(Math.max(0,Number(r.progress||0)),journeyVisits)===0 && !r.unlocked_at);
+  const journeyVisits=business && journey ? Math.max(0,Number(business.total_visits||0)-Number(journey.visits_at_start||0)) : 0;
   return <main className="giftora-page">
     <style jsx>{`
       .giftora-page{min-height:100vh;background:linear-gradient(180deg,#eee2ff 0%,#faf7ff 48%,#f3eaff 100%);color:#24134e;padding-bottom:28px}
@@ -90,7 +89,7 @@ export default function CustomerPinLogin() {
     </section> : business ? <div className="content">
       <section className="hero"><div className="hero-icon">🎁</div><div><h1>Your <span>Gift Reward</span></h1><p>Complete Visits And Unlock Amazing Gifts!</p></div></section>
       <div className="business-line">{business.logo_url&&<img src={business.logo_url} alt="Business Logo"/>}<span>{business.business_name} · {data.phone}</span></div>
-      {journey&&!rewardAlreadyReceived&&<section className="hint" style={{marginTop:16,background:"#fff",border:"1px solid #dfcaff",padding:16}}>
+      {journey&&<section className="hint" style={{marginTop:16,background:"#fff",border:"1px solid #dfcaff",padding:16}}>
         <strong>{challengeExpired?"⏰ GIFT CHALLENGE EXPIRED":"⏳ GIFT CHALLENGE COUNTDOWN"}</strong>
         <div style={{fontSize:24,fontWeight:900,margin:"8px 0"}}>{challengeExpired?"00:00:00:00":countdown}</div>
         <div>Started: {prettyDate(journey.started_at)} · Expires: {prettyDate(journey.expires_at)}</div>
