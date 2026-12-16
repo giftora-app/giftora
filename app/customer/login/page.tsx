@@ -16,7 +16,7 @@ export default function CustomerLogin() {
     e.preventDefault();
     if (!supabase) { setMessage("App Connection Setup Nahi Hai."); return; }
     const clean = phone.trim();
-    const digits = clean.replace(/\\D/g, "");
+    const digits = clean.replace(/\D/g, "");
     if (digits.length < 10 || digits.length > 15) { setMessage("Sahi Mobile Number Dalein, Country Code Ke Saath."); return; }
     setLoading(true); setMessage("");
     const { error } = await supabase.auth.signInWithOtp({ phone: clean, options: { shouldCreateUser: true } });
