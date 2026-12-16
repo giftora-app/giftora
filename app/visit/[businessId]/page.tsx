@@ -74,6 +74,7 @@ export default function VisitPage() {
       <label>Your Name<input required minLength={2} maxLength={80} value={name} onChange={e => setName(e.target.value)} placeholder="Apna Naam" autoComplete="name" /></label>
       <label>Mobile Number<input required type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+91 98765 43210" /></label>
       <button className="button" disabled={loading || !business}>{loading ? "Submitting..." : "Send Visit Request"}</button>
+      <p style={{ margin: "4px 0 0", textAlign: "center" }}>Already Registered? <Link href={"/customer/login/" + businessId}>Customer Login</Link></p>
     </form>}
     {message && <p role="status" aria-live="polite">{message}</p>}
     <Link className="ghost" href="/" style={{ fontSize: 14, padding: "8px 12px", minHeight: 0, width: "fit-content", marginTop: 4 }}>GIFTORA Home</Link>
