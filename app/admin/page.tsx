@@ -71,16 +71,16 @@ export default function Admin() {
     if (error) setStatus("Admin verified, but businesses could not load: " + error.message);
     else setBusinesses(data ?? []);
 
-    const [customers, visits, redemptions] = await Promise.all([
-      supabase.from("customers").select("id", { count: "exact", head: true }),
-      supabase.from("visits").select("id", { count: "exact", head: true }),
-      supabase.from("reward_redemptions").select("id", { count: "exact", head: true }),
-    ]);
-    setCounts({
-      customers: customers.count ?? 0,
-      visits: visits.count ?? 0,
-      redemptions: redemptions.count ?? 0,
-    });
+    const { data: totals, error: totalsError } = await supabase.rpc("giftora_master_admin_platform_totals");
+    if (!totalsError && totals?.[0]) {
+      setCounts({
+        customers: Number(totals[0].customer_count ?? 0),
+        visits: Number(totals[0].visit_count ?? 0),
+        redemptions: Number(totals[0].redemption_count ?? 0),
+      });
+    } else if (totalsError) {
+      setStatus("Business list loaded. Privacy-protected platform totals need database migration 033.");
+    }
     setLoading(false);
   }
 
@@ -264,7 +264,18 @@ export default function Admin() {
         <button className={activeSection === "overview" ? "side-link active" : "side-link"} onClick={() => setActiveSection("overview")}><span>▦</span> Overview</button>
         <button className={activeSection === "businesses" ? "side-link active" : "side-link"} onClick={() => setActiveSection("businesses")}><span>▣</span> Business Management <i>{businesses.length}</i></button>
         <button className={activeSection === "analytics" ? "side-link active" : "side-link"} onClick={() => setActiveSection("analytics")}><span>◷</span> Platform Analytics</button>
-        <button className={activeSection === "settings" ? "side-link active" : "side-link"} onClick={() => setActiveSection("settings")}><span>⚙</span> Profile & Settings</button>
+        <div className="side-label tools-label">MANAGEMENT</div>
+        {[
+          ["customers","Customer Management","♙"],
+          ["owners","Owner Management","♧"],
+          ["rewards","Rewards Management","◇"],
+          ["support","Support & Complaints","✉"],
+          ["notifications","Notifications","♢"],
+          ["reports","Reports & Downloads","▤"],
+          ["activity","Activity Log","◷"],
+          ["application","Application Control","⚙"],
+        ].map(([key,label,icon]) => <button key={key} className={activeSection === key ? "side-link active" : "side-link"} onClick={() => setActiveSection(key)}><span>{icon}</span> {label}</button>)}
+        <button className={activeSection === "settings" ? "side-link active" : "side-link"} onClick={() => setActiveSection("settings")}><span>⚙</span> Platform Settings</button>
         <div className="side-label tools-label">PLATFORM</div>
         <button className={activeSection === "subscriptions" ? "side-link active" : "side-link"} onClick={() => setActiveSection("subscriptions")}><span>◇</span> Plans & Payments</button>
         <div className="sidebar-bottom">
@@ -275,7 +286,7 @@ export default function Admin() {
 
       <section className="main-area">
         <header className="topbar">
-          <div><span className="crumb">GIFTORA <b>/</b> MASTER ADMIN</span><h1>{activeSection === "overview" ? "Overview" : activeSection === "businesses" ? "Business Management" : activeSection === "analytics" ? "Platform Analytics" : activeSection === "settings" ? "Profile & Settings" : "Plans & Payments"}</h1></div>
+          <div><span className="crumb">GIFTORA <b>/</b> MASTER ADMIN</span><h1>{({overview:"Overview",businesses:"Business Management",analytics:"Platform Analytics",customers:"Customer Management",owners:"Owner Management",rewards:"Rewards Management",support:"Support & Complaints",notifications:"Notifications",reports:"Reports & Downloads",activity:"Activity Log",application:"Application Control",settings:"Platform Settings",subscriptions:"Plans & Payments"} as Record<string,string>)[activeSection] || "Master Admin"}</h1></div>
           <button className="admin-profile" onClick={() => setActiveSection("settings")} aria-label="Open Profile and Settings"><span className="online-dot" />{adminUser?.user_metadata?.admin_avatar_url ? <img className="profile-avatar-image" src={adminUser.user_metadata.admin_avatar_url} alt="Admin profile" /> : <span className="profile-avatar">{(adminName || "G").slice(0,1).toUpperCase()}</span>}<span className="profile-text"><b>{adminName || "Master Admin"}</b><small>Platform Owner · Profile & Settings</small></span></button>
         </header>
 
@@ -322,6 +333,17 @@ export default function Admin() {
             <div className="card-heading"><div><h3>All Businesses</h3><p>Search and manage every registered business profile</p></div><span className="count-pill">{filteredBusinesses.length} RESULTS</span></div>
             <input className="search-input" aria-label="Search businesses" placeholder="⌕   Search by business name, address, phone or Business ID" value={search} onChange={(e) => setSearch(e.target.value)} />
             <BusinessTable businesses={filteredBusinesses} loading={loading} deletingId={deletingId} onToggle={toggleBusinessStatus} onDelete={deleteBusiness} />
+          </section>}
+
+          {["customers","owners","rewards","support","notifications","reports","activity","application"].includes(activeSection) && <section className="surface-card module-workspace">
+            <div className="card-heading"><div><h3>{({customers:"Customer Management",owners:"Owner Management",rewards:"Rewards Management",support:"Support & Complaints",notifications:"Notifications",reports:"Reports & Downloads",activity:"Activity Log",application:"Application Control"} as Record<string,string>)[activeSection]}</h3><p>GIFTORA Platform Management Workspace</p></div><span className="count-pill">MODULE</span></div>
+            <div className="privacy-callout"><b>Privacy First</b><p>Master Admin Ko Sirf Platform Chalane Ke Liye Zaroori Access Milega. Customer Ke Naam, Mobile Number Aur Individual Visit History Default Se Private Rahenge.</p></div>
+            <div className="module-info-grid">
+              <article><span>✓</span><b>Business-Scoped Data</b><small>Har Owner Apne Business Ka Data Hi Dekhega.</small></article>
+              <article><span>✓</span><b>Platform-Level Control</b><small>Business Accounts Aur Platform Settings Yahan Se Manage Honge.</small></article>
+              <article><span>◷</span><b>Controlled Access</b><small>Personal Customer Records Ka Access Sirf Zaroori Support Process Ke Liye Design Hoga.</small></article>
+            </div>
+            <p className="module-note">Is Module Ke Detailed Actions Ko Safe Database Permissions Aur Audit Records Ke Saath Agle Implementation Step Mein Connect Kiya Jayega. Abhi Koi Fake Edit, Export Ya Notification Action Enable Nahi Hai.</p>
           </section>}
 
           {activeSection === "analytics" && <div className="analytics-grid">
@@ -466,6 +488,8 @@ export default function Admin() {
         .light-swatch{background:#fff;color:#21163f;border:1px solid #eee}.dark-swatch{background:#171321;color:#fff}
         .theme-choice b,.theme-choice small{display:block;font-size:10px}.theme-choice small{font-size:9px;color:#958ba3;margin-top:4px}
         .settings-message{grid-column:1/-1;background:#eaf8f0;color:#16764e;padding:12px;border-radius:9px;font-size:11px}
+        .module-workspace{min-height:360px}.privacy-callout{margin:18px 0;padding:16px 18px;border-radius:13px;background:#f1eaff;border:1px solid #e4d8ff;color:#38205f}.privacy-callout b{font-size:13px}.privacy-callout p{margin:7px 0 0;font-size:11px;line-height:1.7;color:#655080}.module-info-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}.module-info-grid article{border:1px solid #eeeaf5;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px}.module-info-grid article>span{width:28px;height:28px;border-radius:9px;background:#e9f7ef;color:#21845a;display:grid;place-items:center}.module-info-grid b{font-size:12px}.module-info-grid small,.module-note{font-size:10px;line-height:1.6;color:#776f8b}.module-note{padding-top:12px;border-top:1px solid #eeeaf5}
+        @media(max-width:760px){.module-info-grid{grid-template-columns:1fr}}
         .admin-app.theme-dark{background:#111018;color:#f4efff}
         .theme-dark .topbar,.theme-dark .surface-card,.theme-dark .metric-card{background:#1d1927;border-color:#342d40;color:#f4efff}
         .theme-dark .topbar h1,.theme-dark .metric-value,.theme-dark .card-heading h3,.theme-dark .surface-card h2,.theme-dark .surface-card h3,.theme-dark .activity-row b,.theme-dark .quick-actions b{color:#f4efff}
