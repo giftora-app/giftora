@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import QRCode from "qrcode";
 import { supabase } from "@/lib/supabase";
 
 type Business = {
@@ -32,6 +33,7 @@ export default function Dashboard() {
   const [savingReward, setSavingReward] = useState(false);
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [savingLogo, setSavingLogo] = useState(false);
+  const [qrImage, setQrImage] = useState("");
 
   async function loadWorkspace(userId: string) {
     if (!supabase) return;
@@ -50,6 +52,8 @@ export default function Dashboard() {
       return;
     }
     setBusiness(data);
+    const visitUrl = window.location.origin + "/visit/" + data.id;
+    try { setQrImage(await QRCode.toDataURL(visitUrl, { width: 280, margin: 2, errorCorrectionLevel: "H" })); } catch { setQrImage(""); }
     setNeedsSetup(false);
     setMessage("Your business workspace is ready.");
     const [customers, visits, redeemed, rewardRows] = await Promise.all([
@@ -178,7 +182,7 @@ export default function Dashboard() {
           <p>Choose how many successful visits a customer needs before receiving a reward. You can create more than one reward.</p>
           <form onSubmit={addReward} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12 }}>
             <label>Reward name<input required value={rewardName} onChange={e => setRewardName(e.target.value)} placeholder="e.g. Free coffee" /></label>
-            <label>Visits required<input required type="number" min="1" max="100" value={visitsRequired} onChange={e => setVisitsRequired(e.target.value)} /></label>
+            <div><label>Visits required</label><div style={{ display: "flex", gap: 10, marginTop: 8 }}>{[6, 8].map(count => <button key={count} type="button" className={visitsRequired === String(count) ? "button" : "ghost"} onClick={() => setVisitsRequired(String(count))} style={{ minWidth: 76 }}>{count} Visits</button>)}</div><small>6 ya 8 visit ka box select karein.</small></div>
             <label>Description (optional)<input value={rewardDescription} onChange={e => setRewardDescription(e.target.value)} placeholder="e.g. Any regular coffee" /></label>
             <button className="button" disabled={savingReward} style={{ alignSelf: "end", marginBottom: 18 }}>{savingReward ? "Saving…" : "Add reward"}</button>
           </form>
@@ -191,8 +195,7 @@ export default function Dashboard() {
           </div>}
         </section>
         <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
-          <h2>QR check-ins</h2>
-          <p>Your business QR and customer visit confirmation will be added here next. We are keeping visit counts protected so customers cannot create fake visits by simply opening a link.</p>
+          <h2>Your business QR code</h2><p>Customer apne phone camera se is QR ko scan karke aapke business ke check-in page par pahunch sakega.</p>{qrImage ? <div style={{ display: "grid", justifyItems: "start", gap: 10 }}><img src={qrImage} alt="Business QR code" style={{ width: 240, height: 240, border: "1px solid #ececf2", borderRadius: 12, padding: 8, background: "white" }} /><a className="button" href={qrImage} download={(business.business_name || "business").replace(/[^a-z0-9]+/gi, "-").toLowerCase() + "-giftora-qr.png"}>Download QR code</a></div> : <p>QR code tayyar nahi ho paya. Page refresh karke dekhein.</p>}<p style={{ marginTop: 12 }}>Note: QR abhi unique business check-in address banata hai. Customer visit save aur owner approval ka secure flow agle step mein jodega.</p>
         </section>
       </>}
     </main>
