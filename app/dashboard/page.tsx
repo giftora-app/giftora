@@ -126,18 +126,18 @@ export default function Dashboard() {
     setMessage("Reward Status Update Ho Gaya Hai.");
   }
 
-  async function uploadLogo() {
-    if (!supabase || !business || !logoFile) return;
-    if (!["image/png", "image/jpeg", "image/webp"].includes(logoFile.type) || logoFile.size > 2 * 1024 * 1024) {
+  async function uploadLogo(selectedFile: File = logoFile as File) {
+    if (!supabase || !business || !selectedFile) return;
+    if (!["image/png", "image/jpeg", "image/webp"].includes(selectedFile.type) || selectedFile.size > 2 * 1024 * 1024) {
       setMessage("Logo PNG, JPG Ya WEBP Format Mein Ho Aur Size 2 MB Se Kam Ho.");
       return;
     }
     setSavingLogo(true);
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { setSavingLogo(false); setMessage("Kripya Dobara Login Karein."); return; }
-    const ext = logoFile.name.split(".").pop()?.toLowerCase() || "png";
+    const ext = selectedFile.name.split(".").pop()?.toLowerCase() || "png";
     const path = user.id + "/" + business.id + "/logo-" + Date.now() + "." + ext;
-    const { error: uploadError } = await supabase.storage.from("business-logos").upload(path, logoFile, { upsert: true, contentType: logoFile.type });
+    const { error: uploadError } = await supabase.storage.from("business-logos").upload(path, selectedFile, { upsert: true, contentType: selectedFile.type });
     if (uploadError) { setSavingLogo(false); setMessage("Logo Upload Karne Ke Liye Storage Setup Zaroori Hai: " + uploadError.message); return; }
     const { data: publicUrl } = supabase.storage.from("business-logos").getPublicUrl(path);
     const { error: saveError } = await supabase.from("businesses").update({ logo_url: publicUrl.publicUrl }).eq("id", business.id);
@@ -167,7 +167,7 @@ export default function Dashboard() {
 
   return (
     <main className="shell">
-      <nav className="nav"><Link href="/" className="brand business-brand">{business?.logo_url ? <img src={business.logo_url} alt={business.business_name + " Logo"} /> : <span className="brand-placeholder">{(business?.business_name || "G").slice(0,1).toUpperCase()}</span>}<span><strong>{business?.business_name || "GIFTORA"}</strong><small>{business ? "Business Dashboard" : "Loyalty Platform"}</small></span></Link><button className="ghost" onClick={logout}>Logout Karein</button></nav>
+      <nav className="nav"><div className="business-brand-wrap"><label className="business-avatar-edit" title="Logo Change Karein">{business?.logo_url ? <img src={business.logo_url} alt={business.business_name + " Logo"} /> : <span className="brand-placeholder">{(business?.business_name || "G").slice(0,1).toUpperCase()}</span>}<span className="avatar-camera">✎</span><input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Logo Change Karein" onChange={e => { const file = e.target.files?.[0]; if (file) uploadLogo(file); e.currentTarget.value = ""; }} /></label><span className="business-brand-text"><strong>{business?.business_name || "GIFTORA"}</strong><small>{business ? "Business Dashboard" : "Loyalty Platform"}</small></span></div><button className="ghost" onClick={logout}>Logout Karein</button></nav>
       <div className="dashhead">
         <span className="tag">BUSINESS DASHBOARD</span>
         <h1>{business?.business_name ?? "Aapka Business"}</h1>
@@ -191,13 +191,6 @@ export default function Dashboard() {
               <div style={{ display: "flex", gap: 8 }}><button className="button" type="button" disabled={!!processingVisit} onClick={() => processVisit(visit.id, true)}>{processingVisit === visit.id ? "Thoda Rukiye..." : "Visit Approve Karein"}</button><button className="ghost" type="button" disabled={!!processingVisit} onClick={() => processVisit(visit.id, false)}>Reject Karein</button></div>
             </article>)}
           </div>}
-        </section>
-        <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
-          <h2>Business Logo</h2>
-          {business.logo_url ? <img src={business.logo_url} alt="Business Logo" style={{ width: 112, height: 112, objectFit: "contain", borderRadius: 14, border: "1px solid #ececf2", padding: 8, background: "white" }} /> : <p>Abhi Aapke Business Ka Logo Add Nahi Hua Hai.</p>}
-          <label>Upload / Change Business Logo<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e => setLogoFile(e.target.files?.[0] ?? null)} /></label>
-          <small>PNG, JPG Ya WEBP File Select Karein (Maximum 2 MB).</small>
-          <button className="button" type="button" disabled={!logoFile || savingLogo} onClick={uploadLogo}>{savingLogo ? "Upload Ho Raha Hai..." : "Logo Save Karein"}</button>
         </section>
         <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
           <h2>Business Ki Jankari</h2>
