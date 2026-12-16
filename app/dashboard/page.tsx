@@ -378,8 +378,8 @@ export default function Dashboard() {
 
         <section className="panel dashboard-panel" style={{ maxWidth: "none", marginTop: 20 }}>
           <h2>Customer Visit Requests</h2>
-          <p>Customer QR Scan Karke Apna Naam Aur Mobile Number Dalega. Visit Count Hone Se Pehle Aap Approval Dein.</p>
-          {pendingVisits.length === 0 ? <p>Abhi Koi New Visit Request Nahi Hai.</p> : <div style={{ display: "grid", gap: 10 }}>
+          
+          {pendingVisits.length === 0 ? null : <div style={{ display: "grid", gap: 10 }}>
             {pendingVisits.map(visit => <article key={visit.id} style={{ border: "1px solid #ececf2", borderRadius: 12, padding: 14, display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
               <div><b>{visit.customer_name}</b><p style={{ margin: "4px 0" }}>{visit.customer_phone}</p><small>{new Date(visit.created_at).toLocaleString()}</small></div>
               <div style={{ display: "flex", gap: 8 }}><button className="button" type="button" disabled={!!processingVisit} onClick={() => processVisit(visit.id, true)}>{processingVisit === visit.id ? "Please Wait..." : "Approve Visit"}</button><button className="ghost" type="button" disabled={!!processingVisit} onClick={() => processVisit(visit.id, false)}>Reject</button></div>
@@ -391,7 +391,7 @@ export default function Dashboard() {
           <p>Visit Approve Hone Ke Baad Customer Ka 4-Digit PIN Set Karein.</p>
           {customersList.length === 0 ? <p>Abhi Koi Customer Nahi Hai.</p> : <><div style={{position:"relative",maxWidth:420,marginBottom:12}}><span style={{position:"absolute",left:13,top:12,fontSize:18,color:"#777"}}>⌕</span><input aria-label="Search customers by mobile number or name" value={customerSearch} onChange={e => setCustomerSearch(e.target.value)} placeholder="Search By Mobile Number Or Name..." style={{width:"100%",padding:"12px 14px 12px 42px",border:"1px solid var(--line)",borderRadius:12}} /></div><div style={{display:"grid",gap:10}}>{customersList.filter(customer => (customer.phone + " " + customer.name).toLowerCase().includes(customerSearch.trim().toLowerCase())).map(customer => <article key={customer.id} style={{border:"1px solid var(--line)",borderRadius:12,padding:12,display:"flex",justifyContent:"space-between",gap:10,alignItems:"center",flexWrap:"wrap"}}><div><b>{customer.name}</b><p style={{margin:"4px 0"}}>{customer.phone}</p></div><button className="button" type="button" onClick={()=>setCustomerPin(customer)}>Set / Reset PIN</button></article>)}</div>{customersList.filter(customer => (customer.phone + " " + customer.name).toLowerCase().includes(customerSearch.trim().toLowerCase())).length === 0 && <p>Koi Customer Match Nahi Hua.</p>}</>}
           <h2>Rewards Ready For Redemption</h2>
-          <p>Jin Customers Ki Required Visits Complete Ho Gayi Hain, Unka Reward Yahan Se Redeem Karein.</p>
+          
           {readyRewardCustomers.length === 0 ? <p>Abhi Koi Customer Reward Redemption Ke Liye Ready Nahi Hai.</p> : <div style={{ display: "grid", gap: 10 }}>
             {readyRewardCustomers.map(customer => {
               const key = customer.customer_id + ":" + customer.reward_id;
