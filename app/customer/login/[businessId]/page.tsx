@@ -83,7 +83,7 @@ export default function CustomerPinLogin() {
       <p>Apna Mobile Number Aur Staff Se Mila 4-Digit PIN Dalein.</p>
       <form onSubmit={login} style={{display:"grid",gap:14}}>
         <label>Mobile Number<input required type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+91 98765 43210"/></label>
-        <label>4-Digit PIN<input required type="password" inputMode="numeric" autoComplete="off" maxLength={4} value={pin} onChange={e=>setPin(e.target.value.replace(/\\D/g,"").slice(0,4))} placeholder="Enter PIN"/></label>
+        <label>4-Digit PIN<input required type="password" inputMode="numeric" autoComplete="off" maxLength={4} value={pin} onChange={e=>setPin(e.target.value.replace(/\D/g,"").slice(0,4))} placeholder="Enter PIN"/></label>
         <button className="login-button" disabled={loading}>{loading?"Please Wait...":"Login"}</button>
       </form>
       {message&&<p role="status">{message}</p>}
