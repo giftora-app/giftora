@@ -92,8 +92,8 @@ export default function Dashboard() {
     if (rewardRows.error) setMessage("Rewards Load Nahi Hue: " + rewardRows.error.message);
     else setRewards((rewardRows.data ?? []) as Reward[]);
     if (!pendingRows.error) setPendingVisits((pendingRows.data ?? []) as PendingVisit[]);
-    if (!customerRows.error) setCustomersList((customerRows.data ?? []) as Customer[]);
     else setMessage("Visit Requests Load Nahi Hui: " + pendingRows.error.message);
+    if (!customerRows.error) setCustomersList((customerRows.data ?? []) as Customer[]);
     const { data: readyRows, error: readyError } = await supabase.rpc("giftora_owner_reward_ready_customers", { p_business_id: data.id });
     if (!readyError) setReadyRewardCustomers((readyRows ?? []) as ReadyRewardCustomer[]);
   }
