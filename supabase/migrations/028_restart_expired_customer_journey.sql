@@ -73,7 +73,7 @@ BEGIN
     LIMIT 1
   ), 15) INTO challenge_days;
 
-  INSERT INTO public.customer_reward_journeys(
+  INSERT INTO public.customer_reward_journeys AS existing_journey(
     business_id, customer_id, started_at, expires_at, visits_at_start, validity_days
   )
   VALUES (
@@ -86,7 +86,7 @@ BEGIN
       expires_at = EXCLUDED.expires_at,
       visits_at_start = EXCLUDED.visits_at_start,
       validity_days = EXCLUDED.validity_days
-  WHERE public.customer_reward_journeys.expires_at <= now();
+  WHERE existing_journey.expires_at <= now();
 
   INSERT INTO public.pending_visits(business_id, customer_name, customer_phone)
   VALUES (p_business_id, trim(p_customer_name), trim(p_customer_phone))
