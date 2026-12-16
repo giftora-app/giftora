@@ -514,6 +514,7 @@ export default function Dashboard() {
           <h2>Your Business QR Code</h2>{qrImage ? <div style={{ display: "grid", justifyItems: "start", gap: 10 }}><img src={qrImage} alt="Business QR code" style={{ width: 240, height: 240, border: "1px solid #ececf2", borderRadius: 12, padding: 8, background: "white" }} /><a className="button" href={qrImage} download={(business.business_name || "business").replace(/[^a-z0-9]+/gi, "-").toLowerCase() + "-giftora-qr.png"}>Download QR Code</a></div> : <p>QR code tayyar nahi ho paya. Page refresh karke dekhein.</p>}
         </section>
       </>}
+      {business && <div style={{ textAlign: "center", padding: "18px 10px 8px", color: "#8b8297", fontSize: 11 }}>Powered By <b style={{ color: "#7040bd", letterSpacing: ".4px" }}>GIFTORA</b></div>}
     </main>
   );
 }
