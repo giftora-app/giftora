@@ -34,7 +34,7 @@ export default function Dashboard() {
   const [business, setBusiness] = useState<Business | null>(null);
   const [message, setMessage] = useState("Aapka Dashboard Load Ho Raha Hai...");
   const [needsSetup, setNeedsSetup] = useState(false);
-  const [stats, setStats] = useState({ customers: 0, visits: 0, redeemed: 0 });
+  const [stats, setStats] = useState({ customers: 0, visits: 0, redeemed: 0, sales: 0 });
   const [rewards, setRewards] = useState<Reward[]>([]);
   const [rewardName, setRewardName] = useState("");
   const [visitsRequired, setVisitsRequired] = useState("6");
@@ -92,7 +92,7 @@ export default function Dashboard() {
     setMessage("Aapka Business Dashboard Ready Hai.");
     const [customers, visits, redeemed, rewardRows, pendingRows, customerRows] = await Promise.all([
       supabase.from("customers").select("id", { count: "exact", head: true }).eq("business_id", data.id),
-      supabase.from("visits").select("id", { count: "exact", head: true }).eq("business_id", data.id),
+      supabase.from("visits").select("id,bill_amount", { count: "exact" }).eq("business_id", data.id),
       supabase.from("reward_redemptions").select("id", { count: "exact", head: true }).eq("business_id", data.id),
       supabase.from("rewards").select("id,reward_name,visits_required,description,category,validity_days,terms_conditions,active").eq("business_id", data.id).order("visits_required", { ascending: true }),
       supabase.from("pending_visits").select("id,customer_name,customer_phone,created_at").eq("business_id", data.id).eq("status", "pending").order("created_at", { ascending: true }),
@@ -101,7 +101,8 @@ export default function Dashboard() {
     setStats({
       customers: customers.count ?? 0,
       visits: visits.count ?? 0,
-      redeemed: redeemed.count ?? 0
+      redeemed: redeemed.count ?? 0,
+      sales: (visits.data ?? []).reduce((sum: number, row: { bill_amount: number | null }) => sum + Number(row.bill_amount ?? 0), 0)
     });
     const countErrors = [
       customers.error ? "Customers: " + customers.error.message : "",
@@ -313,12 +314,13 @@ export default function Dashboard() {
     if (approve) {
       const [customerCount, visitCount] = await Promise.all([
         supabase.from("customers").select("id", { count: "exact", head: true }).eq("business_id", business.id),
-        supabase.from("visits").select("id", { count: "exact", head: true }).eq("business_id", business.id)
+        supabase.from("visits").select("id,bill_amount", { count: "exact" }).eq("business_id", business.id)
       ]);
       setStats(current => ({
         ...current,
         customers: customerCount.count ?? current.customers,
-        visits: visitCount.count ?? current.visits
+        visits: visitCount.count ?? current.visits,
+        sales: (visitCount.data ?? []).reduce((sum: number, row: { bill_amount: number | null }) => sum + Number(row.bill_amount ?? 0), 0)
       }));
     }
     setProcessingVisit("");
@@ -371,6 +373,7 @@ export default function Dashboard() {
           <article><span>Total Customers</span><strong>{stats.customers}</strong></article>
           <article><span>Total Visits</span><strong>{stats.visits}</strong></article>
           <article><span>Rewards Redeemed</span><strong>{stats.redeemed}</strong></article>
+          <article><span>Total Sales (Private)</span><strong>₹{stats.sales.toFixed(2)}</strong></article>
         </section>
 
         <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
