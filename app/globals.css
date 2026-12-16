@@ -56,3 +56,25 @@
 .history-row strong{margin-left:auto;color:var(--muted);font-size:12px}
 .customer-footer{text-align:center;font-size:11px;margin:24px 0 0}.customer-footer b{color:var(--purple);letter-spacing:1px}
 @media(max-width:650px){.customer-shell{padding:14px 14px 32px}.customer-welcome{padding:20px 17px;border-radius:20px;margin-top:15px}.customer-business-identity img,.customer-business-placeholder{width:52px;height:52px;border-radius:14px}.welcome-gift{font-size:58px;right:13px;top:14px}.welcome-line{font-size:12px;margin-top:17px}.customer-stats{gap:7px}.customer-stats article{padding:13px 9px;border-radius:14px}.customer-stats span{font-size:10px}.customer-stats strong{font-size:23px}.customer-stats .date-stat{font-size:11px}.customer-rewards-section,.customer-history{padding:17px 14px;border-radius:19px}.rewards-heading h2,.customer-history h2{font-size:22px}.heading-gift{font-size:32px}.customer-reward-card{padding:14px 11px}.gift-box-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.gift-slot{min-height:70px}.gift-slot .gift-emoji{font-size:25px}.history-row{font-size:12px}.history-row strong{font-size:11px}}
+
+
+/* GIFTORA customer page - soft purple color harmony */
+.customer-shell{background:linear-gradient(180deg,#f7f4ff 0%,#fbfaff 48%,#f5f3fc 100%)}
+.customer-stats article{background:linear-gradient(150deg,#fff 0%,#f4f0ff 100%);border-color:#e6defd}
+.customer-stats article:nth-child(2){background:linear-gradient(150deg,#fff 0%,#f1f5ff 100%);border-color:#e0e8fb}
+.customer-stats article:nth-child(3){background:linear-gradient(150deg,#fff 0%,#fff5e9 100%);border-color:#f4e6d1}
+.customer-stats strong{color:#45328f}
+.customer-rewards-section{background:linear-gradient(145deg,#fff 0%,#faf8ff 100%);border-color:#e6defd}
+.rewards-heading{padding-bottom:12px;border-bottom:1px solid #eee9fb}
+.reward-card-title h3{color:#34256f}
+.customer-reward-card{border-color:#e5def9;background:linear-gradient(145deg,#fff 0%,#f8f5ff 70%,#fffaf2 100%)}
+.gift-slot{background:linear-gradient(145deg,#f4f0ff,#fff);border-color:#ddd4fb}
+.gift-slot.locked{background:linear-gradient(145deg,#f5f3fa,#fff);border-color:#e8e4f0}
+.gift-slot.opened{background:linear-gradient(145deg,#e9e2ff,#fff8ed);border-color:#b9a8fa}
+.gift-progress-track{background:#e8e2f5}
+.customer-history{background:linear-gradient(145deg,#fff 0%,#f8f6ff 100%);border-color:#e6defd}
+.history-row{border-bottom-color:#eee9f8}
+.history-check{background:linear-gradient(145deg,#e8e1ff,#f7edff);color:#6245d6}
+.customer-history h2{color:#30245f}
+.customer-footer{color:#77718e}
+@media(max-width:650px){.customer-shell{background:linear-gradient(180deg,#f7f4ff 0%,#fbfaff 55%,#f5f3fc 100%)}}
