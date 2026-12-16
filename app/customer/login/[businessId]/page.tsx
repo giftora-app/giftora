@@ -35,6 +35,7 @@ export default function CustomerPinLogin() {
     if(portal?.error){setMessage(portal.error);return;}
     const {data:journey,error:journeyError}=await supabase.rpc("giftora_customer_journey_status",{p_business_id:businessId,p_phone:phone.trim(),p_pin:pin});
     if(journeyError){setMessage("Journey Details Load Nahi Hue: "+journeyError.message);return;}
+    if(journey?.error){setMessage(journey.error);return;}
     setData({...portal,journey:journey as JourneyData} as PortalData);
   }
 
