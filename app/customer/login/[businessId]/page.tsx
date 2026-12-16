@@ -90,7 +90,6 @@ export default function CustomerPinLogin() {
         <strong>{challengeExpired?"⏰ GIFT CHALLENGE EXPIRED":"⏳ GIFT CHALLENGE COUNTDOWN"}</strong>
         <div style={{fontSize:24,fontWeight:900,margin:"8px 0"}}>{challengeExpired?"00:00:00:00":countdown}</div>
         <div>Started: {prettyDate(journey.started_at)} · Expires: {prettyDate(journey.expires_at)}</div>
-        <small>First QR Registration Se Aapke {journey.validity_days} Din Start Hue Hain.</small>
       </section>}
       <section className="stats">
         <article className="stat"><span>Total Visits</span><strong>{Math.max(0,business.total_visits-(journey?.visits_at_start||0))}</strong></article>
