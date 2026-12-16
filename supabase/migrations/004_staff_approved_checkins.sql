@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS public.pending_visits (
 CREATE INDEX IF NOT EXISTS pending_visits_business_status_idx
   ON public.pending_visits(business_id, status, created_at DESC);
 ALTER TABLE public.pending_visits ENABLE ROW LEVEL SECURITY;
+GRANT SELECT ON TABLE public.pending_visits TO authenticated;
 
 DROP POLICY IF EXISTS "Owners view their pending checkins" ON public.pending_visits;
 CREATE POLICY "Owners view their pending checkins"
