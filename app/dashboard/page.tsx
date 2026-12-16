@@ -407,7 +407,7 @@ export default function Dashboard() {
           <p><b>Address:</b> {business.address || "Not Added"}</p>
           <form onSubmit={saveMinimumBill} style={{ display: "grid", gap: 10, maxWidth: 560, margin: "16px 0" }}>
             <h3 style={{ marginBottom: 0 }}>Minimum Bill Amount (Private)</h3>
-            <p style={{ margin: 0 }}>Har Approved Visit Ke Bill Ko Staff Verify Karega. Customer Ko Bill Amount Nahi Dikhega.</p>
+            
             <label>Minimum Bill Amount (₹)<input type="number" min="0" step="0.01" value={minimumBillAmount} onChange={e => setMinimumBillAmount(e.target.value)} /></label>
             <small>0 Ka Matlab Minimum Bill Ki Koi Limit Nahi.</small>
             <button className="button" type="submit" disabled={savingMinimumBill}>{savingMinimumBill ? "Saving..." : "Save Minimum Bill"}</button>
