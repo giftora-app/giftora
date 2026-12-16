@@ -12,6 +12,7 @@ type Business = {
   opening_hours: string | null;
   logo_url: string | null;
 };
+type PendingVisit = { id: string; customer_name: string; customer_phone: string; created_at: string; };
 type Reward = {
   id: string;
   reward_name: string;
@@ -34,6 +35,8 @@ export default function Dashboard() {
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [savingLogo, setSavingLogo] = useState(false);
   const [qrImage, setQrImage] = useState("");
+  const [pendingVisits, setPendingVisits] = useState<PendingVisit[]>([]);
+  const [processingVisit, setProcessingVisit] = useState("");
 
   async function loadWorkspace(userId: string) {
     if (!supabase) return;
@@ -56,11 +59,12 @@ export default function Dashboard() {
     try { setQrImage(await QRCode.toDataURL(visitUrl, { width: 280, margin: 2, errorCorrectionLevel: "H" })); } catch { setQrImage(""); }
     setNeedsSetup(false);
     setMessage("Your business workspace is ready.");
-    const [customers, visits, redeemed, rewardRows] = await Promise.all([
+    const [customers, visits, redeemed, rewardRows, pendingRows] = await Promise.all([
       supabase.from("customers").select("id", { count: "exact", head: true }).eq("business_id", data.id),
       supabase.from("visits").select("id", { count: "exact", head: true }).eq("business_id", data.id),
       supabase.from("reward_redemptions").select("id", { count: "exact", head: true }).eq("business_id", data.id),
-      supabase.from("rewards").select("id,reward_name,visits_required,description,active").eq("business_id", data.id).order("visits_required", { ascending: true })
+      supabase.from("rewards").select("id,reward_name,visits_required,description,active").eq("business_id", data.id).order("visits_required", { ascending: true }),
+      supabase.from("pending_visits").select("id,customer_name,customer_phone,created_at").eq("business_id", data.id).eq("status", "pending").order("created_at", { ascending: true })
     ]);
     setStats({
       customers: customers.count ?? 0,
@@ -69,6 +73,7 @@ export default function Dashboard() {
     });
     if (rewardRows.error) setMessage("Workspace ready. Rewards could not load: " + rewardRows.error.message);
     else setRewards((rewardRows.data ?? []) as Reward[]);
+    if (!pendingRows.error) setPendingVisits((pendingRows.data ?? []) as PendingVisit[]);
   }
 
   useEffect(() => {
@@ -143,6 +148,18 @@ export default function Dashboard() {
     setMessage("Business logo updated successfully.");
   }
 
+
+  async function processVisit(visitId: string, approve: boolean) {
+    if (!supabase) return;
+    setProcessingVisit(visitId);
+    const { error } = await supabase.rpc("giftora_process_pending_visit", { p_pending_id: visitId, p_approve: approve });
+    setProcessingVisit("");
+    if (error) { setMessage("Visit update nahi hua: " + error.message + ". Supabase migration 004 run hui hai?"); return; }
+    setPendingVisits(current => current.filter(item => item.id !== visitId));
+    if (approve) setStats(current => ({ ...current, visits: current.visits + 1, customers: current.customers }));
+    setMessage(approve ? "Visit approved. Customer ka visit count ho gaya." : "Visit request rejected.");
+  }
+
   async function logout() {
     await supabase?.auth.signOut();
     window.location.href = "/login";
@@ -163,6 +180,17 @@ export default function Dashboard() {
           <article><span>Total customers</span><strong>{stats.customers}</strong></article>
           <article><span>Total visits</span><strong>{stats.visits}</strong></article>
           <article><span>Rewards redeemed</span><strong>{stats.redeemed}</strong></article>
+        </section>
+
+        <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
+          <h2>Customer visit requests</h2>
+          <p>Customer QR scan karke apna naam aur phone number dalega. Staff yahan verify karke visit approve karega; approve hone par hi visit count badhega.</p>
+          {pendingVisits.length === 0 ? <p>Abhi koi pending visit request nahi hai.</p> : <div style={{ display: "grid", gap: 10 }}>
+            {pendingVisits.map(visit => <article key={visit.id} style={{ border: "1px solid #ececf2", borderRadius: 12, padding: 14, display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+              <div><b>{visit.customer_name}</b><p style={{ margin: "4px 0" }}>{visit.customer_phone}</p><small>{new Date(visit.created_at).toLocaleString()}</small></div>
+              <div style={{ display: "flex", gap: 8 }}><button className="button" type="button" disabled={!!processingVisit} onClick={() => processVisit(visit.id, true)}>{processingVisit === visit.id ? "Please wait…" : "Approve visit"}</button><button className="ghost" type="button" disabled={!!processingVisit} onClick={() => processVisit(visit.id, false)}>Reject</button></div>
+            </article>)}
+          </div>}
         </section>
         <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
           <h2>Business logo</h2>
@@ -195,7 +223,7 @@ export default function Dashboard() {
           </div>}
         </section>
         <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
-          <h2>Your business QR code</h2><p>Customer apne phone camera se is QR ko scan karke aapke business ke check-in page par pahunch sakega.</p>{qrImage ? <div style={{ display: "grid", justifyItems: "start", gap: 10 }}><img src={qrImage} alt="Business QR code" style={{ width: 240, height: 240, border: "1px solid #ececf2", borderRadius: 12, padding: 8, background: "white" }} /><a className="button" href={qrImage} download={(business.business_name || "business").replace(/[^a-z0-9]+/gi, "-").toLowerCase() + "-giftora-qr.png"}>Download QR code</a></div> : <p>QR code tayyar nahi ho paya. Page refresh karke dekhein.</p>}<p style={{ marginTop: 12 }}>Note: QR abhi unique business check-in address banata hai. Customer visit save aur owner approval ka secure flow agle step mein jodega.</p>
+          <h2>Your business QR code</h2><p>Customer apne phone camera se is QR ko scan karke aapke business ke check-in page par pahunch sakega.</p>{qrImage ? <div style={{ display: "grid", justifyItems: "start", gap: 10 }}><img src={qrImage} alt="Business QR code" style={{ width: 240, height: 240, border: "1px solid #ececf2", borderRadius: 12, padding: 8, background: "white" }} /><a className="button" href={qrImage} download={(business.business_name || "business").replace(/[^a-z0-9]+/gi, "-").toLowerCase() + "-giftora-qr.png"}>Download QR code</a></div> : <p>QR code tayyar nahi ho paya. Page refresh karke dekhein.</p>}<p style={{ marginTop: 12 }}>Customer QR scan karke details submit karega. Staff approval ke baad hi visit count hoga.</p>
         </section>
       </>}
     </main>
