@@ -142,7 +142,7 @@ export default function Dashboard() {
     if (!supabase || !business) return;
     const required = Number(visitsRequired);
     const validity = Number(rewardValidityDays);
-    if (!rewardName.trim() || !Number.isInteger(required) || required < 1 || required > 100 || !Number.isInteger(validity) || validity < 1 || validity > 90) {
+    if (!rewardName.trim() || !Number.isInteger(required) || required < 1 || required > 100 || !Number.isInteger(validity) || validity < 1 || validity > 100) {
       setMessage("Reward Name Aur 1 Se 100 Tak Visits Ki Sankhya Dalein.");
       return;
     }
@@ -202,7 +202,7 @@ export default function Dashboard() {
     if (!supabase || !business || !editingRewardId) return;
     const required = Number(editVisitsRequired);
     const validity = Number(editRewardValidityDays);
-    if (!editRewardName.trim() || !Number.isInteger(required) || required < 1 || required > 100 || !Number.isInteger(validity) || validity < 1 || validity > 90) {
+    if (!editRewardName.trim() || !Number.isInteger(required) || required < 1 || required > 100 || !Number.isInteger(validity) || validity < 1 || validity > 100) {
       setMessage("Reward Name Aur 1 Se 100 Tak Visits Ki Sankhya Dalein.");
       return;
     }
@@ -388,7 +388,7 @@ export default function Dashboard() {
             <div className="reward-choice"><label>Visits Required</label><div className="reward-options">{[6, 8].map(count => <button key={count} type="button" aria-pressed={visitsRequired === String(count)} className={visitsRequired === String(count) ? "reward-option selected" : "reward-option"} onClick={() => setVisitsRequired(String(count))}><strong>{count} Visits</strong><span>{count} Successful Visits Ke Baad</span></button>)}</div><small>Visit Sirf Aapke Approve Karne Ke Baad Count Hogi.</small></div>
             <label>Reward Details<input value={rewardDescription} onChange={e => setRewardDescription(e.target.value)} placeholder="Example: Any Regular Coffee" /></label>
             <label>Reward Category<select value={rewardCategory} onChange={e => setRewardCategory(e.target.value)}><option>Food</option><option>Drinks</option><option>Discount</option><option>Special Gift</option><option>Other</option></select></label>
-            <label>Reward Validity<select value={rewardValidityDays} onChange={e => setRewardValidityDays(e.target.value)}>{[7,10,15,30,45,60,90].map(days => <option key={days} value={days}>{days} Days After Unlock</option>)}</select></label>
+            <label>Reward Validity (1–100 Days)<input type="number" min="1" max="100" step="1" required value={rewardValidityDays} onChange={e => setRewardValidityDays(e.target.value)} placeholder="Enter Days" /></label>
             <label>Terms & Conditions (Optional)<input value={rewardTerms} onChange={e => setRewardTerms(e.target.value)} placeholder="Example: Dine-in only, one-time use" /></label>
             <button className="button" disabled={savingReward} style={{ alignSelf: "end", marginBottom: 18 }}>{savingReward ? "Save Ho Raha Hai..." : "Add Reward"}</button>
           </form>
@@ -400,7 +400,7 @@ export default function Dashboard() {
                 <label>Visits Required<select value={editVisitsRequired} onChange={e => setEditVisitsRequired(e.target.value)} style={{ width: "100%", padding: 12, border: "1px solid var(--line)", borderRadius: 10 }}>{[6,8].map(count => <option key={count} value={count}>{count} Visits</option>)}</select></label>
                 <label>Reward Details<input value={editRewardDescription} onChange={e => setEditRewardDescription(e.target.value)} /></label>
                 <label>Reward Category<select value={editRewardCategory} onChange={e => setEditRewardCategory(e.target.value)}>{["Food","Drinks","Discount","Special Gift","Other"].map(v => <option key={v}>{v}</option>)}</select></label>
-                <label>Reward Validity<select value={editRewardValidityDays} onChange={e => setEditRewardValidityDays(e.target.value)}>{[7,10,15,30,45,60,90].map(days => <option key={days} value={days}>{days} Days After Unlock</option>)}</select></label>
+                <label>Reward Validity (1–100 Days)<input type="number" min="1" max="100" step="1" required value={editRewardValidityDays} onChange={e => setEditRewardValidityDays(e.target.value)} placeholder="Enter Days" /></label>
                 <label>Terms & Conditions<input value={editRewardTerms} onChange={e => setEditRewardTerms(e.target.value)} placeholder="Example: Dine-in only, one-time use" /></label>
                 <div style={{ display: "flex", gap: 8, alignItems: "end", flexWrap: "wrap" }}>
                   <button className="button" type="submit" disabled={savingRewardEdit}>{savingRewardEdit ? "Saving..." : "Save Changes"}</button>
