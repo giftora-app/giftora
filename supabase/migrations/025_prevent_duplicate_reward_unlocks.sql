@@ -1,5 +1,5 @@
--- GIFTORA: create only one active unlock per reward in a customer's current challenge.
--- Without this guard, every approved visit after the threshold could create another unlock row.
+-- GIFTORA: prevent repeated unlock rows for the same reward in one challenge cycle.
+-- Reward expiry remains controlled by that reward's own validity_days setting.
 CREATE OR REPLACE FUNCTION public.giftora_record_reward_unlock()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -20,7 +20,8 @@ BEGIN
   INTO journey_row
   FROM public.customer_reward_journeys
   WHERE customer_id = NEW.customer_id
-    AND business_id = NEW.business_id;
+    AND business_id = NEW.business_id
+  FOR UPDATE;
 
   IF NOT FOUND OR now() >= journey_row.expires_at THEN
     RETURN NEW;
@@ -33,7 +34,7 @@ BEGIN
     AND v.business_id = NEW.business_id;
 
   FOR reward_row IN
-    SELECT r.id, r.visits_required
+    SELECT r.id, r.visits_required, r.validity_days
     FROM public.rewards r
     WHERE r.business_id = NEW.business_id
       AND r.active = true
@@ -46,7 +47,7 @@ BEGIN
            AND u.customer_id = NEW.customer_id
            AND u.reward_id = reward_row.id
            AND u.redeemed_at IS NULL
-           AND u.expires_at = journey_row.expires_at
+           AND u.visits_at_unlock > journey_row.visits_at_start
        )
     THEN
       INSERT INTO public.customer_reward_unlocks (
@@ -63,7 +64,7 @@ BEGIN
         reward_row.id,
         total_visits,
         now(),
-        journey_row.expires_at
+        now() + make_interval(days => reward_row.validity_days)
       )
       ON CONFLICT (customer_id, reward_id, visits_at_unlock) DO NOTHING;
     END IF;
