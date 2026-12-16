@@ -77,6 +77,7 @@ export default function VisitPage() {
       <p style={{ margin: "4px 0 0", textAlign: "center" }}>Already Registered? <Link href={"/customer/login/" + businessId}>Customer Login</Link></p>
     </form>}
     {message && <p role="status" aria-live="polite">{message}</p>}
-    <Link className="ghost" href="/" style={{ fontSize: 14, padding: "8px 12px", minHeight: 0, width: "fit-content", marginTop: 4 }}>GIFTORA Home</Link>
+    <Link className="ghost" href="/" style={{ fontSize: 14, padding: "8px 12px", minHeight: 0, width: "fit-content", marginTop: 4 }}>Home</Link>
+    <div style={{ textAlign: "center", color: "#91879f", fontSize: 11, marginTop: 16 }}>Powered By <b style={{ color: "#7040bd" }}>GIFTORA</b></div>
   </section></main>;
 }
