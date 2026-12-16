@@ -120,3 +120,23 @@
  .gift-slot{min-height:76px}
  .gift-hint{font-size:12px!important}
 }
+
+
+/* Strongly scoped customer portal reward styling */
+main.customer-shell section.customer-rewards-section{background:#fff!important;border:1px solid #e4dafa!important;border-radius:24px!important;box-shadow:0 8px 28px rgba(62,39,120,.08)!important}
+main.customer-shell .customer-reward-card{background:linear-gradient(135deg,#fff 0%,#f5f0ff 58%,#fffaf1 100%)!important;border:1px solid #d9ccfa!important;border-radius:22px!important;box-shadow:0 7px 20px rgba(67,43,130,.09)!important}
+main.customer-shell .customer-reward-card .reward-kicker{background:#e9e0ff!important;color:#5030a7!important;border-radius:18px!important;padding:6px 11px!important}
+main.customer-shell .customer-reward-card .reward-card-title h3{color:#24164f!important;font-size:25px!important}
+main.customer-shell .customer-reward-card .reward-badge{background:#eee7ff!important;border-radius:14px!important}
+main.customer-shell .customer-reward-card .gift-progress-top{color:#625a76!important}
+main.customer-shell .customer-reward-card .gift-progress-top strong{color:#33216f!important}
+main.customer-shell .customer-reward-card .gift-slot{background:linear-gradient(145deg,#f0eaff,#fff)!important;border:1px solid #d9cdf7!important;border-radius:16px!important;min-height:82px!important}
+main.customer-shell .customer-reward-card .gift-slot.opened{background:linear-gradient(145deg,#e8ddff,#fff8e9)!important;border-color:#bca6f3!important}
+main.customer-shell .customer-reward-card .gift-slot.locked{background:linear-gradient(145deg,#f0eef5,#fff)!important;border-color:#e2deeb!important}
+main.customer-shell .customer-reward-card .gift-slot.locked .gift-emoji{filter:grayscale(1)!important;opacity:.68!important}
+main.customer-shell .customer-reward-card .gift-slot.opened small{color:#5632b5!important}
+main.customer-shell .customer-reward-card .gift-progress-track{background:#e7e0f1!important;border-radius:20px!important;height:10px!important}
+main.customer-shell .customer-reward-card .gift-progress-track span{background:linear-gradient(90deg,#5930c4,#9b78ee)!important;border-radius:20px!important}
+main.customer-shell .customer-reward-card .gift-hint{background:#eee5ff!important;color:#4e2ba7!important;border:1px solid #d9c9ff!important;border-radius:13px!important}
+main.customer-shell section.customer-history{background:#fff!important;border:1px solid #e7def6!important;border-radius:22px!important;box-shadow:0 7px 22px rgba(67,43,130,.06)!important}
+@media(max-width:650px){main.customer-shell .customer-reward-card .gift-slot{min-height:75px!important}}
