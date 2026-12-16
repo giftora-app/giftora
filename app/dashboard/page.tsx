@@ -74,9 +74,22 @@ export default function Dashboard() {
       visits: visits.count ?? 0,
       redeemed: redeemed.count ?? 0
     });
-    if (rewardRows.error) setMessage("Dashboard Ready Hai, Lekin Rewards Load Nahi Hue: " + rewardRows.error.message);
+    const countErrors = [
+      customers.error ? "Customers: " + customers.error.message : "",
+      visits.error ? "Visits: " + visits.error.message : "",
+      redeemed.error ? "Rewards Redeemed: " + redeemed.error.message : ""
+    ].filter(Boolean);
+    if (countErrors.length) {
+      setMessage("Dashboard Data Access Error — " + countErrors.join(" | "));
+    } else if (customers.count === 0 && visits.count === 0) {
+      setMessage("Dashboard Ready Hai. Abhi Is Business Ke Liye Koi Approved Visit Record Nahi Mila.");
+    } else {
+      setMessage("Aapka Business Dashboard Ready Hai.");
+    }
+    if (rewardRows.error) setMessage("Rewards Load Nahi Hue: " + rewardRows.error.message);
     else setRewards((rewardRows.data ?? []) as Reward[]);
     if (!pendingRows.error) setPendingVisits((pendingRows.data ?? []) as PendingVisit[]);
+    else setMessage("Visit Requests Load Nahi Hui: " + pendingRows.error.message);
     const { data: readyRows, error: readyError } = await supabase.rpc("giftora_owner_reward_ready_customers", { p_business_id: data.id });
     if (!readyError) setReadyRewardCustomers((readyRows ?? []) as ReadyRewardCustomer[]);
   }
@@ -219,7 +232,7 @@ export default function Dashboard() {
 
         <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
           <h2>Customer Visit Requests</h2>
-          <p>Customer Aapke Unique QR Code Ko Scan Karke Aapke Business Page Par Aayega. Mobile OTP Verify Karke Naam Dalega. Aap Yahan Visit Approve Ya Reject Kar Sakte Hain. Approval Ke Baad Hi Aapke Business Ki Visit Count Hogi.</p>
+          <p>Customer Aapke Unique QR Code Ko Scan Karke Aapke Business Page Par Aayega. Apna Naam Aur Mobile Number Dalega. OTP Ki Zarurat Nahi Hai. Aap Yahan Visit Approve Ya Reject Kar Sakte Hain. Approval Ke Baad Hi Aapke Business Ki Visit Count Hogi.</p>
           {pendingVisits.length === 0 ? <p>Abhi Koi New Visit Request Nahi Hai.</p> : <div style={{ display: "grid", gap: 10 }}>
             {pendingVisits.map(visit => <article key={visit.id} style={{ border: "1px solid #ececf2", borderRadius: 12, padding: 14, display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
               <div><b>{visit.customer_name}</b><p style={{ margin: "4px 0" }}>{visit.customer_phone}</p><small>{new Date(visit.created_at).toLocaleString()}</small></div>
