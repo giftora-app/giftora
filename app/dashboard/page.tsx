@@ -115,7 +115,7 @@ export default function Dashboard() {
     setRewardName("");
     setVisitsRequired("6");
     setRewardDescription("");
-    setMessage("Reward saved successfully.");
+    setMessage("इनाम सफलतापूर्वक सेव हो गया।");
   }
 
   async function toggleReward(reward: Reward) {
@@ -145,7 +145,7 @@ export default function Dashboard() {
     if (saveError) { setMessage("Logo uploaded, but link could not be saved: " + saveError.message); return; }
     setBusiness({ ...business, logo_url: publicUrl.publicUrl });
     setLogoFile(null);
-    setMessage("Business logo updated successfully.");
+    setMessage("बिज़नेस का लोगो सफलतापूर्वक अपडेट हो गया।");
   }
 
 
@@ -154,10 +154,10 @@ export default function Dashboard() {
     setProcessingVisit(visitId);
     const { error } = await supabase.rpc("giftora_process_pending_visit", { p_pending_id: visitId, p_approve: approve });
     setProcessingVisit("");
-    if (error) { setMessage("Visit update nahi hua: " + error.message + ". Supabase migration 004 run hui hai?"); return; }
+    if (error) { setMessage("विज़िट अपडेट नहीं हो सकी: " + error.message + ". Supabase migration 004 run hui hai?"); return; }
     setPendingVisits(current => current.filter(item => item.id !== visitId));
     if (approve) setStats(current => ({ ...current, visits: current.visits + 1, customers: current.customers }));
-    setMessage(approve ? "Visit approved. Customer ka visit count ho gaya." : "Visit request rejected.");
+    setMessage(approve ? "Visit approved. ग्राहक की विज़िट सफलतापूर्वक जोड़ दी गई।" : "विज़िट रिक्वेस्ट अस्वीकार कर दी गई।");
   }
 
   async function logout() {
@@ -183,9 +183,9 @@ export default function Dashboard() {
         </section>
 
         <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
-          <h2>Customer visit requests</h2>
-          <p>Customer QR scan karke apna naam aur phone number dalega. Staff yahan verify karke visit approve karega; approve hone par hi visit count badhega.</p>
-          {pendingVisits.length === 0 ? <p>Abhi koi pending visit request nahi hai.</p> : <div style={{ display: "grid", gap: 10 }}>
+          <h2>Customer check-in requests</h2>
+          <p>ग्राहक QR कोड स्कैन करके अपना नाम और मोबाइल नंबर दर्ज करेगा। जाँच के बाद आप यहाँ से विज़िट स्वीकार या अस्वीकार कर सकते हैं। स्वीकार होने पर ही विज़िट ग्राहक के खाते में जुड़ेगी।</p>
+          {pendingVisits.length === 0 ? <p>अभी कोई नई विज़िट रिक्वेस्ट नहीं है।</p> : <div style={{ display: "grid", gap: 10 }}>
             {pendingVisits.map(visit => <article key={visit.id} style={{ border: "1px solid #ececf2", borderRadius: 12, padding: 14, display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
               <div><b>{visit.customer_name}</b><p style={{ margin: "4px 0" }}>{visit.customer_phone}</p><small>{new Date(visit.created_at).toLocaleString()}</small></div>
               <div style={{ display: "flex", gap: 8 }}><button className="button" type="button" disabled={!!processingVisit} onClick={() => processVisit(visit.id, true)}>{processingVisit === visit.id ? "Please wait…" : "Approve visit"}</button><button className="ghost" type="button" disabled={!!processingVisit} onClick={() => processVisit(visit.id, false)}>Reject</button></div>
@@ -194,10 +194,10 @@ export default function Dashboard() {
         </section>
         <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
           <h2>Business logo</h2>
-          {business.logo_url ? <img src={business.logo_url} alt="Business logo" style={{ width: 112, height: 112, objectFit: "contain", borderRadius: 14, border: "1px solid #ececf2", padding: 8, background: "white" }} /> : <p>Abhi logo nahi laga hai.</p>}
-          <label>Upload / change logo<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e => setLogoFile(e.target.files?.[0] ?? null)} /></label>
-          <small>PNG, JPG ya WEBP; maximum 2 MB.</small>
-          <button className="button" type="button" disabled={!logoFile || savingLogo} onClick={uploadLogo}>{savingLogo ? "Uploading…" : "Save business logo"}</button>
+          {business.logo_url ? <img src={business.logo_url} alt="Business logo" style={{ width: 112, height: 112, objectFit: "contain", borderRadius: 14, border: "1px solid #ececf2", padding: 8, background: "white" }} /> : <p>अभी आपके बिज़नेस का लोगो नहीं जोड़ा गया है।</p>}
+          <label>लोगो अपलोड करें या बदलें<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e => setLogoFile(e.target.files?.[0] ?? null)} /></label>
+          <small>PNG, JPG या WEBP फ़ाइल चुनें (अधिकतम 2 MB)।</small>
+          <button className="button" type="button" disabled={!logoFile || savingLogo} onClick={uploadLogo}>{savingLogo ? "Uploading…" : "लोगो सेव करें"}</button>
         </section>
         <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
           <h2>Business profile</h2>
@@ -207,15 +207,15 @@ export default function Dashboard() {
         </section>
         <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
           <h2>Set up customer rewards</h2>
-          <p>Choose how many successful visits a customer needs before receiving a reward. You can create more than one reward.</p>
+          <p>तय करें कि ग्राहक को इनाम पाने के लिए कितनी सफल विज़िट पूरी करनी होंगी। आप अलग-अलग इनाम भी बना सकते हैं।</p>
           <form onSubmit={addReward} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12 }}>
             <label>Reward name<input required value={rewardName} onChange={e => setRewardName(e.target.value)} placeholder="e.g. Free coffee" /></label>
-            <div><label>Visits required</label><div style={{ display: "flex", gap: 10, marginTop: 8 }}>{[6, 8].map(count => <button key={count} type="button" className={visitsRequired === String(count) ? "button" : "ghost"} onClick={() => setVisitsRequired(String(count))} style={{ minWidth: 76 }}>{count} Visits</button>)}</div><small>6 ya 8 visit ka box select karein.</small></div>
-            <label>Description (optional)<input value={rewardDescription} onChange={e => setRewardDescription(e.target.value)} placeholder="e.g. Any regular coffee" /></label>
-            <button className="button" disabled={savingReward} style={{ alignSelf: "end", marginBottom: 18 }}>{savingReward ? "Saving…" : "Add reward"}</button>
+            <div className="reward-choice"><label>Reward milestone</label><div className="reward-options">{[6, 8].map(count => <button key={count} type="button" aria-pressed={visitsRequired === String(count)} className={visitsRequired === String(count) ? "reward-option selected" : "reward-option"} onClick={() => setVisitsRequired(String(count))}><strong>{count} Visits</strong><span>{count} सफल विज़िट के बाद</span></button>)}</div><small>ग्राहक के खाते में विज़िट मंज़ूर होने पर ही गिनी जाएगी।</small></div>
+            <label>इनाम की जानकारी (ज़रूरी नहीं)<input value={rewardDescription} onChange={e => setRewardDescription(e.target.value)} placeholder="e.g. Any regular coffee" /></label>
+            <button className="button" disabled={savingReward} style={{ alignSelf: "end", marginBottom: 18 }}>{savingReward ? "Saving…" : "इनाम जोड़ें"}</button>
           </form>
           <h3>Rewards for your business</h3>
-          {rewards.length === 0 ? <p>No rewards added yet.</p> : <div style={{ display: "grid", gap: 10 }}>
+          {rewards.length === 0 ? <p>अभी कोई इनाम नहीं जोड़ा गया है।</p> : <div style={{ display: "grid", gap: 10 }}>
             {rewards.map(reward => <article key={reward.id} style={{ border: "1px solid #ececf2", borderRadius: 12, padding: 14, display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
               <div><b>{reward.reward_name}</b><p style={{ margin: "4px 0" }}>{reward.visits_required} visits required {reward.description ? "• " + reward.description : ""}</p><small>{reward.active ? "Active" : "Paused"}</small></div>
               <button className="ghost" type="button" onClick={() => toggleReward(reward)}>{reward.active ? "Pause reward" : "Activate reward"}</button>
@@ -223,7 +223,7 @@ export default function Dashboard() {
           </div>}
         </section>
         <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
-          <h2>Your business QR code</h2><p>Customer apne phone camera se is QR ko scan karke aapke business ke check-in page par pahunch sakega.</p>{qrImage ? <div style={{ display: "grid", justifyItems: "start", gap: 10 }}><img src={qrImage} alt="Business QR code" style={{ width: 240, height: 240, border: "1px solid #ececf2", borderRadius: 12, padding: 8, background: "white" }} /><a className="button" href={qrImage} download={(business.business_name || "business").replace(/[^a-z0-9]+/gi, "-").toLowerCase() + "-giftora-qr.png"}>Download QR code</a></div> : <p>QR code tayyar nahi ho paya. Page refresh karke dekhein.</p>}<p style={{ marginTop: 12 }}>Customer QR scan karke details submit karega. Staff approval ke baad hi visit count hoga.</p>
+          <h2>Your business QR code</h2><p>ग्राहक अपने मोबाइल कैमरे से यह QR कोड स्कैन करके आपके बिज़नेस के चेक-इन पेज पर पहुँच सकता है।</p>{qrImage ? <div style={{ display: "grid", justifyItems: "start", gap: 10 }}><img src={qrImage} alt="Business QR code" style={{ width: 240, height: 240, border: "1px solid #ececf2", borderRadius: 12, padding: 8, background: "white" }} /><a className="button" href={qrImage} download={(business.business_name || "business").replace(/[^a-z0-9]+/gi, "-").toLowerCase() + "-giftora-qr.png"}>Download QR code</a></div> : <p>QR code tayyar nahi ho paya. Page refresh karke dekhein.</p>}<p style={{ marginTop: 12 }}>ग्राहक QR कोड स्कैन करके अपनी जानकारी भेजेगा। आपकी मंज़ूरी के बाद ही विज़िट गिनी जाएगी।</p>
         </section>
       </>}
     </main>
