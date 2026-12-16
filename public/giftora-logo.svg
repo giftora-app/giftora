@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 230" role="img" aria-label="GIFTORA — Visit Earn Redeem">
+<defs><linearGradient id="v" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e45cff"/><stop offset="1" stop-color="#6b20cf"/></linearGradient><linearGradient id="g" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#fff0a6"/><stop offset="1" stop-color="#d9951c"/></linearGradient></defs>
+<rect x="8" y="8" width="214" height="214" rx="48" fill="#1d0739" stroke="#a82af2" stroke-width="6"/>
+<rect x="54" y="98" width="122" height="83" rx="12" fill="#fff"/><path d="M45 87q0-12 12-12h116q12 0 12 12v23H45z" fill="url(#v)" stroke="url(#g)" stroke-width="4"/><path d="M109 75v106" stroke="#8527c9" stroke-width="10"/><path d="M109 76c-42 0-58-19-46-39 13-20 41-6 46 39zm0 0c42 0 58-19 46-39-13-20-41-6-46 39z" fill="url(#v)" stroke="url(#g)" stroke-width="5"/>
+<text x="266" y="126" font-family="Arial,sans-serif" font-size="108" font-weight="900" letter-spacing="2"><tspan fill="#281344">GIFT</tspan><tspan fill="url(#v)">ORA</tspan></text>
+<text x="275" y="184" font-family="Arial,sans-serif" font-size="35" font-style="italic" letter-spacing="7" fill="#6c5b83">VISIT • EARN • REDEEM</text><path d="M280 207h420" stroke="url(#g)" stroke-width="6" stroke-linecap="round"/>
+</svg>
