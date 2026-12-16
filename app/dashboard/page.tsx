@@ -11,6 +11,8 @@ type Business = {
   phone: string | null;
   opening_hours: string | null;
   logo_url: string | null;
+  instagram_url: string | null;
+  google_reviews_url: string | null;
 };
 type PendingVisit = { id: string; customer_name: string; customer_phone: string; created_at: string; };
 type Customer = { id: string; name: string; phone: string; };
@@ -43,6 +45,9 @@ export default function Dashboard() {
   const [savingReward, setSavingReward] = useState(false);
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [savingLogo, setSavingLogo] = useState(false);
+  const [instagramUrl, setInstagramUrl] = useState("");
+  const [googleReviewsUrl, setGoogleReviewsUrl] = useState("");
+  const [savingBusinessLinks, setSavingBusinessLinks] = useState(false);
   const [qrImage, setQrImage] = useState("");
   const [pendingVisits, setPendingVisits] = useState<PendingVisit[]>([]);
   const [customersList, setCustomersList] = useState<Customer[]>([]);
@@ -62,7 +67,7 @@ export default function Dashboard() {
     if (!supabase) return;
     const { data, error } = await supabase
       .from("businesses")
-      .select("id,business_name,address,phone,opening_hours,logo_url")
+      .select("id,business_name,address,phone,opening_hours,logo_url,instagram_url,google_reviews_url")
       .eq("owner_id", userId)
       .maybeSingle();
     if (error) {
@@ -75,6 +80,8 @@ export default function Dashboard() {
       return;
     }
     setBusiness(data);
+    setInstagramUrl(data.instagram_url ?? "");
+    setGoogleReviewsUrl(data.google_reviews_url ?? "");
     const visitUrl = window.location.origin + "/visit/" + data.id;
     try { setQrImage(await QRCode.toDataURL(visitUrl, { width: 280, margin: 2, errorCorrectionLevel: "H" })); } catch { setQrImage(""); }
     setNeedsSetup(false);
@@ -243,6 +250,25 @@ export default function Dashboard() {
   }
 
 
+  async function saveBusinessLinks(e: React.FormEvent) {
+    e.preventDefault();
+    if (!supabase || !business) return;
+    const validUrl = (value: string) => !value.trim() || /^https:\/\//i.test(value.trim());
+    if (!validUrl(instagramUrl) || !validUrl(googleReviewsUrl)) {
+      setMessage("Instagram Aur Google Reviews Ke Liye Valid https:// Link Dalein.");
+      return;
+    }
+    setSavingBusinessLinks(true);
+    const { error } = await supabase.from("businesses").update({
+      instagram_url: instagramUrl.trim() || null,
+      google_reviews_url: googleReviewsUrl.trim() || null
+    }).eq("id", business.id);
+    setSavingBusinessLinks(false);
+    if (error) { setMessage("Business Links Save Nahi Hue: " + error.message); return; }
+    setBusiness({ ...business, instagram_url: instagramUrl.trim() || null, google_reviews_url: googleReviewsUrl.trim() || null });
+    setMessage("Instagram Aur Google Reviews Links Save Ho Gaye.");
+  }
+
   async function processVisit(visitId: string, approve: boolean) {
     if (!supabase || !business) return;
     setProcessingVisit(visitId);
@@ -347,6 +373,13 @@ export default function Dashboard() {
           <p><b>Address:</b> {business.address || "Not Added"}</p>
           <p><b>Mobile Number:</b> {business.phone || "Not Added"}</p>
           <p><b>Opening Hours:</b> {business.opening_hours || "Not Added"}</p>
+          <form onSubmit={saveBusinessLinks} style={{ display: "grid", gap: 12, marginTop: 16, maxWidth: 560 }}>
+            <h3 style={{ marginBottom: 0 }}>Social Media & Reviews Links</h3>
+            <p style={{ margin: 0 }}>Yahan Links Add Ya Update Karein. QR Scan Karne Wale Customers Ko Business Page Par Ye Dono Options Dikhenge.</p>
+            <label>Instagram Link<input type="url" value={instagramUrl} onChange={e => setInstagramUrl(e.target.value)} placeholder="https://www.instagram.com/yourpage/" /></label>
+            <label>Google Reviews Link<input type="url" value={googleReviewsUrl} onChange={e => setGoogleReviewsUrl(e.target.value)} placeholder="https://g.page/r/your-review-link" /></label>
+            <button className="button" type="submit" disabled={savingBusinessLinks}>{savingBusinessLinks ? "Saving..." : "Save Business Links"}</button>
+          </form>
         </section>
         <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
           <h2>Customer Rewards</h2>
