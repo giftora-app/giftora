@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
-type BusinessInfo = { id: string; business_name: string; logo_url: string | null; instagram_url?: string | null; google_reviews_url?: string | null; };
+type BusinessInfo = { id: string; business_name: string; logo_url: string | null; address?: string | null; phone?: string | null; opening_hours?: string | null; instagram_url?: string | null; google_reviews_url?: string | null; };
 
 export default function VisitPage() {
   const params = useParams<{ businessId: string }>();
@@ -55,6 +55,15 @@ export default function VisitPage() {
       {business?.logo_url && <div style={{ width: 76, height: 76, margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", borderRadius: 16, background: "#fff" }}><img src={business.logo_url} alt="Business Logo" style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }} /></div>}
     </div>
     <h1 style={{ marginTop: 8 }}>{business?.business_name ?? "Business Check-in"}</h1>
+    {business && <div style={{ display: "grid", gap: 8, textAlign: "left", background: "#f8f5ff", border: "1px solid #e8defa", borderRadius: 14, padding: 14, margin: "12px 0 18px" }}>
+      {business.address && <p style={{ margin: 0 }}>📍 {business.address}</p>}
+      {business.phone && <p style={{ margin: 0 }}>📞 <a href={"tel:" + business.phone}>{business.phone}</a></p>}
+      {business.opening_hours && <p style={{ margin: 0 }}>🕒 {business.opening_hours}</p>}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+        {business.instagram_url && <a href={business.instagram_url} target="_blank" rel="noreferrer">Instagram</a>}
+        {business.google_reviews_url && <a href={business.google_reviews_url} target="_blank" rel="noreferrer">Google Reviews</a>}
+      </div>
+    </div>}
     {submitted ? <>
       <h2>Visit Request Sent!</h2>
       <p>Aapki Gift Journey Shuru Ho Gayi Hai! Reward Ki Validity Business Ki Settings Ke Hisab Se Hogi. Staff Approve Karega Tabhi Ye Visit Count Hogi.</p>
