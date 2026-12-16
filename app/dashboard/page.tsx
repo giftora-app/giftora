@@ -20,6 +20,7 @@ type Reward = {
   description: string | null;
   active: boolean;
 };
+type ReadyRewardCustomer = { customer_id: string; customer_name: string; customer_phone: string; reward_id: string; reward_name: string; visits_required: number; new_visits: number };
 
 export default function Dashboard() {
   const [email, setEmail] = useState("");
@@ -37,6 +38,8 @@ export default function Dashboard() {
   const [qrImage, setQrImage] = useState("");
   const [pendingVisits, setPendingVisits] = useState<PendingVisit[]>([]);
   const [processingVisit, setProcessingVisit] = useState("");
+  const [readyRewardCustomers, setReadyRewardCustomers] = useState<ReadyRewardCustomer[]>([]);
+  const [redeemingReward, setRedeemingReward] = useState("");
 
   async function loadWorkspace(userId: string) {
     if (!supabase) return;
@@ -74,6 +77,8 @@ export default function Dashboard() {
     if (rewardRows.error) setMessage("Dashboard Ready Hai, Lekin Rewards Load Nahi Hue: " + rewardRows.error.message);
     else setRewards((rewardRows.data ?? []) as Reward[]);
     if (!pendingRows.error) setPendingVisits((pendingRows.data ?? []) as PendingVisit[]);
+    const { data: readyRows, error: readyError } = await supabase.rpc("giftora_owner_reward_ready_customers", { p_business_id: data.id });
+    if (!readyError) setReadyRewardCustomers((readyRows ?? []) as ReadyRewardCustomer[]);
   }
 
   useEffect(() => {
@@ -174,6 +179,22 @@ export default function Dashboard() {
     setMessage(approve ? "Visit Approve Ho Gayi. Customer Ki Visit Successfully Add Ho Gayi." : "Visit Request Reject Kar Di Gayi.");
   }
 
+  async function redeemReward(customer: ReadyRewardCustomer) {
+    if (!supabase || !business || redeemingReward) return;
+    const key = customer.customer_id + ":" + customer.reward_id;
+    setRedeemingReward(key);
+    const { error } = await supabase.rpc("giftora_redeem_customer_reward", {
+      p_customer_id: customer.customer_id,
+      p_reward_id: customer.reward_id
+    });
+    setRedeemingReward("");
+    if (error) { setMessage("Reward Redeem Nahi Hua: " + error.message); return; }
+    setReadyRewardCustomers(current => current.filter(item => !(item.customer_id === customer.customer_id && item.reward_id === customer.reward_id)));
+    const { count } = await supabase.from("reward_redemptions").select("id", { count: "exact", head: true }).eq("business_id", business.id);
+    setStats(current => ({ ...current, redeemed: count ?? current.redeemed }));
+    setMessage("Reward Successfully Redeem Ho Gaya. Customer Ke Next Reward Cycle Ki Counting Shuru Ho Gayi.");
+  }
+
   async function logout() {
     await supabase?.auth.signOut();
     window.location.href = "/login";
@@ -204,6 +225,19 @@ export default function Dashboard() {
               <div><b>{visit.customer_name}</b><p style={{ margin: "4px 0" }}>{visit.customer_phone}</p><small>{new Date(visit.created_at).toLocaleString()}</small></div>
               <div style={{ display: "flex", gap: 8 }}><button className="button" type="button" disabled={!!processingVisit} onClick={() => processVisit(visit.id, true)}>{processingVisit === visit.id ? "Please Wait..." : "Approve Visit"}</button><button className="ghost" type="button" disabled={!!processingVisit} onClick={() => processVisit(visit.id, false)}>Reject</button></div>
             </article>)}
+          </div>}
+        </section>
+        <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
+          <h2>Rewards Ready For Redemption</h2>
+          <p>Jin Customers Ki Required Visits Complete Ho Gayi Hain, Unka Reward Yahan Se Redeem Karein.</p>
+          {readyRewardCustomers.length === 0 ? <p>Abhi Koi Customer Reward Redemption Ke Liye Ready Nahi Hai.</p> : <div style={{ display: "grid", gap: 10 }}>
+            {readyRewardCustomers.map(customer => {
+              const key = customer.customer_id + ":" + customer.reward_id;
+              return <article key={key} style={{ border: "1px solid #ececf2", borderRadius: 12, padding: 14, display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+                <div><b>{customer.customer_name}</b><p style={{ margin: "4px 0" }}>{customer.customer_phone}</p><small>{customer.reward_name} • {customer.new_visits}/{customer.visits_required} Visits</small></div>
+                <button className="button" type="button" disabled={!!redeemingReward} onClick={() => redeemReward(customer)}>{redeemingReward === key ? "Please Wait..." : "Redeem Reward"}</button>
+              </article>;
+            })}
           </div>}
         </section>
         <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
