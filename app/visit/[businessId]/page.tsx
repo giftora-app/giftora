@@ -84,16 +84,18 @@ export default function VisitPage() {
   }
 
   return <main className="auth"><section className="panel">
-    <span className="tag">GIFTORA CUSTOMER CHECK-IN</span>
-    {business?.logo_url && <div style={{ width: 120, height: 120, margin: "0 auto 18px", display: "flex", alignItems: "center", justifyContent: "center" }}><img src={business.logo_url} alt="Business Logo" style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }} /></div>}
-    <h1>{business?.business_name ?? "Business Check-in"}</h1>
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", margin: "0 0 18px" }}>
+      {business?.logo_url && <div style={{ width: 76, height: 76, margin: "0 auto 12px", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", borderRadius: 16, background: "#fff" }}><img src={business.logo_url} alt="Business Logo" style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", float: "none" }} /></div>}
+      <span className="tag" style={{ display: "block", margin: 0, lineHeight: 1.4, fontSize: 10, letterSpacing: 1.8 }}>GIFTORA CUSTOMER CHECK-IN</span>
+    </div>
+    <h1 style={{ marginTop: 8 }}>{business?.business_name ?? "Business Check-in"}</h1>
     {submitted ? <>
       <h2>Visit Request Sent!</h2>
       <p>Aapki Visit Request {business?.business_name} Ko Mil Gayi Hai. Staff Approve Karega Tabhi Visit Count Hogi.</p>
       <button className="button" onClick={() => router.push("/customer/dashboard/" + businessId)}>View My Rewards</button>
     </> : !verified ? <>
       {!otpSent ? <form onSubmit={sendOtp} style={{ display: "grid", gap: 12 }}>
-        <p style={{ background: "#f1edff", color: "#5540b8", borderLeft: "4px solid #6d4aff", borderRadius: 10, padding: "14px 16px", fontSize: 16, lineHeight: 1.65, fontWeight: 500, margin: "4px 0 10px" }}>Apna Mobile Number Dalein. OTP Verify Hone Ke Baad {business?.business_name || "Is Business"} Mein Visit Add Kar Sakte Hain.</p>
+        <p style={{ background: "#f1edff", color: "#5540b8", borderLeft: "4px solid #6d4aff", borderRadius: 10, padding: "14px 16px", fontSize: 16, lineHeight: 1.65, fontWeight: 500, margin: "4px 0 10px" }}>Apna Mobile Number Dalein. OTP Verify Hone Ke Baad Aapki Visit Request {business?.business_name || "Is Business"} Ko Chali Jayegi.</p>
         <label>Mobile Number<input required type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+91 98765 43210" /></label>
         <button className="button" disabled={loading}>{loading ? "Sending OTP..." : "Send OTP"}</button>
       </form> : <form onSubmit={verifyOtp} style={{ display: "grid", gap: 12 }}>
