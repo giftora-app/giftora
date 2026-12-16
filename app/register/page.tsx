@@ -68,9 +68,9 @@ export default function RegisterBusiness() {
   }
 
   return (
-    <main className="auth">
-      <Link href="/" className="brand">GIFTORA</Link>
-      <form className="panel" onSubmit={verified ? createPassword : sendVerification}>
+    <main className="auth auth-premium">
+      <Link href="/" className="brand auth-brand">GIFTORA</Link>
+      <form className="panel auth-card" onSubmit={verified ? createPassword : sendVerification}>
         <span className="tag">JOIN GIFTORA</span>
         <h1>{verified ? "Create your password" : "Verify your email"}</h1>
         <p>{verified ? "Your email is verified. Create a password to finish setting up your Giftora account." : "Enter your Gmail address. We will send a verification email before asking you to create a password."}</p>
