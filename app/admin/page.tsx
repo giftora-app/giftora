@@ -55,6 +55,7 @@ export default function Admin() {
   const [search, setSearch] = useState("");
   const [activeSection, setActiveSection] = useState("overview");
   const [counts, setCounts] = useState({ customers: 0, visits: 0, redemptions: 0 });
+  const [ownerCounts, setOwnerCounts] = useState({ total: 0, active: 0, multiple: 0 });
   const [adminUser, setAdminUser] = useState<any>(null);
   const [adminName, setAdminName] = useState("");
   const [theme, setTheme] = useState("light");
@@ -70,6 +71,17 @@ export default function Admin() {
       .order("created_at", { ascending: false });
     if (error) setStatus("Admin verified, but businesses could not load: " + error.message);
     else setBusinesses(data ?? []);
+
+    const { data: ownerTotals, error: ownerTotalsError } = await supabase.rpc("giftora_master_admin_owner_totals");
+    if (!ownerTotalsError && ownerTotals?.[0]) {
+      setOwnerCounts({
+        total: Number(ownerTotals[0].total_owner_accounts ?? 0),
+        active: Number(ownerTotals[0].owners_with_active_business ?? 0),
+        multiple: Number(ownerTotals[0].owners_with_multiple_businesses ?? 0),
+      });
+    } else if (ownerTotalsError) {
+      setStatus("Business list loaded. Owner overview needs database migration 036.");
+    }
 
     const { data: totals, error: totalsError } = await supabase.rpc("giftora_master_admin_platform_totals");
     if (!totalsError && totals?.[0]) {
@@ -346,7 +358,18 @@ export default function Admin() {
             <p className="module-note">Is Section Mein Abhi Sirf Verified Aggregate Counts Hain. Customer Search, Individual Profile, Export Ya Contact Karne Ka Koi Option Enable Nahi Hai.</p>
           </section>}
 
-          {["owners","rewards","support","notifications","reports","activity","application"].includes(activeSection) && <section className="surface-card module-workspace">
+                    {activeSection === "owners" && <section className="surface-card module-workspace">
+            <div className="card-heading"><div><h3>Owner Account Overview</h3><p>Aggregate account counts only — no owner personal details</p></div><span className="count-pill">PRIVACY PROTECTED</span></div>
+            <div className="customer-overview-grid">
+              <article><span>Total Owner Accounts</span><strong>{ownerCounts.total.toLocaleString()}</strong><small>Unique accounts linked to businesses</small></article>
+              <article><span>Owners With Active Businesses</span><strong>{ownerCounts.active.toLocaleString()}</strong><small>At least one active business profile</small></article>
+              <article><span>Owners With Multiple Businesses</span><strong>{ownerCounts.multiple.toLocaleString()}</strong><small>More than one registered business</small></article>
+            </div>
+            <div className="privacy-callout"><b>Owner Privacy Is Protected</b><p>Master Admin Ko Yahan Owner Ka Email, Phone, Personal Profile Ya Login Details Nahi Dikhte. Sirf Platform Planning Ke Liye Zaroori Combined Counts Dikhte Hain. Business-Specific Account Actions Business Management Mein Hi Rahenge.</p></div>
+            <p className="module-note">Is Module Mein Koi Owner Login, Password, Email Ya Personal Data Edit Karne Ka Option Nahi Hai.</p>
+          </section>}
+
+{["owners","rewards","support","notifications","reports","activity","application"].includes(activeSection) && <section className="surface-card module-workspace">
             <div className="card-heading"><div><h3>{({customers:"Customer Management",owners:"Owner Management",rewards:"Rewards Management",support:"Support & Complaints",notifications:"Notifications",reports:"Reports & Downloads",activity:"Activity Log",application:"Application Control"} as Record<string,string>)[activeSection]}</h3><p>GIFTORA Platform Management Workspace</p></div><span className="count-pill">MODULE</span></div>
             <div className="privacy-callout"><b>Privacy First</b><p>Master Admin Ko Sirf Platform Chalane Ke Liye Zaroori Access Milega. Customer Ke Naam, Mobile Number Aur Individual Visit History Default Se Private Rahenge.</p></div>
             <div className="module-info-grid">
