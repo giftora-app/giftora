@@ -110,10 +110,10 @@ BEGIN
     RAISE EXCEPTION 'Enter a valid 4-digit PIN';
   END IF;
 
-  SELECT c.* INTO c
-  FROM public.customers c
-  JOIN public.businesses b ON b.id = c.business_id
-  WHERE c.id = p_customer_id
+  SELECT cust.* INTO c
+  FROM public.customers cust
+  JOIN public.businesses b ON b.id = cust.business_id
+  WHERE cust.id = p_customer_id
     AND b.owner_id = auth.uid()
     AND COALESCE(b.account_status, 'active') = 'active';
 
