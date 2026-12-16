@@ -135,6 +135,18 @@ export default function Admin() {
     setSettingsMessage("Admin Profile Successfully Save Ho Gaya.");
   }
 
+  async function removeAdminProfilePhoto() {
+    if (!supabase || !adminUser) return;
+    const confirmed = window.confirm("Kya Aap Apni Master Admin Profile Photo Hatana Chahte Hain?");
+    if (!confirmed) return;
+    setSavingProfile(true);
+    const { data, error } = await supabase.auth.updateUser({ data: { admin_avatar_url: null } });
+    setSavingProfile(false);
+    if (error) { setSettingsMessage("Profile Photo Remove Nahi Hua: " + error.message); return; }
+    setAdminUser(data.user);
+    setSettingsMessage("Profile Photo Hata Diya Gaya. Ab Initial Wala Profile Dikhega.");
+  }
+
   async function uploadAdminAsset(file: File, kind: "avatar" | "logo") {
     if (!supabase || !adminUser) return;
     if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 2 * 1024 * 1024) {
@@ -322,7 +334,7 @@ export default function Admin() {
               <span className="settings-kicker">MASTER ADMIN ACCOUNT</span><h2>My Profile</h2>
               <p className="muted">Yahan Se Apna Naam Aur Profile Photo Manage Karein.</p>
               <div className="profile-edit-row">{adminUser?.user_metadata?.admin_avatar_url ? <img className="profile-preview" src={adminUser.user_metadata.admin_avatar_url} alt="Admin profile preview" /> : <div className="profile-preview profile-placeholder">{(adminName || "G").slice(0,1).toUpperCase()}</div>}
-                <label className="upload-button">{uploadingAsset === "avatar" ? "Uploading…" : "Change Profile Photo"}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={!!uploadingAsset} onChange={e => { const f=e.target.files?.[0]; if(f) uploadAdminAsset(f,"avatar"); e.currentTarget.value=""; }} /></label></div>
+                <div className="profile-actions"><label className="upload-button">{uploadingAsset === "avatar" ? "Uploading…" : "Change Profile Photo"}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={!!uploadingAsset} onChange={e => { const f=e.target.files?.[0]; if(f) uploadAdminAsset(f,"avatar"); e.currentTarget.value=""; }} /></label>{adminUser?.user_metadata?.admin_avatar_url && <button type="button" className="remove-profile-button" onClick={removeAdminProfilePhoto} disabled={savingProfile}>Remove Profile Photo</button>}</div></div>
               <label className="settings-label">Admin Name</label><input className="settings-input" value={adminName} onChange={e => setAdminName(e.target.value)} placeholder="Enter Your Name" />
               <button className="save-settings" onClick={saveAdminProfile} disabled={savingProfile}>{savingProfile ? "Saving…" : "Save Profile"}</button>
             </section>
@@ -435,6 +447,7 @@ export default function Admin() {
         .settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
         .settings-card h2{font-size:17px;margin:9px 0 5px}
         .settings-kicker{font-size:9px;font-weight:900;letter-spacing:1.5px;color:#8b5cf6}
+        .profile-actions{display:flex;flex-wrap:wrap;gap:9px;align-items:center}.remove-profile-button{border:1px solid #f0caca;background:#fff5f5;color:#b42318;border-radius:11px;padding:11px 14px;font-weight:700;cursor:pointer}.remove-profile-button:disabled{opacity:.55;cursor:not-allowed}
         .profile-edit-row{display:flex;align-items:center;gap:14px;margin:20px 0}
         .profile-preview{width:64px;height:64px;border-radius:18px;object-fit:cover}
         .profile-placeholder{display:grid;place-items:center;background:linear-gradient(135deg,#6d35c8,#aa83ee);color:#fff;font-size:26px;font-weight:900}
