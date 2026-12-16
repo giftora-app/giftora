@@ -95,7 +95,7 @@ export default function VisitPage() {
       <button className="button" onClick={() => router.push("/customer/dashboard/" + businessId)}>View My Rewards</button>
     </> : !verified ? <>
       {!otpSent ? <form onSubmit={sendOtp} style={{ display: "grid", gap: 12 }}>
-        <p style={{ background: "#f1edff", color: "#5540b8", borderLeft: "4px solid #6d4aff", borderRadius: 10, padding: "14px 16px", fontSize: 16, lineHeight: 1.65, fontWeight: 500, margin: "4px 0 10px" }}>Mobile Number Daal Kar OTP Verify Karein. Iske Baad Aapki Visit Request {business?.business_name || "Is Business"} Ko Bhej Di Jayegi.</p>
+        <p style={{ background: "#f1edff", color: "#5540b8", borderLeft: "4px solid #6d4aff", borderRadius: 10, padding: "14px 16px", fontSize: 16, lineHeight: 1.65, fontWeight: 500, margin: "4px 0 10px" }}>Apna Mobile Number Enter Karein Aur Visit Request Shuru Karein.</p>
         <label>Mobile Number<input required type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+91 98765 43210" /></label>
         <button className="button" disabled={loading}>{loading ? "Sending OTP..." : "Send OTP"}</button>
       </form> : <form onSubmit={verifyOtp} style={{ display: "grid", gap: 12 }}>
