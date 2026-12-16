@@ -406,6 +406,67 @@ export default function Dashboard() {
           </div>}
         </section>
         <section className="panel dashboard-panel" style={{ maxWidth: "none", marginTop: 20 }}>
+          <h2>Reward Settings</h2>
+          <p>Apne Business Ke Reward Aur Visit Box Ki Settings Yahan Manage Karein.</p>
+          <form onSubmit={addReward} style={{ display: "grid", gap: 12, maxWidth: 560, marginTop: 14 }}>
+            <label>Reward Name<input value={rewardName} onChange={e => setRewardName(e.target.value)} placeholder="Example: Free Coffee" required /></label>
+            <label>Visit Box Option
+              <select value={visitsRequired} onChange={e => setVisitsRequired(e.target.value)}>
+                <option value="6">6 Box</option>
+                <option value="8">8 Box</option>
+              </select>
+            </label>
+            <label>Reward Validity (Days) — 1 Se 100 Din
+              <input type="number" min="1" max="100" step="1" value={rewardValidityDays} onChange={e => setRewardValidityDays(e.target.value)} required />
+            </label>
+            <label>Reward Description<input value={rewardDescription} onChange={e => setRewardDescription(e.target.value)} placeholder="Reward Ki Details" /></label>
+            <label>Reward Category
+              <select value={rewardCategory} onChange={e => setRewardCategory(e.target.value)}>
+                <option value="Food">Food</option><option value="Drink">Drink</option><option value="Discount">Discount</option><option value="Other">Other</option>
+              </select>
+            </label>
+            <label>Terms &amp; Conditions<textarea value={rewardTerms} onChange={e => setRewardTerms(e.target.value)} placeholder="Reward Ki Shartein (Optional)" rows={3} /></label>
+            <button className="button" type="submit" disabled={savingReward}>{savingReward ? "Saving..." : "Add Reward"}</button>
+          </form>
+          <h3 style={{ marginTop: 24 }}>Your Rewards</h3>
+          {rewards.length === 0 ? <p>Abhi Koi Reward Add Nahi Kiya Gaya Hai.</p> : <div style={{ display: "grid", gap: 12 }}>
+            {rewards.map(reward => <article key={reward.id} style={{ border: "1px solid var(--line)", borderRadius: 12, padding: 14 }}>
+              {editingRewardId === reward.id ? <form onSubmit={saveRewardEdit} style={{ display: "grid", gap: 10 }}>
+                <label>Reward Name<input value={editRewardName} onChange={e => setEditRewardName(e.target.value)} required /></label>
+                <label>Visit Box Option
+                  <select value={editVisitsRequired} onChange={e => setEditVisitsRequired(e.target.value)}>
+                    <option value="6">6 Box</option><option value="8">8 Box</option>
+                  </select>
+                </label>
+                <label>Reward Validity (Days) — 1 Se 100 Din
+                  <input type="number" min="1" max="100" step="1" value={editRewardValidityDays} onChange={e => setEditRewardValidityDays(e.target.value)} required />
+                </label>
+                <label>Reward Description<input value={editRewardDescription} onChange={e => setEditRewardDescription(e.target.value)} /></label>
+                <label>Reward Category
+                  <select value={editRewardCategory} onChange={e => setEditRewardCategory(e.target.value)}>
+                    <option value="Food">Food</option><option value="Drink">Drink</option><option value="Discount">Discount</option><option value="Other">Other</option>
+                  </select>
+                </label>
+                <label>Terms &amp; Conditions<textarea value={editRewardTerms} onChange={e => setEditRewardTerms(e.target.value)} rows={3} /></label>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <button className="button" type="submit" disabled={savingRewardEdit}>{savingRewardEdit ? "Saving..." : "Save Reward"}</button>
+                  <button className="ghost" type="button" onClick={cancelRewardEdit} disabled={savingRewardEdit}>Cancel</button>
+                </div>
+              </form> : <>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+                  <div><b>{reward.reward_name}</b><p style={{ margin: "5px 0" }}>{reward.visits_required} Box • Validity: {reward.validity_days} Days</p><small>{reward.description || reward.category}</small></div>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    <button className="ghost" type="button" onClick={() => startRewardEdit(reward)}>Edit</button>
+                    <button className="button" type="button" onClick={() => toggleReward(reward)}>{reward.active ? "Deactivate" : "Activate"}</button>
+                  </div>
+                </div>
+                {reward.terms_conditions && <small style={{ display: "block", marginTop: 8 }}>Terms: {reward.terms_conditions}</small>}
+                <small style={{ display: "block", marginTop: 6 }}>Status: {reward.active ? "Active" : "Inactive"}</small>
+              </>}
+            </article>)}
+          </div>}
+        </section>
+        <section className="panel dashboard-panel" style={{ maxWidth: "none", marginTop: 20 }}>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
             <h2 style={{ margin: 0 }}>Business Information</h2>
             {!editingBusinessProfile && <button className="button" type="button" onClick={() => setEditingBusinessProfile(true)}>Edit Profile</button>}
