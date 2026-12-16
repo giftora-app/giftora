@@ -185,7 +185,7 @@ export default function Dashboard() {
         <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
           <h2>Customer Visit Requests</h2>
           <p>Customer QR Code Scan Karke Apna Naam Aur Mobile Number Submit Karega. Aap Yahan Request Check Karke Visit Approve Ya Reject Kar Sakte Hain. Approval Ke Baad Hi Visit Customer Ke Account Mein Add Hogi.</p>
-          {pendingVisits.length === 0 ? <p>No New Visit Requests Abhi.</p> : <div style={{ display: "grid", gap: 10 }}>
+          {pendingVisits.length === 0 ? <p>Abhi Koi New Visit Request Nahi Hai.</p> : <div style={{ display: "grid", gap: 10 }}>
             {pendingVisits.map(visit => <article key={visit.id} style={{ border: "1px solid #ececf2", borderRadius: 12, padding: 14, display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
               <div><b>{visit.customer_name}</b><p style={{ margin: "4px 0" }}>{visit.customer_phone}</p><small>{new Date(visit.created_at).toLocaleString()}</small></div>
               <div style={{ display: "flex", gap: 8 }}><button className="button" type="button" disabled={!!processingVisit} onClick={() => processVisit(visit.id, true)}>{processingVisit === visit.id ? "Please Wait..." : "Approve Visit"}</button><button className="ghost" type="button" disabled={!!processingVisit} onClick={() => processVisit(visit.id, false)}>Reject</button></div>
@@ -208,7 +208,7 @@ export default function Dashboard() {
             <button className="button" disabled={savingReward} style={{ alignSelf: "end", marginBottom: 18 }}>{savingReward ? "Save Ho Raha Hai..." : "Add Reward"}</button>
           </form>
           <h3>Your Rewards</h3>
-          {rewards.length === 0 ? <p>Abhi Koi Reward Not Added Hai.</p> : <div style={{ display: "grid", gap: 10 }}>
+          {rewards.length === 0 ? <p>Abhi Koi Reward Add Nahi Kiya Gaya Hai.</p> : <div style={{ display: "grid", gap: 10 }}>
             {rewards.map(reward => <article key={reward.id} style={{ border: "1px solid #ececf2", borderRadius: 12, padding: 14, display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
               <div><b>{reward.reward_name}</b><p style={{ margin: "4px 0" }}>{reward.visits_required} Visits Required {reward.description ? "• " + reward.description : ""}</p><small>{reward.active ? "Active" : "Paused"}</small></div>
               <button className="ghost" type="button" onClick={() => toggleReward(reward)}>{reward.active ? "Pause Reward" : "Activate Reward"}</button>
