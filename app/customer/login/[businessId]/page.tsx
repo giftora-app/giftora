@@ -1,11 +1,12 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
 type Reward = { id:string; reward_name:string; description:string|null; visits_required:number; progress:number; eligible:boolean; redeemed_count:number; unlocked_at:string|null; expires_at:string|null; expired:boolean|null };
 type BusinessData = { business_id:string; business_name:string; logo_url:string|null; total_visits:number; last_visit:string|null; visit_history:string[]; rewards:Reward[] };
-type PortalData = { phone:string; business:BusinessData|null };
+type JourneyData = { started_at:string; expires_at:string; visits_at_start:number; validity_days:number; } | null;
+type PortalData = { phone:string; business:BusinessData|null; journey?:JourneyData };
 
 function prettyDate(value:string|null) {
   if(!value) return "Abhi Koi Visit Nahi";
@@ -20,6 +21,8 @@ export default function CustomerPinLogin() {
   const [data,setData]=useState<PortalData|null>(null);
   const [message,setMessage]=useState("");
   const [loading,setLoading]=useState(false);
+  const [clockNow,setClockNow]=useState(Date.now());
+  useEffect(()=>{const timer=window.setInterval(()=>setClockNow(Date.now()),1000);return()=>window.clearInterval(timer);},[]);
 
   async function login(e:React.FormEvent) {
     e.preventDefault();
@@ -29,10 +32,16 @@ export default function CustomerPinLogin() {
     const {data:portal,error}=await supabase.rpc("giftora_customer_pin_login",{p_business_id:businessId,p_phone:phone.trim(),p_pin:pin});
     setLoading(false);
     if(error){setMessage(error.message);return;}
-    setData(portal as PortalData);
+    const {data:journey,error:journeyError}=await supabase.rpc("giftora_customer_journey_status",{p_business_id:businessId,p_phone:phone.trim(),p_pin:pin});
+    if(journeyError){setMessage("Journey Details Load Nahi Hue: "+journeyError.message);return;}
+    setData({...portal,journey:journey as JourneyData} as PortalData);
   }
 
   const business=data?.business;
+  const journey=data?.journey;
+  const remainingMs=journey ? Math.max(0,new Date(journey.expires_at).getTime()-clockNow) : 0;
+  const countdown=journey ? [Math.floor(remainingMs/86400000),Math.floor((remainingMs%86400000)/3600000),Math.floor((remainingMs%3600000)/60000),Math.floor((remainingMs%60000)/1000)].map(n=>String(n).padStart(2,"0")).join(":") : "";
+  const challengeExpired=!!journey && remainingMs<=0;
   return <main className="giftora-page">
     <style jsx>{`
       .giftora-page{min-height:100vh;background:linear-gradient(180deg,#eee2ff 0%,#faf7ff 48%,#f3eaff 100%);color:#24134e;padding-bottom:28px}
@@ -77,22 +86,28 @@ export default function CustomerPinLogin() {
     </section> : business ? <div className="content">
       <section className="hero"><div className="hero-icon">🎁</div><div><h1>Your <span>Gift Reward</span></h1><p>Complete Visits And Unlock Amazing Gifts!</p></div></section>
       <div className="business-line">{business.logo_url&&<img src={business.logo_url} alt="Business Logo"/>}<span>{business.business_name} · {data.phone}</span></div>
+      {journey&&<section className="hint" style={{marginTop:16,background:"#fff",border:"1px solid #dfcaff",padding:16}}>
+        <strong>{challengeExpired?"⏰ GIFT CHALLENGE EXPIRED":"⏳ GIFT CHALLENGE COUNTDOWN"}</strong>
+        <div style={{fontSize:24,fontWeight:900,margin:"8px 0"}}>{challengeExpired?"00:00:00:00":countdown}</div>
+        <div>Started: {prettyDate(journey.started_at)} · Expires: {prettyDate(journey.expires_at)}</div>
+        <small>First QR Registration Se Aapke {journey.validity_days} Din Start Hue Hain.</small>
+      </section>}
       <section className="stats">
-        <article className="stat"><span>Total Visits</span><strong>{business.total_visits}</strong></article>
+        <article className="stat"><span>Total Visits</span><strong>{Math.max(0,business.total_visits-(journey?.visits_at_start||0))}</strong></article>
         <article className="stat"><span>Last Visit</span><strong className="date">{prettyDate(business.last_visit)}</strong></article>
         <article className="stat"><span>Rewards Ready</span><strong>{business.rewards.filter(r=>Boolean(r.unlocked_at) && !r.expired).length}</strong></article>
       </section>
       <section className="reward-panel">
         <div className="reward-head"><div><h2>🎁 Your Gift Boxes</h2><p>Har Visit Ke Saath Gift Ke Kareeb Pahunchein.</p></div><span className="reward-count">🎁 {business.rewards[0]?.visits_required||0} Boxes</span></div>
         {business.rewards.length===0?<div className="hint">Is Business Ne Abhi Koi Active Reward Add Nahi Kiya Hai.</div>:business.rewards.map(r=>{
-          const total=Math.max(1,r.visits_required),progress=Math.min(total,Math.max(0,r.progress));
+          const total=Math.max(1,r.visits_required),progress=Math.min(total,Math.max(0,business.total_visits-(journey?.visits_at_start||0)));
           return <article className="reward-card" key={r.id}>
             <div className="reward-title"><div><span className="pill">{r.expired?"REWARD EXPIRED":r.unlocked_at?"REWARD UNLOCKED":"YOUR NEXT GIFT"}</span><h3>{r.reward_name}</h3></div><span className="reward-emoji">{r.unlocked_at?"🏆":"🎁"}</span></div>
             {r.description&&<p className="description">{r.description}</p>}
             <div className="box-grid">{Array.from({length:total},(_,i)=><div className={`gift-box ${i<progress?"done":""}`} key={i}><span className="box-icon">{i<progress?"🎁":"🔒"}</span><span className="box-number">{i+1}</span></div>)}</div>
             <div className="progress-row"><div className="track"><div className="fill" style={{width:(progress/total*100)+"%"}}/></div><span className="progress-number">{progress}/{total}</span></div>
-            <p className="hint">{r.expired ? "⏰ Ye Reward Expire Ho Gaya Hai." : r.unlocked_at ? "🎉 Mubarak Ho! Aapka Reward Ready Hai." : "Bas "+(total-progress)+" Aur Visit, Phir Gift Unlock Hoga!"}</p>
-            {(r.unlocked_at || r.expires_at) && <p className="description">Unlock Date: {prettyDate(r.unlocked_at)} · Expiry Date: {prettyDate(r.expires_at)}</p>}
+            <p className="hint">{challengeExpired ? "⏰ Aapka Gift Challenge Expire Ho Gaya Hai." : progress>=total ? "🎉 Mubarak Ho! Aapka Reward Ready Hai." : "Bas "+(total-progress)+" Aur Visit, Phir Gift Unlock Hoga!"}</p>
+            {journey && <p className="description">Challenge Expiry: {prettyDate(journey.expires_at)}</p>}
           </article>;
         })}
       </section>
