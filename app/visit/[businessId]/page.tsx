@@ -58,7 +58,8 @@ export default function VisitPage() {
     {submitted ? <>
       <h2>Visit Request Sent!</h2>
       <p>Aapki Visit Request {business?.business_name} Ko Mil Gayi Hai. Staff Approve Karega Tabhi Visit Count Hogi.</p>
-      <p>Reward Aur Visit History Dekhne Ke Liye Customer Login Abhi Alag Se OTP Verify Karta Hai.</p>
+      <p>Apni Visits Aur Rewards Dekhne Ke Liye Staff Se 4-Digit PIN Le Kar Customer Login Karein.</p>
+      <Link className="button" href={"/customer/login/" + businessId}>Customer Login</Link>
     </> : <form onSubmit={submit} style={{ display: "grid", gap: 12 }}>
       <p style={{ background: "#f1edff", color: "#5540b8", borderLeft: "4px solid #6d4aff", borderRadius: 10, padding: "14px 16px", fontSize: 16, lineHeight: 1.65, fontWeight: 500, margin: "4px 0 10px" }}>QR Scan Karein, Apna Naam Aur Mobile Number Dalein. OTP Ki Zarurat Nahi Hai.</p>
       <label>Your Name<input required minLength={2} maxLength={80} value={name} onChange={e => setName(e.target.value)} placeholder="Apna Naam" autoComplete="name" /></label>
