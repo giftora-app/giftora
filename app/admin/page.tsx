@@ -56,6 +56,7 @@ export default function Admin() {
   const [activeSection, setActiveSection] = useState("overview");
   const [counts, setCounts] = useState({ customers: 0, visits: 0, redemptions: 0 });
   const [ownerCounts, setOwnerCounts] = useState({ total: 0, active: 0, multiple: 0 });
+  const [rewardCounts, setRewardCounts] = useState({ total: 0, active: 0, redeemed: 0 });
   const [adminUser, setAdminUser] = useState<any>(null);
   const [adminName, setAdminName] = useState("");
   const [theme, setTheme] = useState("light");
@@ -81,6 +82,17 @@ export default function Admin() {
       });
     } else if (ownerTotalsError) {
       setStatus("Business list loaded. Owner overview needs database migration 036.");
+    }
+
+    const { data: rewardTotals, error: rewardTotalsError } = await supabase.rpc("giftora_master_admin_reward_totals");
+    if (!rewardTotalsError && rewardTotals?.[0]) {
+      setRewardCounts({
+        total: Number(rewardTotals[0].total_rewards ?? 0),
+        active: Number(rewardTotals[0].active_rewards ?? 0),
+        redeemed: Number(rewardTotals[0].total_redemptions ?? 0),
+      });
+    } else if (rewardTotalsError) {
+      setStatus("Business list loaded. Reward overview needs database migration 037.");
     }
 
     const { data: totals, error: totalsError } = await supabase.rpc("giftora_master_admin_platform_totals");
@@ -369,7 +381,18 @@ export default function Admin() {
             <p className="module-note">Is Module Mein Koi Owner Login, Password, Email Ya Personal Data Edit Karne Ka Option Nahi Hai.</p>
           </section>}
 
-{["owners","rewards","support","notifications","reports","activity","application"].includes(activeSection) && <section className="surface-card module-workspace">
+          {activeSection === "rewards" && <section className="surface-card module-workspace">
+            <div className="card-heading"><div><h3>Reward Platform Overview</h3><p>Combined reward statistics across GIFTORA businesses</p></div><span className="count-pill">PRIVACY PROTECTED</span></div>
+            <div className="customer-overview-grid">
+              <article><span>Total Reward Programs</span><strong>{rewardCounts.total.toLocaleString()}</strong><small>All business reward definitions combined</small></article>
+              <article><span>Active Reward Programs</span><strong>{rewardCounts.active.toLocaleString()}</strong><small>Currently marked active by businesses</small></article>
+              <article><span>Total Rewards Redeemed</span><strong>{rewardCounts.redeemed.toLocaleString()}</strong><small>Combined redemption count</small></article>
+            </div>
+            <div className="privacy-callout"><b>Business Reward Privacy Is Protected</b><p>Master Admin Ko Individual Business Ke Reward Names, Terms, Customer Redemption Details Ya Customer Identity Nahi Dikhayi Jayegi. Sirf Platform-Level Combined Counts Available Hain.</p></div>
+            <p className="module-note">Is Overview Mein Reward Edit, Delete, Customer Lookup Ya Export Ka Option Enable Nahi Hai. Business Owners Apne Reward Programs Ko Apne Dashboard Se Manage Karenge.</p>
+          </section>}
+
+{["owners","support","notifications","reports","activity","application"].includes(activeSection) && <section className="surface-card module-workspace">
             <div className="card-heading"><div><h3>{({customers:"Customer Management",owners:"Owner Management",rewards:"Rewards Management",support:"Support & Complaints",notifications:"Notifications",reports:"Reports & Downloads",activity:"Activity Log",application:"Application Control"} as Record<string,string>)[activeSection]}</h3><p>GIFTORA Platform Management Workspace</p></div><span className="count-pill">MODULE</span></div>
             <div className="privacy-callout"><b>Privacy First</b><p>Master Admin Ko Sirf Platform Chalane Ke Liye Zaroori Access Milega. Customer Ke Naam, Mobile Number Aur Individual Visit History Default Se Private Rahenge.</p></div>
             <div className="module-info-grid">
