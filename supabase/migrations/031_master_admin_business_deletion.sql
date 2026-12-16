@@ -5,16 +5,27 @@ RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
-AS $$
+AS $
+DECLARE
+  owner_user_id uuid;
 BEGIN
   IF auth.uid() IS NULL OR NOT public.is_giftora_master_admin() THEN
     RAISE EXCEPTION 'Only GIFTORA Master Admin can delete a business';
   END IF;
 
-  IF NOT EXISTS (
-    SELECT 1 FROM public.businesses WHERE id = p_business_id
-  ) THEN
+  SELECT owner_id INTO owner_user_id
+  FROM public.businesses
+  WHERE id = p_business_id;
+
+  IF NOT FOUND THEN
     RAISE EXCEPTION 'Business not found';
+  END IF;
+
+  -- Remove this business's logo objects if Supabase Storage is available.
+  IF to_regclass('storage.objects') IS NOT NULL THEN
+    EXECUTE 'DELETE FROM storage.objects
+             WHERE bucket_id = $1 AND name LIKE $2'
+      USING 'business-logos', owner_user_id::text || '/' || p_business_id::text || '/%';
   END IF;
 
   -- Remove dependent customer-security and reward records first.
