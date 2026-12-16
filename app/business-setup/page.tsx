@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 
@@ -12,6 +12,38 @@ export default function BusinessSetup() {
   const [openingHours, setOpeningHours] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    async function checkOwnerAccess() {
+      if (!supabase) return;
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!active) return;
+      if (!user) {
+        window.location.replace("/login");
+        return;
+      }
+      const { data: roleData } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (!active) return;
+      if (roleData?.role === "master_admin") {
+        window.location.replace("/admin");
+        return;
+      }
+      const { data: existingBusiness } = await supabase
+        .from("businesses")
+        .select("id")
+        .eq("owner_id", user.id)
+        .maybeSingle();
+      if (!active) return;
+      if (existingBusiness?.id) window.location.replace("/dashboard");
+    }
+    checkOwnerAccess();
+    return () => { active = false; };
+  }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
