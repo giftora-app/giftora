@@ -1,7 +1,10 @@
 -- GIFTORA: keep basic business account status separate from subscriptions/payments.
 -- This supports Master Admin suspend/reactivate controls without enabling paid plans.
 ALTER TABLE public.businesses
-  ADD COLUMN IF NOT EXISTS account_status text NOT NULL DEFAULT 'active';
+  ADD COLUMN IF NOT EXISTS account_status text NOT NULL DEFAULT 'active',
+  ADD COLUMN IF NOT EXISTS subscription_plan text,
+  ADD COLUMN IF NOT EXISTS subscription_start date,
+  ADD COLUMN IF NOT EXISTS subscription_end date;
 
 ALTER TABLE public.businesses
   DROP CONSTRAINT IF EXISTS businesses_account_status_check;
