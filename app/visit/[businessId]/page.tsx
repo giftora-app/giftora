@@ -85,7 +85,7 @@ export default function VisitPage() {
 
   return <main className="auth"><section className="panel">
     <span className="tag">GIFTORA CUSTOMER CHECK-IN</span>
-    {business?.logo_url && <img src={business.logo_url} alt="Business Logo" style={{ width: 88, height: 88, objectFit: "contain", marginBottom: 12 }} />}
+    {business?.logo_url && <div style={{ width: 120, height: 120, margin: "0 auto 18px", display: "flex", alignItems: "center", justifyContent: "center" }}><img src={business.logo_url} alt="Business Logo" style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }} /></div>}
     <h1>{business?.business_name ?? "Business Check-in"}</h1>
     {submitted ? <>
       <h2>Visit Request Sent!</h2>
