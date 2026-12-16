@@ -359,9 +359,9 @@ export default function Dashboard() {
   }
 
   return (
-    <main className="shell">
-      <nav className="nav"><div className="business-brand-wrap"><label className="business-avatar-edit" title="Change Logo" style={{width:44,height:44,minWidth:44,maxWidth:44,flex:"0 0 44px",overflow:"hidden",borderRadius:12,position:"relative",display:"block"}}>{business?.logo_url ? <img src={business.logo_url} alt={business.business_name + " Logo"} style={{display:"block",width:44,height:44,minWidth:44,maxWidth:44,minHeight:44,maxHeight:44,objectFit:"cover",borderRadius:12}} /> : <span className="brand-placeholder" style={{width:44,height:44,minWidth:44,maxWidth:44,borderRadius:12}}>{(business?.business_name || "G").slice(0,1).toUpperCase()}</span>}<span className="avatar-camera">✎</span><input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Change Logo" onChange={e => { const file = e.target.files?.[0]; if (file) uploadLogo(file); e.currentTarget.value = ""; }} /></label><span className="business-brand-text"><strong>{business?.business_name || "GIFTORA"}</strong><small>{business ? "Business Dashboard" : "Loyalty Platform"}</small></span></div><button className="ghost" onClick={logout}>Logout</button></nav>
-      <div className="dashhead">
+    <main className="shell dashboard-shell">
+      <nav className="nav dashboard-nav"><div className="business-brand-wrap"><label className="business-avatar-edit" title="Change Logo" style={{width:44,height:44,minWidth:44,maxWidth:44,flex:"0 0 44px",overflow:"hidden",borderRadius:12,position:"relative",display:"block"}}>{business?.logo_url ? <img src={business.logo_url} alt={business.business_name + " Logo"} style={{display:"block",width:44,height:44,minWidth:44,maxWidth:44,minHeight:44,maxHeight:44,objectFit:"cover",borderRadius:12}} /> : <span className="brand-placeholder" style={{width:44,height:44,minWidth:44,maxWidth:44,borderRadius:12}}>{(business?.business_name || "G").slice(0,1).toUpperCase()}</span>}<span className="avatar-camera">✎</span><input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Change Logo" onChange={e => { const file = e.target.files?.[0]; if (file) uploadLogo(file); e.currentTarget.value = ""; }} /></label><span className="business-brand-text"><strong>{business?.business_name || "GIFTORA"}</strong><small>{business ? "Business Dashboard" : "Loyalty Platform"}</small></span></div><button className="ghost" onClick={logout}>Logout</button></nav>
+      <div className="dashhead dashboard-hero">
         <span className="tag">BUSINESS DASHBOARD</span>
         <h1>{business?.business_name ?? "Aapka Business"}</h1>
         <p>{email}</p>
@@ -369,14 +369,14 @@ export default function Dashboard() {
         {needsSetup && <Link className="button" href="/business-setup">Add Business Details →</Link>}
       </div>
       {business && <>
-        <section className="stats">
+        <section className="stats dashboard-stats">
           <article><span>Total Customers</span><strong>{stats.customers}</strong></article>
           <article><span>Total Visits</span><strong>{stats.visits}</strong></article>
           <article><span>Rewards Redeemed</span><strong>{stats.redeemed}</strong></article>
           <article><span>Total Sales (Private)</span><strong>₹{stats.sales.toFixed(2)}</strong></article>
         </section>
 
-        <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
+        <section className="panel dashboard-panel" style={{ maxWidth: "none", marginTop: 20 }}>
           <h2>Customer Visit Requests</h2>
           <p>Customer QR Scan Karke Apna Naam Aur Mobile Number Dalega. Visit Count Hone Se Pehle Aap Approval Dein.</p>
           {pendingVisits.length === 0 ? <p>Abhi Koi New Visit Request Nahi Hai.</p> : <div style={{ display: "grid", gap: 10 }}>
