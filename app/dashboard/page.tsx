@@ -13,6 +13,7 @@ type Business = {
   logo_url: string | null;
 };
 type PendingVisit = { id: string; customer_name: string; customer_phone: string; created_at: string; };
+type Customer = { id: string; name: string; phone: string; };
 type Reward = {
   id: string;
   reward_name: string;
@@ -37,6 +38,7 @@ export default function Dashboard() {
   const [savingLogo, setSavingLogo] = useState(false);
   const [qrImage, setQrImage] = useState("");
   const [pendingVisits, setPendingVisits] = useState<PendingVisit[]>([]);
+  const [customersList, setCustomersList] = useState<Customer[]>([]);
   const [processingVisit, setProcessingVisit] = useState("");
   const [readyRewardCustomers, setReadyRewardCustomers] = useState<ReadyRewardCustomer[]>([]);
   const [redeemingReward, setRedeemingReward] = useState("");
@@ -62,12 +64,13 @@ export default function Dashboard() {
     try { setQrImage(await QRCode.toDataURL(visitUrl, { width: 280, margin: 2, errorCorrectionLevel: "H" })); } catch { setQrImage(""); }
     setNeedsSetup(false);
     setMessage("Aapka Business Dashboard Ready Hai.");
-    const [customers, visits, redeemed, rewardRows, pendingRows] = await Promise.all([
+    const [customers, visits, redeemed, rewardRows, pendingRows, customerRows] = await Promise.all([
       supabase.from("customers").select("id", { count: "exact", head: true }).eq("business_id", data.id),
       supabase.from("visits").select("id", { count: "exact", head: true }).eq("business_id", data.id),
       supabase.from("reward_redemptions").select("id", { count: "exact", head: true }).eq("business_id", data.id),
       supabase.from("rewards").select("id,reward_name,visits_required,description,active").eq("business_id", data.id).order("visits_required", { ascending: true }),
-      supabase.from("pending_visits").select("id,customer_name,customer_phone,created_at").eq("business_id", data.id).eq("status", "pending").order("created_at", { ascending: true })
+      supabase.from("pending_visits").select("id,customer_name,customer_phone,created_at").eq("business_id", data.id).eq("status", "pending").order("created_at", { ascending: true }),
+      supabase.from("customers").select("id,name,phone").eq("business_id", data.id).order("created_at", { ascending: true })
     ]);
     setStats({
       customers: customers.count ?? 0,
@@ -89,6 +92,7 @@ export default function Dashboard() {
     if (rewardRows.error) setMessage("Rewards Load Nahi Hue: " + rewardRows.error.message);
     else setRewards((rewardRows.data ?? []) as Reward[]);
     if (!pendingRows.error) setPendingVisits((pendingRows.data ?? []) as PendingVisit[]);
+    if (!customerRows.error) setCustomersList((customerRows.data ?? []) as Customer[]);
     else setMessage("Visit Requests Load Nahi Hui: " + pendingRows.error.message);
     const { data: readyRows, error: readyError } = await supabase.rpc("giftora_owner_reward_ready_customers", { p_business_id: data.id });
     if (!readyError) setReadyRewardCustomers((readyRows ?? []) as ReadyRewardCustomer[]);
@@ -192,6 +196,16 @@ export default function Dashboard() {
     setMessage(approve ? "Visit Approve Ho Gayi. Customer Ki Visit Successfully Add Ho Gayi." : "Visit Request Reject Kar Di Gayi.");
   }
 
+  async function setCustomerPin(customer: Customer) {
+    if (!supabase) return;
+    const pin = window.prompt("Customer Ko 4-Digit Temporary PIN Dein. PIN Customer Ko Private Mein Batayein.");
+    if (pin === null) return;
+    if (!/^[0-9]{4}$/.test(pin)) { setMessage("PIN Bilkul 4 Digit Ka Hona Chahiye."); return; }
+    const { error } = await supabase.rpc("giftora_owner_set_customer_pin", { p_customer_id: customer.id, p_pin: pin });
+    if (error) { setMessage("PIN Save Nahi Hua: " + error.message); return; }
+    setMessage(customer.name + " Ka Customer PIN Set Ho Gaya. Customer Ko PIN Private Mein De Dein.");
+  }
+
   async function redeemReward(customer: ReadyRewardCustomer) {
     if (!supabase || !business || redeemingReward) return;
     const key = customer.customer_id + ":" + customer.reward_id;
@@ -241,6 +255,11 @@ export default function Dashboard() {
           </div>}
         </section>
         <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
+        <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
+          <h2>Customer PIN Setup</h2>
+          <p>Visit Approve Hone Ke Baad Customer Ka 4-Digit PIN Yahan Set Karein. PIN Customer Ko Private Mein Batayein. SMS OTP Ki Zarurat Nahi Hai.</p>
+          {customersList.length === 0 ? <p>Abhi Koi Customer Nahi Hai.</p> : <div style={{display:"grid",gap:10}}>{customersList.map(customer => <article key={customer.id} style={{border:"1px solid var(--line)",borderRadius:12,padding:12,display:"flex",justifyContent:"space-between",gap:10,alignItems:"center",flexWrap:"wrap"}}><div><b>{customer.name}</b><p style={{margin:"4px 0"}}>{customer.phone}</p></div><button className="button" type="button" onClick={()=>setCustomerPin(customer)}>Set / Reset PIN</button></article>)}</div>}
+        </section>
           <h2>Rewards Ready For Redemption</h2>
           <p>Jin Customers Ki Required Visits Complete Ho Gayi Hain, Unka Reward Yahan Se Redeem Karein.</p>
           {readyRewardCustomers.length === 0 ? <p>Abhi Koi Customer Reward Redemption Ke Liye Ready Nahi Hai.</p> : <div style={{ display: "grid", gap: 10 }}>
