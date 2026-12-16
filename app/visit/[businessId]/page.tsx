@@ -35,7 +35,7 @@ export default function VisitPage() {
     if (!supabase || loading || !business) return;
     const cleanName = name.trim();
     const cleanPhone = phone.trim();
-    const digits = cleanPhone.replace(/\\D/g, "");
+    const digits = cleanPhone.replace(/\D/g, "");
     if (cleanName.length < 2) { setMessage("Apna Sahi Naam Dalein."); return; }
     if (digits.length < 10 || digits.length > 15) { setMessage("Sahi Mobile Number Dalein."); return; }
     setLoading(true); setMessage("");
