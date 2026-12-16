@@ -42,7 +42,7 @@ export default function CustomerPinLogin() {
   const remainingMs=journey ? Math.max(0,new Date(journey.expires_at).getTime()-clockNow) : 0;
   const countdown=journey ? [Math.floor(remainingMs/86400000),Math.floor((remainingMs%86400000)/3600000),Math.floor((remainingMs%3600000)/60000),Math.floor((remainingMs%60000)/1000)].map(n=>String(n).padStart(2,"0")).join(":") : "";
   const challengeExpired=!!journey && remainingMs<=0;
-  const journeyVisits=Math.max(0,(business?.total_visits||0)-(journey?.visits_at_start||0));
+  const journeyVisits=business?.rewards.reduce((max,r)=>Math.max(max,Number(r.progress||0)),0)||0;
   const rewardAlreadyReceived=!!business && business.rewards.length>0 && business.rewards.some(r=>r.redeemed_count>0) && business.rewards.every(r=>Math.min(Math.max(0,Number(r.progress||0)),journeyVisits)===0 && !r.unlocked_at);
   return <main className="giftora-page">
     <style jsx>{`
@@ -94,7 +94,7 @@ export default function CustomerPinLogin() {
         <div>Started: {prettyDate(journey.started_at)} · Expires: {prettyDate(journey.expires_at)}</div>
       </section>}
       <section className="stats">
-        <article className="stat"><span>Total Visits</span><strong>{Math.max(0,business.total_visits-(journey?.visits_at_start||0))}</strong></article>
+        <article className="stat"><span>Total Visits</span><strong>{journeyVisits}</strong></article>
         <article className="stat"><span>Last Visit</span><strong className="date">{prettyDate(business.last_visit)}</strong></article>
         <article className="stat"><span>Rewards Ready</span><strong>{business.rewards.filter(r=>Boolean(r.unlocked_at) && !r.expired).length}</strong></article>
       </section>
