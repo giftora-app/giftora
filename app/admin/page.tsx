@@ -62,6 +62,12 @@ export default function Admin() {
     return () => { active = false; };
   }, []);
 
+  async function logout() {
+    if (!supabase) return;
+    await supabase.auth.signOut();
+    window.location.replace("/login");
+  }
+
   async function deleteBusiness(business: Business) {
     if (!supabase || deletingId) return;
     const confirmed = window.confirm(
@@ -106,6 +112,7 @@ export default function Admin() {
     <main className="shell">
       <nav className="nav">
         <Link href="/" className="brand">GIFTORA</Link>
+        <button type="button" className="ghost" onClick={logout}>Sign out</button>
       </nav>
       <section className="panel adminpanel">
         <span className="tag">PLATFORM CONTROL</span>
