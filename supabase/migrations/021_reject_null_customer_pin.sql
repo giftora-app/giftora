@@ -1,5 +1,5 @@
 -- GIFTORA follow-up hardening: reject NULL PIN values explicitly.
--- Keeps the persistent failed-attempt counter and 15-minute lockout behavior.
+-- Keeps persistent failed-attempt counters and 15-minute lockout behavior.
 CREATE OR REPLACE FUNCTION public.giftora_customer_pin_login(
   p_business_id uuid,
   p_phone text,
@@ -18,9 +18,7 @@ DECLARE
 BEGIN
   digits := regexp_replace(COALESCE(p_phone,''),'[^0-9]','','g');
   IF char_length(digits) NOT BETWEEN 10 AND 15
-     OR COALESCE(p_pin,'') !~ '^[0-9]{4}$' THEN
-    RETURN jsonb_build_object('error','Mobile number ya 4-digit PIN check karein');
-  END IF;
+     OR COALESCE(p_pin,'') !~ '^[0-9]{4}
 
   IF NOT EXISTS (
     SELECT 1 FROM public.businesses
