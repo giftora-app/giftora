@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
-type Reward = { id:string; reward_name:string; description:string|null; visits_required:number; progress:number; eligible:boolean; redeemed_count:number };
+type Reward = { id:string; reward_name:string; description:string|null; visits_required:number; progress:number; eligible:boolean; redeemed_count:number; unlocked_at:string|null; expires_at:string|null; expired:boolean|null };
 type BusinessData = { business_id:string; business_name:string; logo_url:string|null; total_visits:number; last_visit:string|null; visit_history:string[]; rewards:Reward[] };
 type PortalData = { phone:string; business:BusinessData|null };
 
@@ -91,7 +91,8 @@ export default function CustomerPinLogin() {
             {r.description&&<p className="description">{r.description}</p>}
             <div className="box-grid">{Array.from({length:total},(_,i)=><div className={`gift-box ${i<progress?"done":""}`} key={i}><span className="box-icon">{i<progress?"🎁":"🔒"}</span><span className="box-number">{i+1}</span></div>)}</div>
             <div className="progress-row"><div className="track"><div className="fill" style={{width:(progress/total*100)+"%"}}/></div><span className="progress-number">{progress}/{total}</span></div>
-            <p className="hint">{r.eligible?"🎉 Mubarak Ho! Aapka Reward Ready Hai.":"Bas "+(total-progress)+" Aur Visit, Phir Gift Unlock Hoga!"}</p>
+            <p className="hint">{r.eligible ? (r.expired ? "⏰ Ye Reward Expire Ho Gaya Hai." : "🎉 Mubarak Ho! Aapka Reward Ready Hai.") : "Bas "+(total-progress)+" Aur Visit, Phir Gift Unlock Hoga!"}</p>
+            {r.eligible && r.unlocked_at && r.expires_at && <p className="description">Unlocked: {prettyDate(r.unlocked_at)} · Valid Until: {prettyDate(r.expires_at)}</p>}
           </article>;
         })}
       </section>
