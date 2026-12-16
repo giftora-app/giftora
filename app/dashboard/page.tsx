@@ -157,7 +157,7 @@ export default function Dashboard() {
     if (error) { setMessage("Visit Update Nahi Hui: " + error.message + ". Kya Supabase Migration 004 Run Hui Hai?"); return; }
     setPendingVisits(current => current.filter(item => item.id !== visitId));
     if (approve) setStats(current => ({ ...current, visits: current.visits + 1, customers: current.customers }));
-    setMessage(approve ? "Visit approved. Customer Ki Visit Successfully Add Ho Gayi." : "Visit Request Reject Karein Kar Di Gayi.");
+    setMessage(approve ? "Visit Approve Ho Gayi. Customer Ki Visit Successfully Add Ho Gayi." : "Visit Request Reject Kar Di Gayi.");
   }
 
   async function logout() {
@@ -170,7 +170,7 @@ export default function Dashboard() {
       <nav className="nav"><Link href="/" className="brand">GIFTORA</Link><button className="ghost" onClick={logout}>Logout Karein</button></nav>
       <div className="dashhead">
         <span className="tag">BUSINESS DASHBOARD</span>
-        <h1>{business?.business_name ?? "Your business"}</h1>
+        <h1>{business?.business_name ?? "Aapka Business"}</h1>
         <p>{email}</p>
         <p>{message}</p>
         {needsSetup && <Link className="button" href="/business-setup">Business Ki Details Add Karein →</Link>}
@@ -184,7 +184,7 @@ export default function Dashboard() {
 
         <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
           <h2>Customer Visit Requests</h2>
-          <p>Customer QR Code Scan Karke Apna Naam Aur Mobile Number Dalega. Aap Yahan Se Request Check Karke Visit Approve Ya Reject Karein Kar Sakte Hain. Approve Hone Par Hi Visit Customer Ke Account Mein Add Hogi.</p>
+          <p>Customer QR Code Scan Karke Apna Naam Aur Mobile Number Dalega. Aap Yahan Se Request Check Karke Visit Approve Ya Reject Kar Sakte Hain. Approve Hone Par Hi Visit Customer Ke Account Mein Add Hogi.</p>
           {pendingVisits.length === 0 ? <p>Abhi Koi New Visit Request Nahi Hai.</p> : <div style={{ display: "grid", gap: 10 }}>
             {pendingVisits.map(visit => <article key={visit.id} style={{ border: "1px solid #ececf2", borderRadius: 12, padding: 14, display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
               <div><b>{visit.customer_name}</b><p style={{ margin: "4px 0" }}>{visit.customer_phone}</p><small>{new Date(visit.created_at).toLocaleString()}</small></div>
@@ -193,31 +193,31 @@ export default function Dashboard() {
           </div>}
         </section>
         <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
-          <h2>Business logo</h2>
-          {business.logo_url ? <img src={business.logo_url} alt="Business logo" style={{ width: 112, height: 112, objectFit: "contain", borderRadius: 14, border: "1px solid #ececf2", padding: 8, background: "white" }} /> : <p>Abhi Aapke Business Ka Logo Add Nahi Hua Hai.</p>}
+          <h2>Business Logo</h2>
+          {business.logo_url ? <img src={business.logo_url} alt="Business Logo" style={{ width: 112, height: 112, objectFit: "contain", borderRadius: 14, border: "1px solid #ececf2", padding: 8, background: "white" }} /> : <p>Abhi Aapke Business Ka Logo Add Nahi Hua Hai.</p>}
           <label>Upload / Change Business Logo<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e => setLogoFile(e.target.files?.[0] ?? null)} /></label>
           <small>PNG, JPG Ya WEBP File Select Karein (Maximum 2 MB).</small>
-          <button className="button" type="button" disabled={!logoFile || savingLogo} onClick={uploadLogo}>{savingLogo ? "Uploading…" : "Save Business Logo"}</button>
+          <button className="button" type="button" disabled={!logoFile || savingLogo} onClick={uploadLogo}>{savingLogo ? "Upload Ho Raha Hai..." : "Logo Save Karein"}</button>
         </section>
         <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
           <h2>Business Ki Jankari</h2>
-          <p><b>Address:</b> {business.address || "Not added"}</p>
-          <p><b>Mobile Number:</b> {business.phone || "Not added"}</p>
-          <p><b>Khulne Ka Samay:</b> {business.opening_hours || "Not added"}</p>
+          <p><b>Address:</b> {business.address || "Add Nahi Kiya Gaya"}</p>
+          <p><b>Mobile Number:</b> {business.phone || "Add Nahi Kiya Gaya"}</p>
+          <p><b>Khulne Ka Samay:</b> {business.opening_hours || "Add Nahi Kiya Gaya"}</p>
         </section>
         <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
           <h2>Customer Rewards Set Karein</h2>
-          <p>Choose Karein Ki Customer Ko Reward Paane Ke Liye Kitni Successful Visits Complete Karni Hongi. Aap Alag-Alag Rewards Bhi Bana Sakte Hain.</p>
+          <p>Yahan Choose Karein Ki Customer Ko Reward Paane Ke Liye 6 Ya 8 Visits Complete Karni Hongi. Aap Ek Se Zyada Rewards Bhi Bana Sakte Hain.</p>
           <form onSubmit={addReward} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12 }}>
             <label>Reward Ka Naam<input required value={rewardName} onChange={e => setRewardName(e.target.value)} placeholder="Jaise: Free Coffee" /></label>
-            <div className="reward-choice"><label>Reward Ke Liye Visits</label><div className="reward-options">{[6, 8].map(count => <button key={count} type="button" aria-pressed={visitsRequired === String(count)} className={visitsRequired === String(count) ? "reward-option selected" : "reward-option"} onClick={() => setVisitsRequired(String(count))}><strong>{count} Visits</strong><span>{count} सफल विज़िट के बाद</span></button>)}</div><small>Visit Sirf Aapke Approve Karne Ke Baad Count Hogi.</small></div>
+            <div className="reward-choice"><label>Reward Ke Liye Visits</label><div className="reward-options">{[6, 8].map(count => <button key={count} type="button" aria-pressed={visitsRequired === String(count)} className={visitsRequired === String(count) ? "reward-option selected" : "reward-option"} onClick={() => setVisitsRequired(String(count))}><strong>{count} Visits</strong><span>{count} Successful Visits Ke Baad</span></button>)}</div><small>Visit Sirf Aapke Approve Karne Ke Baad Count Hogi.</small></div>
             <label>Reward Details (Optional)<input value={rewardDescription} onChange={e => setRewardDescription(e.target.value)} placeholder="Jaise: Koi Bhi Regular Coffee" /></label>
-            <button className="button" disabled={savingReward} style={{ alignSelf: "end", marginBottom: 18 }}>{savingReward ? "Saving…" : "Add Reward"}</button>
+            <button className="button" disabled={savingReward} style={{ alignSelf: "end", marginBottom: 18 }}>{savingReward ? "Save Ho Raha Hai..." : "Reward Add Karein"}</button>
           </form>
-          <h3>Rewards for your business</h3>
+          <h3>Aapke Business Ke Rewards</h3>
           {rewards.length === 0 ? <p>Abhi Koi Reward Add Nahi Kiya Gaya Hai.</p> : <div style={{ display: "grid", gap: 10 }}>
             {rewards.map(reward => <article key={reward.id} style={{ border: "1px solid #ececf2", borderRadius: 12, padding: 14, display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-              <div><b>{reward.reward_name}</b><p style={{ margin: "4px 0" }}>{reward.visits_required} visits required {reward.description ? "• " + reward.description : ""}</p><small>{reward.active ? "Chalu Hai" : "Roka Gaya Hai"}</small></div>
+              <div><b>{reward.reward_name}</b><p style={{ margin: "4px 0" }}>{reward.visits_required} Visits Required {reward.description ? "• " + reward.description : ""}</p><small>{reward.active ? "Chalu Hai" : "Roka Gaya Hai"}</small></div>
               <button className="ghost" type="button" onClick={() => toggleReward(reward)}>{reward.active ? "Reward Rok Dein" : "Reward Chalu Karein"}</button>
             </article>)}
           </div>}
