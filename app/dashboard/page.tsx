@@ -405,13 +405,6 @@ export default function Dashboard() {
         <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
           <h2>Business Information</h2>
           <p><b>Address:</b> {business.address || "Not Added"}</p>
-          <form onSubmit={saveMinimumBill} style={{ display: "grid", gap: 10, maxWidth: 560, margin: "16px 0" }}>
-            <h3 style={{ marginBottom: 0 }}>Minimum Bill Amount (Private)</h3>
-            
-            <label>Minimum Bill Amount (₹)<input type="number" min="0" step="0.01" value={minimumBillAmount} onChange={e => setMinimumBillAmount(e.target.value)} /></label>
-            <small>0 Ka Matlab Minimum Bill Ki Koi Limit Nahi.</small>
-            <button className="button" type="submit" disabled={savingMinimumBill}>{savingMinimumBill ? "Saving..." : "Save Minimum Bill"}</button>
-          </form>
           <p><b>Mobile Number:</b> {business.phone || "Not Added"}</p>
           <p><b>Opening Hours:</b> {business.opening_hours || "Not Added"}</p>
           <form onSubmit={saveBusinessLinks} style={{ display: "grid", gap: 12, marginTop: 16, maxWidth: 560 }}>
@@ -419,6 +412,12 @@ export default function Dashboard() {
             <label>Instagram Link<input type="url" value={instagramUrl} onChange={e => setInstagramUrl(e.target.value)} placeholder="https://www.instagram.com/yourpage/" /></label>
             <label>Google Reviews Link<input type="url" value={googleReviewsUrl} onChange={e => setGoogleReviewsUrl(e.target.value)} placeholder="https://g.page/r/your-review-link" /></label>
             <button className="button" type="submit" disabled={savingBusinessLinks}>{savingBusinessLinks ? "Saving..." : "Save Business Links"}</button>
+          </form>
+          <form onSubmit={saveMinimumBill} style={{ display: "grid", gap: 10, maxWidth: 560, margin: "20px 0 0" }}>
+            <h3 style={{ marginBottom: 0 }}>Minimum Bill Amount (Private)</h3>
+            <label>Minimum Bill Amount (₹)<input type="number" min="0" step="0.01" value={minimumBillAmount} onChange={e => setMinimumBillAmount(e.target.value)} /></label>
+            <small>0 Ka Matlab Minimum Bill Ki Koi Limit Nahi.</small>
+            <button className="button" type="submit" disabled={savingMinimumBill}>{savingMinimumBill ? "Saving..." : "Save Minimum Bill"}</button>
           </form>
         </section>
         <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
