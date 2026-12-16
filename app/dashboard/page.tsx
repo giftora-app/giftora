@@ -167,7 +167,7 @@ export default function Dashboard() {
 
   return (
     <main className="shell">
-      <nav className="nav"><Link href="/" className="brand">GIFTORA</Link><button className="ghost" onClick={logout}>Logout Karein</button></nav>
+      <nav className="nav"><Link href="/" className="brand business-brand">{business?.logo_url ? <img src={business.logo_url} alt={business.business_name + " Logo"} /> : <span className="brand-placeholder">{(business?.business_name || "G").slice(0,1).toUpperCase()}</span>}<span><strong>{business?.business_name || "GIFTORA"}</strong><small>{business ? "Business Dashboard" : "Loyalty Platform"}</small></span></Link><button className="ghost" onClick={logout}>Logout Karein</button></nav>
       <div className="dashhead">
         <span className="tag">BUSINESS DASHBOARD</span>
         <h1>{business?.business_name ?? "Aapka Business"}</h1>
