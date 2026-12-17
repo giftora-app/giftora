@@ -105,6 +105,11 @@ export default function CustomerPinLogin() {
         const latestJourneyVisits=latestJourney
           ? Math.max(0,Number(portal.business.total_visits||0)-Number(latestJourney.visits_at_start||0))
           : 0;
+        const progressReward=latest.find(r=>latestJourneyVisits>0 && latestJourneyVisits<Number(r.visits_required||0));
+        const previousJourney=data.journey;
+        const previousJourneyVisits=previousJourney
+          ? Math.max(0,Number(data.business?.total_visits||0)-Number(previousJourney.visits_at_start||0))
+          : 0;
         const newlyUnlocked=latest.find(r=>
           Boolean(r.unlocked_at) &&
           !r.expired &&
@@ -112,7 +117,9 @@ export default function CustomerPinLogin() {
           !previous.some(old=>old.id===r.id && Boolean(old.unlocked_at) && old.unlocked_at===r.unlocked_at)
         );
         if(newlyUnlocked){
-          setRewardNotice("🎉 Mubarak Ho! "+(portal.business.business_name || "Aapke Business")+" mein aapka "+newlyUnlocked.reward_name+" reward unlock ho gaya hai. Aapne "+latestJourneyVisits+"/"+newlyUnlocked.visits_required+" boxes complete kar liye hain!");
+          setRewardNotice("🎉 Congratulations! "+(portal.business.business_name || "Aapke Business")+" mein aapka "+newlyUnlocked.reward_name+" reward unlock ho gaya hai!");
+        } else if(progressReward && latestJourneyVisits>previousJourneyVisits){
+          setRewardNotice("🎉 Congratulations! "+(portal.business.business_name || "Aapke Business")+" mein aapke "+progressReward.visits_required+" Boxes mein se "+latestJourneyVisits+" Boxes open ho gaye hain. 🎁");
         }
         setData({...portal,journey:latestJourney} as PortalData);
       } finally { busy=false; }
