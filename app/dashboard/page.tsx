@@ -540,7 +540,7 @@ export default function Dashboard() {
     if (approve) {
       const [customerCount, visitCount, customerRows] = await Promise.all([
         supabase.from("customers").select("id", { count: "exact", head: true }).eq("business_id", business.id),
-        supabase.from("visits").select("id,customer_id,bill_amount,visit_date", { count: "exact" }).eq("business_id", business.id),
+        supabase.from("visits").select("id,customer_id,bill_amount,visit_date,created_at", { count: "exact" }).eq("business_id", business.id),
         supabase.from("customers").select("id,name,phone").eq("business_id", business.id).order("created_at", { ascending: true })
       ]);
       setStats(current => ({
