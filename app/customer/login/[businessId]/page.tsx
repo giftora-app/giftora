@@ -20,6 +20,7 @@ export default function CustomerPinLogin() {
   const [pin,setPin]=useState("");
   const [data,setData]=useState<PortalData|null>(null);
   const [message,setMessage]=useState("");
+  const [rewardNotice,setRewardNotice]=useState("");
   const [loading,setLoading]=useState(false);
   const [clockNow,setClockNow]=useState(Date.now());
   const [sessionReady,setSessionReady]=useState(false);
@@ -85,6 +86,34 @@ export default function CustomerPinLogin() {
   },[sessionKey, awayKey]);
 
   useEffect(()=>{const timer=window.setInterval(()=>setClockNow(Date.now()),1000);return()=>window.clearInterval(timer);},[]);
+  // Check for newly unlocked rewards only while the customer page is visible.
+  // Existing unlocked rewards at login do not trigger a duplicate notice.
+  useEffect(()=>{
+    if(!data?.business || !pin) return;
+    let busy=false;
+    const refreshRewards=async()=>{
+      if(document.visibilityState!=="visible" || busy || !supabase) return;
+      busy=true;
+      try {
+        const {data:portal,error}=await supabase.rpc("giftora_customer_pin_login",{p_business_id:businessId,p_phone:phone.trim(),p_pin:pin});
+        if(error || !portal?.business) return;
+        const {data:journey,error:journeyError}=await supabase.rpc("giftora_customer_journey_status",{p_business_id:businessId,p_phone:phone.trim(),p_pin:pin});
+        if(journeyError) return;
+        const previous=data.business?.rewards ?? [];
+        const latest=(portal.business.rewards ?? []) as Reward[];
+        const newlyUnlocked=latest.find(r=>Boolean(r.unlocked_at) && !r.expired && !previous.some(old=>old.id===r.id && Boolean(old.unlocked_at) && old.unlocked_at===r.unlocked_at));
+        if(newlyUnlocked && !previous.some(old=>old.id===newlyUnlocked.id && old.unlocked_at===newlyUnlocked.unlocked_at)){
+          setRewardNotice("🎉 Mubarak Ho! "+newlyUnlocked.reward_name+" reward unlock ho gaya hai.");
+        }
+        setData({...portal,journey:journey as JourneyData} as PortalData);
+      } finally { busy=false; }
+    };
+    const timer=window.setInterval(refreshRewards,12000);
+    const onVisible=()=>{if(document.visibilityState==="visible") refreshRewards();};
+    document.addEventListener("visibilitychange",onVisible);
+    return()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",onVisible);};
+  },[data, businessId, phone, pin]);
+
 
   async function login(e:React.FormEvent) {
     e.preventDefault();
@@ -152,6 +181,7 @@ export default function CustomerPinLogin() {
       </form>
       {message&&<p role="status">{message}</p>}
     </section> : business ? <div className="content">
+      {rewardNotice&&<div role="status" aria-live="polite" style={{margin:"12px 0",padding:"15px 18px",borderRadius:16,background:"#e9fff0",border:"1px solid #9eddb0",color:"#176332",fontWeight:900,textAlign:"center",boxShadow:"0 5px 16px #17633212"}}>{rewardNotice}<button onClick={()=>setRewardNotice("")} aria-label="Close notification" style={{marginLeft:12,border:0,background:"transparent",color:"#176332",fontWeight:900,fontSize:18,cursor:"pointer"}}>×</button></div>}
       <section className="hero"><div className="hero-icon">{business.logo_url?<img src={business.logo_url} alt={business.business_name+" Logo"}/>: "🎁"}</div><div className="hero-copy"><div className="hero-kicker">👑 YOUR REWARDS CLUB</div><div className="business-name">{business.business_name}</div><p>Har Visit Aapko Gift Ke Aur Kareeb Laati Hai!</p><div className="hero-phone">{data.phone}</div></div></section>
       {journey&&<section className="countdown">
         <strong>{challengeExpired?"⏰ GIFT CHALLENGE EXPIRED":"⏳ GIFT CHALLENGE COUNTDOWN"}</strong>
