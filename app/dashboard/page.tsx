@@ -441,7 +441,7 @@ export default function Dashboard() {
     setRewardName("");
     setVisitsRequired("6");
     setRewardDescription("");
-    setRewardCategory("Food");
+    setRewardCategory(getRewardCategories(business?.business_type)[0]);
     setRewardValidityDays("15");
     setRewardStartDate(todayDate()); setRewardEndDate(todayDate());
     setRewardTerms("");
@@ -487,7 +487,7 @@ export default function Dashboard() {
     setEditRewardName("");
     setEditVisitsRequired("6");
     setEditRewardDescription("");
-    setEditRewardCategory("Food");
+    setEditRewardCategory(getRewardCategories(business?.business_type)[0]);
     setEditRewardValidityDays("15");
     setEditRewardStartDate(todayDate()); setEditRewardEndDate(todayDate());
     setEditRewardTerms("");
@@ -566,11 +566,12 @@ export default function Dashboard() {
     if (!supabase || !business || savingSettings) return;
     const validUrl = (value: string) => !value.trim() || /^https:\/\//i.test(value.trim());
     if (settingsBusinessName.trim().length < 2) { setMessage("Business Ka Sahi Naam Dalein."); return; }
-    if (settingsBusinessType === "other" && customBusinessType.trim().length < 2) { setMessage("Business Type Ka Naam Dalein."); return; }\n    if (settingsBusinessType === "other" && customBusinessType.trim().length < 2) { setMessage("Business Type Ka Naam Dalein."); return; }
+    if (settingsBusinessType === "other" && customBusinessType.trim().length < 2) { setMessage("Business Type Ka Naam Dalein."); return; }
     if (!validUrl(instagramUrl) || !validUrl(googleReviewsUrl)) { setMessage("Instagram Aur Google Reviews Ke Liye Valid https:// Link Dalein."); return; }
     setSavingSettings(true);
     const updates = {
-      business_name: settingsBusinessName.trim(),\n      business_type: settingsBusinessType === "other" ? (customBusinessType.trim() || "other") : settingsBusinessType,
+      business_name: settingsBusinessName.trim(),
+      business_type: settingsBusinessType === "other" ? (customBusinessType.trim() || "other") : settingsBusinessType,
       address: businessAddress.trim() || null,
       phone: businessPhone.trim() || null,
       owner_name: ownerName.trim() || null,
