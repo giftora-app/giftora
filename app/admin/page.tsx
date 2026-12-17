@@ -138,6 +138,32 @@ export default function Admin() {
     await loadAdminModules();
   }
 
+  function downloadPlatformReport() {
+    if (!reportTotals) return;
+    const rows = [
+      ["Metric", "Total"],
+      ["Businesses", reportTotals.total_businesses],
+      ["Active Businesses", reportTotals.active_businesses],
+      ["Suspended Businesses", reportTotals.suspended_businesses],
+      ["Owners", reportTotals.total_owners],
+      ["Customers", reportTotals.total_customers],
+      ["Approved Visits", reportTotals.total_visits],
+      ["Reward Programs", reportTotals.total_rewards],
+      ["Redemptions", reportTotals.total_redemptions],
+      ["Generated At", new Date().toISOString()]
+    ];
+    const csv = rows.map(row => row.map(value => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(",")).join("\\r\\n");
+    const blob = new Blob(["\\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "giftora-platform-report.csv";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  }
+
   async function sendPlatformNotification() {
     if (!supabase || moduleBusy) return;
     setModuleBusy(true);
@@ -455,6 +481,7 @@ export default function Admin() {
           </section>}
           {activeSection === "reports" && <section className="surface-card module-workspace">
             <div className="card-heading"><div><h3>Platform Reports</h3><p>Privacy-safe combined platform totals</p></div><span className="count-pill">AGGREGATE ONLY</span></div>
+            {reportTotals && <button className="save-settings" type="button" onClick={downloadPlatformReport} style={{marginBottom:14}}>Download Aggregate CSV Report</button>}
             {reportTotals ? <div className="customer-overview-grid">
               {[[ "Businesses",reportTotals.total_businesses ],["Active Businesses",reportTotals.active_businesses],["Suspended Businesses",reportTotals.suspended_businesses],["Owners",reportTotals.total_owners],["Customers",reportTotals.total_customers],["Approved Visits",reportTotals.total_visits],["Reward Programs",reportTotals.total_rewards],["Redemptions",reportTotals.total_redemptions]].map(([label,value]:any)=><article key={label}><span>{label}</span><strong>{Number(value).toLocaleString()}</strong><small>Combined platform count</small></article>)}
             </div> : <div className="empty-state">Report Data Load Nahi Hua. Migration 038 Verify Karein.</div>}
