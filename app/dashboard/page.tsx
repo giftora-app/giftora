@@ -346,7 +346,7 @@ export default function Dashboard() {
       })
       .eq("id", editingRewardId)
       .eq("business_id", business.id)
-      .select("id,reward_name,visits_required,description,category,validity_days,terms_conditions,active")
+      .select("id,reward_name,visits_required,description,category,validity_days,terms_conditions,photo_mode,photo_url,active")
       .single();
     setSavingRewardEdit(false);
     if (error) { setMessage("Reward Edit Nahi Hua: " + error.message); return; }
