@@ -108,12 +108,16 @@ BEGIN
           WHERE v.customer_id=c.id
             AND v.business_id=c.business_id
           ORDER BY v.visit_date DESC
-          OFFSET COALESCE((
-            SELECT j.visits_at_start
-            FROM public.customer_reward_journeys j
-            WHERE j.business_id=c.business_id AND j.customer_id=c.id
-          ),0)
-          LIMIT 20
+          LIMIT LEAST(20, GREATEST(
+            (SELECT count(*) FROM public.visits allv
+             WHERE allv.customer_id=c.id AND allv.business_id=c.business_id)
+            - COALESCE((
+              SELECT j.visits_at_start
+              FROM public.customer_reward_journeys j
+              WHERE j.business_id=c.business_id AND j.customer_id=c.id
+            ),0),
+            0
+          ))
         ) h
       ),'[]'::jsonb),
       'rewards',COALESCE((
