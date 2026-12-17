@@ -232,11 +232,36 @@ export default function Dashboard() {
         .eq("business_id", business.id)
         .eq("status", "pending")
         .order("created_at", { ascending: true });
-      if (active && !error) setPendingVisits((rows ?? []) as PendingVisit[]);
+      if (!active) return;
+      if (error) {
+        setMessage("Visit Requests Auto-Refresh Error: " + error.message);
+        return;
+      }
+      setPendingVisits((rows ?? []) as PendingVisit[]);
+    };
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") refreshPendingVisits();
     };
     refreshPendingVisits();
-    const timer = window.setInterval(refreshPendingVisits, 5000);
-    return () => { active = false; window.clearInterval(timer); };
+    const timer = window.setInterval(refreshPendingVisits, 2000);
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    const channel = supabase
+      .channel("owner-pending-visits-" + business.id)
+      .on("postgres_changes", {
+        event: "*",
+        schema: "public",
+        table: "pending_visits",
+        filter: "business_id=eq." + business.id
+      }, refreshPendingVisits)
+      .subscribe();
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+      void supabase?.removeChannel(channel);
+    };
   }, [business?.id]);
 
   function offerStatus(offer: BusinessOffer) {
