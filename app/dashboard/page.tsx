@@ -55,7 +55,7 @@ type BusinessOffer = { id: string; offer_name: string; description: string | nul
 export default function Dashboard() {
   const [email, setEmail] = useState("");
   const [business, setBusiness] = useState<Business | null>(null);
-  const [message, setMessage] = useState("Aapka Dashboard Load Ho Raha Hai...");
+  const [message, setMessage] = useState("");
   const [needsSetup, setNeedsSetup] = useState(false);
   const [stats, setStats] = useState({ customers: 0, visits: 0, redeemed: 0, sales: 0 });
   const [rewards, setRewards] = useState<Reward[]>([]);
