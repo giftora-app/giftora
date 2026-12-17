@@ -4,20 +4,6 @@ import Link from "next/link";
 import QRCode from "qrcode";
 import { supabase } from "@/lib/supabase";
 
-function getRewardCategories(type?: string | null) {
-  const key = (type || "other").toLowerCase().replace(/[\s/-]+/g, "_");
-  const groups: Record<string, string[]> = {
-    cafe: ["Food", "Drink", "Discount", "Other"], restaurant: ["Food", "Drink", "Combo Meal", "Discount", "Other"],
-    salon: ["Haircut", "Hair Spa", "Facial", "Grooming", "Discount", "Other"],
-    kirana: ["Grocery", "Household Items", "Daily Needs", "Discount", "Other"], grocery: ["Grocery", "Household Items", "Daily Needs", "Discount", "Other"],
-    clothing: ["Clothing", "Accessories", "Shopping Voucher", "Discount", "Other"], boutique: ["Clothing", "Accessories", "Shopping Voucher", "Discount", "Other"],
-    mobile_shop: ["Mobile Accessories", "Mobile Service", "Electronics", "Discount", "Other"], electronics: ["Electronics", "Accessories", "Repair Service", "Discount", "Other"],
-    gym: ["Personal Training", "Fitness Session", "Supplement", "Discount", "Other"],
-    medical_store: ["Healthcare Products", "Wellness Products", "Discount", "Other"], pharmacy: ["Healthcare Products", "Wellness Products", "Discount", "Other"]
-  };
-  return groups[key] || ["Product", "Service", "Discount", "Other"];
-}
-
 function formatMessageTime(value?: string | null) {
   if (!value) return "";
   const date = new Date(value);
@@ -37,7 +23,6 @@ function formatMessageTime(value?: string | null) {
 type Business = {
   id: string;
   business_name: string;
-  business_type: string;
   address: string | null;
   phone: string | null;
   owner_name: string | null;
@@ -90,8 +75,6 @@ export default function Dashboard() {
   const [visitsRequired, setVisitsRequired] = useState("6");
   const [rewardDescription, setRewardDescription] = useState("");
   const [rewardCategory, setRewardCategory] = useState("Food");
-  const [settingsBusinessType, setSettingsBusinessType] = useState("cafe");
-  const [customBusinessType, setCustomBusinessType] = useState("");
   const [rewardValidityDays, setRewardValidityDays] = useState("15");
   const todayDate = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
   const [rewardStartDate, setRewardStartDate] = useState(todayDate);
@@ -148,7 +131,7 @@ export default function Dashboard() {
     if (!supabase) return;
     const { data, error } = await supabase
       .from("businesses")
-      .select("id,business_name,business_type,address,phone,owner_name,owner_phone,opening_hours,logo_url,instagram_url,google_reviews_url,minimum_bill_amount,account_status")
+      .select("id,business_name,address,phone,owner_name,owner_phone,opening_hours,logo_url,instagram_url,google_reviews_url,minimum_bill_amount,account_status")
       .eq("owner_id", userId)
       .maybeSingle();
     if (error) {
@@ -166,12 +149,6 @@ export default function Dashboard() {
     }
     setBusiness(data);
     setSettingsBusinessName(data.business_name ?? "");
-    const knownTypes = ["cafe","restaurant","salon","kirana","grocery","clothing","boutique","mobile_shop","electronics","gym","medical_store"];
-    const currentType = String(data.business_type || "other").toLowerCase();
-    setSettingsBusinessType(knownTypes.includes(currentType) ? currentType : "other");
-    setCustomBusinessType(knownTypes.includes(currentType) || currentType === "other" ? "" : String(data.business_type));
-    if (!getRewardCategories(data.business_type).includes(rewardCategory)) setRewardCategory(getRewardCategories(data.business_type)[0]);
-    if (!getRewardCategories(data.business_type).includes(editRewardCategory)) setEditRewardCategory(getRewardCategories(data.business_type)[0]);
     setOwnerName(data.owner_name ?? "");
     setOwnerPhone(data.owner_phone ?? "");
     const { data: offerRows, error: offerLoadError } = await supabase.from("business_offers").select("id,offer_name,description,offer_type,start_date,end_date,terms_conditions,is_active,created_at").eq("business_id", data.id).order("created_at", { ascending: false });
@@ -441,7 +418,7 @@ export default function Dashboard() {
     setRewardName("");
     setVisitsRequired("6");
     setRewardDescription("");
-    setRewardCategory(getRewardCategories(business?.business_type)[0]);
+    setRewardCategory("Food");
     setRewardValidityDays("15");
     setRewardStartDate(todayDate()); setRewardEndDate(todayDate());
     setRewardTerms("");
@@ -487,7 +464,7 @@ export default function Dashboard() {
     setEditRewardName("");
     setEditVisitsRequired("6");
     setEditRewardDescription("");
-    setEditRewardCategory(getRewardCategories(business?.business_type)[0]);
+    setEditRewardCategory("Food");
     setEditRewardValidityDays("15");
     setEditRewardStartDate(todayDate()); setEditRewardEndDate(todayDate());
     setEditRewardTerms("");
@@ -569,15 +546,10 @@ export default function Dashboard() {
       setMessage("Business Ka Sahi Naam Dalein.");
       return;
     }
-    if (settingsBusinessType === "other" && customBusinessType.trim().length < 2) {
-      setMessage("Business Type Ka Naam Dalein.");
-      return;
-    }
     if (!validUrl(instagramUrl) || !validUrl(googleReviewsUrl)) { setMessage("Instagram Aur Google Reviews Ke Liye Valid https:// Link Dalein."); return; }
     setSavingSettings(true);
     const updates = {
       business_name: settingsBusinessName.trim(),
-      business_type: settingsBusinessType === "other" ? (customBusinessType.trim() || "other") : settingsBusinessType,
       address: businessAddress.trim() || null,
       phone: businessPhone.trim() || null,
       owner_name: ownerName.trim() || null,
@@ -800,7 +772,7 @@ export default function Dashboard() {
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 12 }}><label>Reward Start Date<input type="date" value={rewardStartDate} onChange={e => setRewardStartDate(e.target.value)} required /></label><label>Reward End Date<input type="date" min={rewardStartDate} value={rewardEndDate} onChange={e => setRewardEndDate(e.target.value)} required /></label></div>
             <label>Reward Description<input value={rewardDescription} onChange={e => setRewardDescription(e.target.value)} placeholder="Reward Ki Details" /></label>
             <label>Reward Category
-              <select value={rewardCategory} onChange={e => setRewardCategory(e.target.value)}>{getRewardCategories(business.business_type).map(category => <option key={category} value={category}>{category}</option>)}</select>
+              <select value={rewardCategory} onChange={e => setRewardCategory(e.target.value)}><option value="Food">Food</option><option value="Drink">Drink</option><option value="Discount">Discount</option><option value="Other">Other</option></select>
             </label>
             <label>Offer Photo<select value={rewardPhotoMode} onChange={e => { setRewardPhotoMode(e.target.value); setRewardPhotoFile(null); }}><option value="none">No Photo</option><option value="upload">Upload Real Photo</option><option value="giftora">Use Giftora Photo</option></select></label>
             {rewardPhotoMode === "upload" && <label>Upload Real Photo (PNG/JPG/WEBP, Max 5 MB)<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e => setRewardPhotoFile(e.target.files?.[0] ?? null)} /></label>}
@@ -823,7 +795,7 @@ export default function Dashboard() {
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 12 }}><label>Reward Start Date<input type="date" value={editRewardStartDate} onChange={e => setEditRewardStartDate(e.target.value)} required /></label><label>Reward End Date<input type="date" min={editRewardStartDate} value={editRewardEndDate} onChange={e => setEditRewardEndDate(e.target.value)} required /></label></div>
                 <label>Reward Description<input value={editRewardDescription} onChange={e => setEditRewardDescription(e.target.value)} /></label>
                 <label>Reward Category
-                  <select value={editRewardCategory} onChange={e => setEditRewardCategory(e.target.value)}>{getRewardCategories(business.business_type).map(category => <option key={category} value={category}>{category}</option>)}{!getRewardCategories(business.business_type).includes(editRewardCategory) && <option value={editRewardCategory}>{editRewardCategory}</option>}</select>
+                  <select value={editRewardCategory} onChange={e => setEditRewardCategory(e.target.value)}><option value="Food">Food</option><option value="Drink">Drink</option><option value="Discount">Discount</option><option value="Other">Other</option>{!["Food","Drink","Discount","Other"].includes(editRewardCategory) && <option value={editRewardCategory}>{editRewardCategory}</option>}</select>
                 </label>
                 <label>Offer Photo<select value={editRewardPhotoMode} onChange={e => { setEditRewardPhotoMode(e.target.value); setEditRewardPhotoFile(null); }}><option value="none">No Photo</option><option value="upload">Upload Real Photo</option><option value="giftora">Use Giftora Photo</option></select></label>
                 {editRewardPhotoMode === "upload" && <label>Upload / Change Real Photo (Max 5 MB)<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e => setEditRewardPhotoFile(e.target.files?.[0] ?? null)} />{reward.photo_url && <small>Current Photo Saved Hai. Nayi Photo Select Na Karein To Wahi Rahegi.</small>}</label>}
@@ -855,7 +827,6 @@ export default function Dashboard() {
           <form onSubmit={saveOwnerSettings} style={{ display: "grid", gap: 12, maxWidth: 600, marginTop: 16 }}>
             <h3 style={{ margin: "8px 0 0" }}>Business Details</h3>
             <label>Business Name<input required minLength={2} value={settingsBusinessName} onChange={e => setSettingsBusinessName(e.target.value)} placeholder="Cafe / Restaurant / Salon Name" /></label>
-            <label>Business Type<select value={settingsBusinessType} onChange={e => setSettingsBusinessType(e.target.value)}><option value="cafe">Cafe</option><option value="restaurant">Restaurant</option><option value="salon">Salon</option><option value="kirana">Kirana / Grocery Store</option><option value="clothing">Clothing / Boutique</option><option value="mobile_shop">Mobile Shop</option><option value="electronics">Electronics Store</option><option value="gym">Gym / Fitness</option><option value="medical_store">Medical Store</option><option value="other">Other</option></select></label>{settingsBusinessType === "other" && <label>Enter Business Type<input required value={customBusinessType} onChange={e => setCustomBusinessType(e.target.value)} placeholder="e.g. Tagra Shop" /></label>}
             <label>Business Address<input value={businessAddress} onChange={e => setBusinessAddress(e.target.value)} placeholder="Business Address" /></label>
             <label>Business Contact Number<input type="tel" value={businessPhone} onChange={e => setBusinessPhone(e.target.value)} placeholder="Business Contact Number" /></label>
             <label>Opening Hours<input value={openingHours} onChange={e => setOpeningHours(e.target.value)} placeholder="Example: 10 AM - 10 PM" /></label>
