@@ -589,21 +589,14 @@ export default function Dashboard() {
         <p>{message}</p>
         {needsSetup && <Link className="button" href="/business-setup">Add Business Details →</Link>}
         {business && <div style={{ marginTop: 18, padding: "14px 16px", borderRadius: 16, background: "rgba(255,255,255,.14)", border: "1px solid rgba(255,255,255,.25)", maxWidth: 620 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-            <div><small style={{ letterSpacing: 1, fontWeight: 700, opacity: .85 }}>CURRENT BUSINESS OFFER</small>
-              {offers.filter(offer => offerStatus(offer) === "Active").length > 0 ? <><h3 style={{ margin: "5px 0 3px", fontSize: 20 }}>{offers.find(offer => offerStatus(offer) === "Active")?.offer_name}</h3><small>{offers.find(offer => offerStatus(offer) === "Active")?.start_date} — {offers.find(offer => offerStatus(offer) === "Active")?.end_date}</small></> : <p style={{ margin: "5px 0 0" }}>Abhi Koi Active Offer Set Nahi Hai.</p>}
-            </div>
-            <button type="button" className="ghost" style={{ background: "rgba(255,255,255,.92)", color: "#4d2b91", border: 0 }} onClick={() => { if (offers.some(offer => offerStatus(offer) === "Active")) { const current = offers.find(offer => offerStatus(offer) === "Active")!; startOfferEdit(current); } else resetOfferForm(); setShowOfferEditor(value => !value); }}>{showOfferEditor ? "Close" : offers.some(offer => offerStatus(offer) === "Active") ? "Edit Offer" : "Set Offer"}</button>
-          </div>
-          {showOfferEditor && <form onSubmit={saveOffer} style={{ display: "grid", gap: 9, marginTop: 14, color: "#24153f" }}>
-            <label style={{ color: "white" }}>Offer Name<input value={offerName} onChange={e => setOfferName(e.target.value)} required placeholder="Example: Buy 1 Get 1 Free" /></label>
-            <label style={{ color: "white" }}>Offer Details<input value={offerDescription} onChange={e => setOfferDescription(e.target.value)} placeholder="Short offer details" /></label>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))", gap: 9 }}>
-              <label style={{ color: "white" }}>Start Date<input type="date" value={offerStartDate} onChange={e => setOfferStartDate(e.target.value)} required /></label>
-              <label style={{ color: "white" }}>End Date<input type="date" min={offerStartDate} value={offerEndDate} onChange={e => setOfferEndDate(e.target.value)} required /></label>
-            </div>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><button className="button" type="submit" disabled={savingOffer}>{savingOffer ? "Saving..." : "Save Offer"}</button><button className="ghost" type="button" onClick={() => { resetOfferForm(); setShowOfferEditor(false); }}>Cancel</button></div>
-          </form>}
+          <small style={{ letterSpacing: 1, fontWeight: 700, opacity: .85 }}>LIVE ACTIVE REWARDS</small>
+          {rewards.filter(reward => reward.active).length > 0 ? <div style={{ display: "grid", gap: 8, marginTop: 7 }}>
+            {rewards.filter(reward => reward.active).map(reward => <div key={reward.id}>
+              <h3 style={{ margin: "2px 0 3px", fontSize: 20 }}>{reward.reward_name}</h3>
+              <small>{reward.visits_required} Box • Validity: {reward.validity_days} Days</small>
+              {reward.start_date && reward.end_date && <small style={{ display: "block", marginTop: 3 }}>Validity Dates: {reward.start_date} — {reward.end_date}</small>}
+            </div>)}
+          </div> : <p style={{ margin: "5px 0 0" }}>Abhi Reward Settings Mein Koi Active Reward Nahi Hai.</p>}
         </div>}
       </div>
       {business && <>
