@@ -446,7 +446,7 @@ export default function Admin() {
           {activeSection === "businesses" && <section className="surface-card business-section">
             <div className="card-heading"><div><h3>All Businesses</h3><p>Search and manage every registered business profile</p></div><span className="count-pill">{filteredBusinesses.length} RESULTS</span></div>
             <input className="search-input" aria-label="Search businesses" placeholder="⌕   Search by business name, address, phone or Business ID" value={search} onChange={(e) => setSearch(e.target.value)} />
-            <BusinessTable businesses={filteredBusinesses} loading={loading} deletingId={deletingId} onToggle={toggleBusinessStatus} onDelete={deleteBusiness} />
+            <BusinessTable businesses={filteredBusinesses} loading={loading} deletingId={deletingId} onToggle={toggleBusinessStatus} pendingStatusBusinessId={pendingStatusBusiness?.id ?? null} onConfirmToggle={confirmBusinessStatusChange} onCancelToggle={() => setPendingStatusBusiness(null)} onDelete={deleteBusiness} />
           </section>}
 
           {activeSection === "customers" && <section className="surface-card module-workspace">
