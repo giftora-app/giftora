@@ -296,7 +296,7 @@ export default function Admin() {
     );
     if (!confirmed) return;
     setDeletingId(business.id);
-    const { error } = await supabase.from("businesses").update({ account_status: nextStatus }).eq("id", business.id);
+    const { error } = await supabase.rpc("giftora_master_admin_set_business_status", { p_business_id: business.id, p_status: nextStatus });
     setDeletingId(null);
     if (error) {
       setStatus("Business status update failed: " + error.message);
