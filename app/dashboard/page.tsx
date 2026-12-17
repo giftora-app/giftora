@@ -186,7 +186,7 @@ export default function Dashboard() {
   }
 
   async function replyToSupportTicket(ticketId: string, reply: string) {
-    if (!supabase || reply.trim().length < 2) return;
+    if (!supabase || !business || reply.trim().length < 2) return;
     setSupportBusy(true);
     const { error } = await supabase.rpc("giftora_owner_reply_support_ticket", { p_ticket_id: ticketId, p_reply: reply.trim() });
     setSupportBusy(false);
