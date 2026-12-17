@@ -98,6 +98,7 @@ export default function Dashboard() {
   const [supportNotice, setSupportNotice] = useState("");
   const [ownerNotifications, setOwnerNotifications] = useState<any[]>([]);
   const [ownerSupportTickets, setOwnerSupportTickets] = useState<any[]>([]);
+  const [activeSection, setActiveSection] = useState("overview");
 
 
   async function loadWorkspace(userId: string) {
@@ -493,13 +494,29 @@ export default function Dashboard() {
         {needsSetup && <Link className="button" href="/business-setup">Add Business Details →</Link>}
       </div>
       {business && <>
-        <section className="stats dashboard-stats">
+        <div className="owner-workspace">
+          <aside className="owner-sidebar">
+            <div className="owner-sidebar-heading"><span>WORKSPACE</span><strong>Manage Business</strong></div>
+            {[
+              { id: "overview", icon: "⌂", label: "Dashboard" },
+              { id: "customers", icon: "♙", label: "Customers" },
+              { id: "rewards", icon: "✧", label: "Reward Settings" },
+              { id: "profile", icon: "▣", label: "Business Profile" },
+              { id: "qr", icon: "▦", label: "QR Code" },
+              { id: "support", icon: "◉", label: "Support & Updates" }
+            ].map(item => <button key={item.id} type="button" className={activeSection === item.id ? "owner-menu-item active" : "owner-menu-item"} onClick={() => setActiveSection(item.id)}><span className="owner-menu-icon">{item.icon}</span><span>{item.label}</span>{item.id === "customers" && pendingVisits.length > 0 && <small className="owner-menu-count">{pendingVisits.length}</small>}</button>)}
+            <div className="owner-sidebar-foot"><span className="owner-online-dot"></span>Business Account Active</div>
+          </aside>
+          <div className="owner-content">
+            <div className="owner-section-heading"><div><span className="owner-section-kicker">GIFTORA BUSINESS</span><h2>{({ overview: "Dashboard Overview", customers: "Customer Management", rewards: "Reward Settings", profile: "Business Profile", qr: "Your Business QR Code", support: "Support & Notifications" } as Record<string,string>)[activeSection]}</h2><p>{({ overview: "Aapke Business Ka Performance Aur Activity.", customers: "Visit Requests, Customer PIN Aur Reward Redemption Manage Karein.", rewards: "Apne Customers Ke Liye Rewards Banayein Aur Manage Karein.", profile: "Business Ki Basic Information Aur Online Details Update Karein.", qr: "Customer Is QR Ko Scan Karke Aapke Business Se Connect Honge.", support: "GIFTORA Team Se Help Aur Important Updates Yahan Milega." } as Record<string,string>)[activeSection]}</p></div></div>
+            {activeSection === "overview" && <section className="stats dashboard-stats">
           <article><span>Total Customers</span><strong>{stats.customers}</strong></article>
           <article><span>Total Visits</span><strong>{stats.visits}</strong></article>
           <article><span>Rewards Redeemed</span><strong>{stats.redeemed}</strong></article>
           <article><span>Total Sales (Private)</span><strong>₹{stats.sales.toFixed(2)}</strong></article>
-        </section>
+        </section>}
 
+        {activeSection === "customers" && <>
         <section className="panel dashboard-panel" style={{ maxWidth: "none", marginTop: 20 }}>
           <h2>Customer Visit Requests</h2>
           
@@ -526,7 +543,9 @@ export default function Dashboard() {
             })}
           </div>}
         </section>
-        <section className="panel dashboard-panel" style={{ maxWidth: "none", marginTop: 20 }}>
+        </>}
+
+        {activeSection === "rewards" && <section className="panel dashboard-panel" style={{ maxWidth: "none", marginTop: 20 }}>
           <h2>Reward Settings</h2>
           <p>Apne Business Ke Reward Aur Visit Box Ki Settings Yahan Manage Karein.</p>
           <form onSubmit={addReward} style={{ display: "grid", gap: 12, maxWidth: 560, marginTop: 14 }}>
@@ -591,8 +610,9 @@ export default function Dashboard() {
               </>}
             </article>)}
           </div>}
-        </section>
-        <section className="panel dashboard-panel" style={{ maxWidth: "none", marginTop: 20 }}>
+        </section>}
+
+        {activeSection === "profile" && <section className="panel dashboard-panel" style={{ maxWidth: "none", marginTop: 20 }}>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
             <h2 style={{ margin: 0 }}>Business Information</h2>
             {!editingBusinessProfile && <button className="button" type="button" onClick={() => setEditingBusinessProfile(true)}>Edit Profile</button>}
@@ -625,8 +645,9 @@ export default function Dashboard() {
             <p style={{ margin: 0 }}><b>Google Reviews Link:</b> {business.google_reviews_url || "Not Added"}</p>
             <p style={{ margin: 0 }}><b>Minimum Bill Amount (Private):</b> ₹{Number(business.minimum_bill_amount || 0).toFixed(2)}</p>
           </div>}
-        </section>
-        <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
+        </section>}
+
+        {activeSection === "support" && <section className="panel dashboard-panel" style={{ maxWidth: "none", marginTop: 20 }}>
           <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:14}}>
             <div aria-hidden="true" style={{width:46,height:46,borderRadius:14,display:"grid",placeItems:"center",fontSize:25,background:"linear-gradient(135deg,#f1e8ff,#fff4df)",border:"1px solid #e6d8fa"}}>🎧</div>
             <div><h2 style={{margin:"0 0 4px"}}>GIFTORA Support & Notifications</h2><p style={{margin:0,fontSize:13,opacity:.75}}>Help, complaints and important updates for your business.</p></div>
@@ -661,10 +682,13 @@ export default function Dashboard() {
             </div>
           </div>
           {supportNotice && <div role="status" style={{marginTop:14,padding:"12px 14px",borderRadius:12,border:"1px solid #b9e2c5",background:"#effaf2",color:"#216b38",display:"flex",alignItems:"center",gap:10,fontSize:13,fontWeight:600}}><span aria-hidden="true" style={{fontSize:21}}>📨</span><span>{supportNotice}</span><span aria-hidden="true" style={{marginLeft:"auto",fontSize:18}}>✓</span></div>}
-        </section>
-        <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
+        </section>}
+
+        {activeSection === "qr" && <section className="panel dashboard-panel" style={{ maxWidth: "none", marginTop: 20 }}>
           <h2>Your Business QR Code</h2>{qrImage ? <div style={{ display: "grid", justifyItems: "start", gap: 10 }}><img src={qrImage} alt="Business QR code" style={{ width: 240, height: 240, border: "1px solid #ececf2", borderRadius: 12, padding: 8, background: "white" }} /><a className="button" href={qrImage} download={(business.business_name || "business").replace(/[^a-z0-9]+/gi, "-").toLowerCase() + "-giftora-qr.png"}>Download QR Code</a></div> : <p>QR code tayyar nahi ho paya. Page refresh karke dekhein.</p>}
-        </section>
+        </section>}
+          </div>
+        </div>
       </>}
       {business && <div style={{ display:"flex",alignItems:"center",justifyContent:"center",gap:7,padding:"18px 10px 8px",color:"#8b8297",fontSize:11 }}><img src="/giftora-icon.svg" alt="" style={{width:20,height:20,borderRadius:6}}/>Powered By <b style={{color:"#7040bd",letterSpacing:".4px"}}>GIFTORA</b></div>}
     </main>
