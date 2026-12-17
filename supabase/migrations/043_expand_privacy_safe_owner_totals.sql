@@ -1,7 +1,9 @@
 -- GIFTORA 043: expand privacy-safe owner overview with inactive-owner count.
 -- Only aggregate counts are returned. No owner IDs or personal details are exposed.
 
-CREATE OR REPLACE FUNCTION public.giftora_master_admin_owner_totals()
+DROP FUNCTION IF EXISTS public.giftora_master_admin_owner_totals();
+
+CREATE FUNCTION public.giftora_master_admin_owner_totals()
 RETURNS TABLE (
   total_owner_accounts bigint,
   owners_with_active_business bigint,
