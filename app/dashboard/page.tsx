@@ -225,6 +225,7 @@ export default function Dashboard() {
     if (!supabase || !business?.id) return;
     let active = true;
     const refreshPendingVisits = async () => {
+      if (!supabase) return;
       const { data: rows, error } = await supabase
         .from("pending_visits")
         .select("id,customer_name,customer_phone,created_at")
