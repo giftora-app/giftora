@@ -22,6 +22,68 @@ export default function CustomerPinLogin() {
   const [message,setMessage]=useState("");
   const [loading,setLoading]=useState(false);
   const [clockNow,setClockNow]=useState(Date.now());
+  const [sessionReady,setSessionReady]=useState(false);
+  const sessionKey = `giftora_customer_session_${businessId}`;
+  const awayKey = `${sessionKey}_away_at`;
+  const SESSION_TIMEOUT_MS = 2 * 60 * 1000;
+
+  useEffect(()=>{
+    try {
+      const saved = sessionStorage.getItem(sessionKey);
+      if (saved) {
+        const parsed = JSON.parse(saved) as { data: PortalData; phone: string; pin: string };
+        if (parsed?.data?.business) {
+          setData(parsed.data);
+          setPhone(parsed.phone || parsed.data.phone || "");
+          setPin(parsed.pin || "");
+        }
+      }
+    } catch {
+      sessionStorage.removeItem(sessionKey);
+    } finally {
+      setSessionReady(true);
+    }
+  },[sessionKey]);
+
+  useEffect(()=>{
+    if (!sessionReady) return;
+    if (data) sessionStorage.setItem(sessionKey, JSON.stringify({data, phone, pin}));
+    else sessionStorage.removeItem(sessionKey);
+  },[data, phone, pin, sessionReady, sessionKey]);
+
+  useEffect(()=>{
+    const logoutCustomer = () => {
+      sessionStorage.removeItem(sessionKey);
+      sessionStorage.removeItem(awayKey);
+      setData(null);
+      setPin("");
+      setMessage("");
+    };
+    const checkAwayTime = () => {
+      const awayAt = Number(sessionStorage.getItem(awayKey) || 0);
+      if (awayAt && Date.now() - awayAt >= SESSION_TIMEOUT_MS) logoutCustomer();
+      sessionStorage.removeItem(awayKey);
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        if (!sessionStorage.getItem(awayKey)) sessionStorage.setItem(awayKey, String(Date.now()));
+      } else {
+        checkAwayTime();
+      }
+    };
+    const handlePageHide = () => {
+      if (!sessionStorage.getItem(awayKey)) sessionStorage.setItem(awayKey, String(Date.now()));
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+    window.addEventListener("pagehide", handlePageHide);
+    window.addEventListener("pageshow", checkAwayTime);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener("pagehide", handlePageHide);
+      window.removeEventListener("pageshow", checkAwayTime);
+    };
+  },[sessionKey, awayKey]);
+
   useEffect(()=>{const timer=window.setInterval(()=>setClockNow(Date.now()),1000);return()=>window.clearInterval(timer);},[]);
 
   async function login(e:React.FormEvent) {
@@ -78,7 +140,7 @@ export default function CustomerPinLogin() {
     `}</style>
     <header className="topbar">
       <div className="brand-wrap"><img className="brand-gift" src="/giftora-icon.svg" alt="GIFTORA"/><div><div className="brand">GIFTORA</div><div className="tagline">VISIT · COLLECT · WIN</div></div></div>
-      {data&&<><div className="profile"><span className="profile-icon">👤</span><span>{data.phone}</span></div><button className="logout" onClick={()=>{setData(null);setPin("");setMessage("");}}>Logout</button></>}
+      {data&&<><div className="profile"><span className="profile-icon">👤</span><span>{data.phone}</span></div><button className="logout" onClick={()=>{sessionStorage.removeItem(sessionKey);sessionStorage.removeItem(awayKey);setData(null);setPin("");setMessage("");}}>Logout</button></>}
     </header>
     {!data ? <section className="login-card">
       <span className="pill">SECURE CUSTOMER LOGIN</span><h1>Customer Login</h1>
