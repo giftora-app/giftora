@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { supabase } from "@/lib/supabase";
 
 type BusinessInfo = { id: string; business_name: string; logo_url: string | null; address?: string | null; phone?: string | null; opening_hours?: string | null; instagram_url?: string | null; google_reviews_url?: string | null; };
 
