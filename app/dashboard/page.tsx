@@ -250,6 +250,16 @@ export default function Dashboard() {
     setMessage("Offer Status Update Ho Gaya.");
   }
 
+  async function deleteOffer(offer: BusinessOffer) {
+    if (!supabase || !business) return;
+    if (!window.confirm("Are You Sure?")) return;
+    const { error } = await supabase.from("business_offers").delete().eq("id", offer.id).eq("business_id", business.id);
+    if (error) { setMessage("Offer Delete Nahi Hua: " + error.message); return; }
+    setOffers(rows => rows.filter(row => row.id !== offer.id));
+    if (editingOfferId === offer.id) resetOfferForm();
+    setMessage("Offer Delete Ho Gaya.");
+  }
+
   async function submitSupportTicket(e: React.FormEvent) {
     e.preventDefault();
     if (!supabase || !business || supportBusy) return;
@@ -706,7 +716,8 @@ export default function Dashboard() {
                 {offer.terms_conditions && <small style={{ display: "block", marginTop: 8 }}>Terms: {offer.terms_conditions}</small>}
                 <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
                   <button className="ghost" type="button" onClick={() => startOfferEdit(offer)}>Edit</button>
-                  <button className="button" type="button" onClick={() => toggleOffer(offer)}>{offer.is_active ? "Pause Offer" : "Activate Offer"}</button>
+                  <button className="button" type="button" onClick={() => toggleOffer(offer)}>{offer.is_active ? "Deactivate" : "Activate"}</button>
+                  <button className="ghost" type="button" onClick={() => deleteOffer(offer)}>Delete</button>
                 </div>
               </article>;
             })}
