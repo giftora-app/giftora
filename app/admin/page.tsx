@@ -260,6 +260,25 @@ export default function Admin() {
     setSettingsMessage(kind === "avatar" ? "Profile Photo Update Ho Gaya." : "GIFTORA Logo Is Master Admin Profile Me Save Ho Gaya.");
   }
 
+  async function restoreDefaultPlatformLogo() {
+    if (!supabase || !adminUser || uploadingAsset) return;
+    const confirmed = window.confirm("Kya Aap Uploaded GIFTORA Logo Hatakar Default Logo Restore Karna Chahte Hain?");
+    if (!confirmed) return;
+    setSavingProfile(true);
+    const { data, error } = await supabase.auth.updateUser({ data: { platform_logo_url: null } });
+    setSavingProfile(false);
+    if (error) { setSettingsMessage("Default Logo Restore Nahi Hua: " + error.message); return; }
+    setAdminUser(data.user);
+    setSettingsMessage("Default GIFTORA Logo Restore Ho Gaya.");
+  }
+
+  async function refreshAdminWorkspace() {
+    if (loading) return;
+    setStatus("Refreshing Master Admin Data...");
+    await Promise.all([loadBusinesses(), loadAdminModules()]);
+    setStatus("Master Admin Data Refresh Ho Gaya.");
+  }
+
   async function logout() {
     if (!supabase) return;
     await supabase.auth.signOut();
@@ -494,6 +513,7 @@ export default function Admin() {
           </section>}
           {activeSection === "application" && <section className="surface-card module-workspace">
             <div className="card-heading"><div><h3>Application Control</h3><p>Current platform controls and readiness</p></div><span className="count-pill">SAFE MODE</span></div>
+            <button className="save-settings" type="button" onClick={refreshAdminWorkspace} disabled={loading}>Refresh Platform Data</button>
             <div className="module-info-grid"><article><span>✓</span><b>Business Accounts</b><small>Business Management Se Suspend / Reactivate Ho Sakte Hain.</small></article><article><span>✓</span><b>Privacy Controls</b><small>Customer, Visit Aur Redemption Records Owner-Scoped Hain.</small></article><article><span>◷</span><b>Payments</b><small>Billing Aur Payment Collection Abhi Not Connected Hai.</small></article></div>
             <div className="privacy-callout"><b>Dangerous Global Switches Disabled</b><p>Maintenance Mode Aur Global Login Blocking Tab Tak Enable Nahi Honge Jab Tak Har Route Par Properly Enforce Aur Test Na Ho.</p></div>
           </section>}
@@ -516,7 +536,7 @@ export default function Admin() {
               <span className="settings-kicker">GIFTORA BRANDING</span><h2>Platform Logo</h2>
               <p className="muted">Apna GIFTORA Logo Yahan Upload Kar Sakte Hain. Ye Filhal Master Admin Profile Ke Saath Save Hoga.</p>
               <div className="logo-preview-box">{adminUser?.user_metadata?.platform_logo_url ? <img src={adminUser.user_metadata.platform_logo_url} alt="GIFTORA logo" /> : <img src="/giftora-logo.svg" alt="Current GIFTORA logo" />}</div>
-              <label className="upload-button">{uploadingAsset === "logo" ? "Uploading…" : "Upload / Change GIFTORA Logo"}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={!!uploadingAsset} onChange={e => { const f=e.target.files?.[0]; if(f) uploadAdminAsset(f,"logo"); e.currentTarget.value=""; }} /></label><small className="settings-help">PNG, JPG Ya WEBP · Maximum 2 MB</small>
+              <label className="upload-button">{uploadingAsset === "logo" ? "Uploading…" : "Upload / Change GIFTORA Logo"}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={!!uploadingAsset} onChange={e => { const f=e.target.files?.[0]; if(f) uploadAdminAsset(f,"logo"); e.currentTarget.value=""; }} /></label><small className="settings-help">PNG, JPG Ya WEBP · Maximum 2 MB</small>{adminUser?.user_metadata?.platform_logo_url && <button type="button" className="remove-profile-button" onClick={restoreDefaultPlatformLogo} disabled={savingProfile}>Restore Default Logo</button>}
             </section>
             <section className="surface-card settings-card appearance-card">
               <span className="settings-kicker">DISPLAY PREFERENCES</span><h2>Appearance</h2><p className="muted">Master Admin Ka Background Aur Interface Apni Pasand Se Chunein.</p>
