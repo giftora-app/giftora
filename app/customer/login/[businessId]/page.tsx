@@ -45,6 +45,7 @@ export default function CustomerPinLogin() {
   const countdown=journey ? [Math.floor(remainingMs/86400000),Math.floor((remainingMs%86400000)/3600000),Math.floor((remainingMs%3600000)/60000),Math.floor((remainingMs%60000)/1000)].map(n=>String(n).padStart(2,"0")).join(":") : "";
   const challengeExpired=!!journey && remainingMs<=0;
   const journeyVisits=business && journey ? Math.max(0,Number(business.total_visits||0)-Number(journey.visits_at_start||0)) : 0;
+  const currentCycleHistory=business && journey ? business.visit_history.slice(0,journeyVisits) : [];
   return <main className="giftora-page">
     <style jsx>{`
       .giftora-page{min-height:100vh;background:linear-gradient(180deg,#eee2ff 0%,#faf7ff 48%,#f3eaff 100%);color:#24134e;padding-bottom:28px}
@@ -96,7 +97,7 @@ export default function CustomerPinLogin() {
       </section>}
       <section className="stats">
         <article className="stat"><span>Total Visits</span><strong>{journeyVisits}</strong></article>
-        <article className="stat"><span>Last Visit</span><strong className="date">{prettyDate(business.last_visit)}</strong></article>
+        <article className="stat"><span>Last Visit</span><strong className="date">{prettyDate(currentCycleHistory[0]||null)}</strong></article>
         <article className="stat"><span>Rewards Ready</span><strong>{business.rewards.filter(r=>Boolean(r.unlocked_at) && !r.expired).length}</strong></article>
       </section>
       <section className="reward-panel">
@@ -114,7 +115,7 @@ export default function CustomerPinLogin() {
         })}
       </section>
       <section className="history"><h2>◷ Visit History</h2><p>Aapki Is Business Ke Saath Visits.</p>
-        {business.visit_history.length===0?<p>Abhi Visit History Nahi Hai.</p>:business.visit_history.map((date,i)=><div className="history-row" key={date+"-"+i}><span className="check">✓</span><span className="visit-name">Visit</span><strong className="visit-date">{prettyDate(date)}</strong></div>)}
+        {currentCycleHistory.length===0?<p>Abhi Is Reward Cycle Mein Koi Visit Nahi Hai.</p>:currentCycleHistory.map((date,i)=><div className="history-row" key={date+"-"+i}><span className="check">✓</span><span className="visit-name">Visit</span><strong className="visit-date">{prettyDate(date)}</strong></div>)}
       </section>
       <div className="footer">Powered By <b>GIFTORA</b> · Keep Visiting, Keep Unlocking!</div>
     </div> : <section className="login-card"><h2>Abhi Koi Approved Visit Nahi Hai</h2><p>Visit Approve Hone Ke Baad Yahan Details Dikhenge.</p></section>}
