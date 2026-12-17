@@ -542,7 +542,15 @@ export default function Dashboard() {
           </div>}
         </section>
         <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
-          <h2>GIFTORA Support & Notifications</h2>
+          <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:14}}>
+            <div aria-hidden="true" style={{width:46,height:46,borderRadius:14,display:"grid",placeItems:"center",fontSize:25,background:"linear-gradient(135deg,#f1e8ff,#fff4df)",border:"1px solid #e6d8fa"}}>🎧</div>
+            <div><h2 style={{margin:"0 0 4px"}}>GIFTORA Support & Notifications</h2><p style={{margin:0,fontSize:13,opacity:.75}}>Help, complaints and important updates for your business.</p></div>
+          </div>
+          <div style={{display:"flex",flexWrap:"wrap",gap:8,marginBottom:16}}>
+            <span style={{padding:"7px 11px",borderRadius:20,background:"#fff7df",color:"#946200",fontSize:12,fontWeight:600}}>🟡 Pending · Awaiting Review</span>
+            <span style={{padding:"7px 11px",borderRadius:20,background:"#eaf2ff",color:"#2457a6",fontSize:12,fontWeight:600}}>🔵 In Progress · Being Reviewed</span>
+            <span style={{padding:"7px 11px",borderRadius:20,background:"#e8f7ed",color:"#247342",fontSize:12,fontWeight:600}}>🟢 Resolved · Issue Solved</span>
+          </div>
           <div style={{ display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(260px,1fr))",gap:18 }}>
             <form onSubmit={submitSupportTicket} style={{display:"grid",gap:10,alignContent:"start"}}>
               <h3 style={{margin:"4px 0"}}>Contact Support</h3>
@@ -558,7 +566,7 @@ export default function Dashboard() {
               </article>)}
             </div>
           </div>
-          {supportNotice && <p role="status" style={{marginTop:12,fontSize:13}}>{supportNotice}</p>}
+          {supportNotice && <div role="status" style={{marginTop:14,padding:"12px 14px",borderRadius:12,border:"1px solid #b9e2c5",background:"#effaf2",color:"#216b38",display:"flex",alignItems:"center",gap:10,fontSize:13,fontWeight:600}}><span aria-hidden="true" style={{fontSize:21}}>📨</span><span>{supportNotice}</span><span aria-hidden="true" style={{marginLeft:"auto",fontSize:18}}>✓</span></div>}
         </section>
         <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
           <h2>Your Business QR Code</h2>{qrImage ? <div style={{ display: "grid", justifyItems: "start", gap: 10 }}><img src={qrImage} alt="Business QR code" style={{ width: 240, height: 240, border: "1px solid #ececf2", borderRadius: 12, padding: 8, background: "white" }} /><a className="button" href={qrImage} download={(business.business_name || "business").replace(/[^a-z0-9]+/gi, "-").toLowerCase() + "-giftora-qr.png"}>Download QR Code</a></div> : <p>QR code tayyar nahi ho paya. Page refresh karke dekhein.</p>}
