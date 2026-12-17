@@ -305,6 +305,7 @@ export default function Admin() {
       return;
     }
     setBusinesses(current => current.map(item => item.id === business.id ? { ...item, account_status: nextStatus } : item));
+    setPendingStatusBusiness(null);
     setStatus(business.business_name + " " + (nextStatus === "suspended" ? "suspended" : "reactivated") + " successfully.");
   }
 
@@ -698,6 +699,9 @@ function BusinessTable({ businesses, loading, deletingId, onToggle, pendingStatu
   loading: boolean;
   deletingId: string | null;
   onToggle: (business: Business) => void;
+  pendingStatusBusinessId: string | null;
+  onConfirmToggle: () => void;
+  onCancelToggle: () => void;
   onDelete: (business: Business) => void;
 }) {
   if (loading) return <div className="empty-state">Loading platform data…</div>;
