@@ -553,11 +553,6 @@ export default function Dashboard() {
             <div aria-hidden="true" style={{width:46,height:46,borderRadius:14,display:"grid",placeItems:"center",fontSize:25,background:"linear-gradient(135deg,#f1e8ff,#fff4df)",border:"1px solid #e6d8fa"}}>🎧</div>
             <div><h2 style={{margin:"0 0 4px"}}>GIFTORA Support & Notifications</h2><p style={{margin:0,fontSize:13,opacity:.75}}>Help, complaints and important updates for your business.</p></div>
           </div>
-          <div style={{display:"flex",flexWrap:"wrap",gap:8,marginBottom:16}}>
-            <span style={{padding:"7px 11px",borderRadius:20,background:"#fff7df",color:"#946200",fontSize:12,fontWeight:600}}>🟡 Pending · Awaiting Review</span>
-            <span style={{padding:"7px 11px",borderRadius:20,background:"#eaf2ff",color:"#2457a6",fontSize:12,fontWeight:600}}>🔵 In Progress · Being Reviewed</span>
-            <span style={{padding:"7px 11px",borderRadius:20,background:"#e8f7ed",color:"#247342",fontSize:12,fontWeight:600}}>🟢 Resolved · Issue Solved</span>
-          </div>
           <div style={{ display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(260px,1fr))",gap:18 }}>
             <form onSubmit={submitSupportTicket} style={{display:"grid",gap:10,alignContent:"start"}}>
               <h3 style={{margin:"4px 0"}}>Contact Support</h3>
@@ -566,26 +561,14 @@ export default function Dashboard() {
               <button className="button" type="submit" disabled={supportBusy || supportSubject.trim().length<4 || supportMessage.trim().length<10}>{supportBusy ? "Sending..." : "Send Support Request"}</button>
             </form>
             <div>
-              <h3 style={{margin:"4px 0 12px"}}>📨 My Support Tickets</h3>
-              {ownerSupportTickets.length === 0 ? <p style={{fontSize:13,opacity:.7}}>Abhi Koi Support Ticket Nahi Hai.</p> : ownerSupportTickets.map((ticket:any) => {
-                const status = ticket.status === "open" ? "pending" : ticket.status;
-                const badge = status === "pending"
-                  ? { label:"🟡 Pending", bg:"#fff7df", color:"#946200" }
-                  : status === "in_progress"
-                  ? { label:"🔵 In Progress", bg:"#eaf2ff", color:"#2457a6" }
-                  : status === "resolved"
-                  ? { label:"🟢 Resolved", bg:"#e8f7ed", color:"#247342" }
-                  : { label:"⚪ Closed", bg:"#f0eef3", color:"#655d70" };
-                return <article key={ticket.ticket_id} style={{padding:13,border:"1px solid #e9e4f0",borderRadius:12,marginBottom:10}}>
-                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexWrap:"wrap"}}>
-                    <b>{ticket.subject}</b>
-                    <span style={{padding:"5px 9px",borderRadius:18,background:badge.bg,color:badge.color,fontSize:12,fontWeight:700}}>{badge.label}</span>
-                  </div>
-                  <p style={{margin:"8px 0",fontSize:13,whiteSpace:"pre-wrap"}}>{ticket.message}</p>
-                  <small style={{opacity:.7}}>Submitted: {new Date(ticket.created_at).toLocaleString()}</small>
-                  {ticket.admin_reply && <div style={{marginTop:10,padding:10,borderRadius:9,background:"#f5f0ff",border:"1px solid #e5d8fa"}}><b style={{fontSize:12}}>GIFTORA Reply</b><p style={{margin:"5px 0 0",fontSize:13,whiteSpace:"pre-wrap"}}>{ticket.admin_reply}</p></div>}
-                </article>;
-              })}
+              {ownerSupportTickets.some((ticket:any) => ticket.admin_reply) && <>
+                <h3 style={{margin:"4px 0 12px"}}>💬 Reply From GIFTORA</h3>
+                {ownerSupportTickets.filter((ticket:any) => ticket.admin_reply).map((ticket:any) => <article key={ticket.ticket_id} style={{padding:13,border:"1px solid #e5d8fa",borderRadius:12,marginBottom:10,background:"#f8f4ff"}}>
+                  <b style={{fontSize:13}}>{ticket.subject}</b>
+                  <p style={{margin:"8px 0 0",fontSize:13,whiteSpace:"pre-wrap"}}>{ticket.admin_reply}</p>
+                  <small style={{display:"block",marginTop:8,opacity:.65}}>GIFTORA Support</small>
+                </article>)}
+              </>}
             </div>
             <div>
               <h3 style={{margin:"4px 0 12px"}}>Notifications From GIFTORA</h3>
