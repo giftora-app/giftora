@@ -68,7 +68,7 @@ export default function Admin() {
   const [search, setSearch] = useState("");
   const [activeSection, setActiveSection] = useState("overview");
   const [counts, setCounts] = useState({ customers: 0, visits: 0, redemptions: 0 });
-  const [ownerCounts, setOwnerCounts] = useState({ total: 0, active: 0, multiple: 0 });
+  const [ownerCounts, setOwnerCounts] = useState({ total: 0, active: 0, multiple: 0, inactive: 0 });
   const [rewardCounts, setRewardCounts] = useState({ total: 0, active: 0, redeemed: 0 });
   const [supportTickets, setSupportTickets] = useState<any[]>([]);
   const [activityRows, setActivityRows] = useState<any[]>([]);
@@ -99,6 +99,7 @@ export default function Admin() {
         total: Number(ownerTotals[0].total_owner_accounts ?? 0),
         active: Number(ownerTotals[0].owners_with_active_business ?? 0),
         multiple: Number(ownerTotals[0].owners_with_multiple_businesses ?? 0),
+        inactive: Number(ownerTotals[0].owners_without_active_business ?? 0),
       });
     } else if (ownerTotalsError) {
       setStatus("Business list loaded. Owner overview needs database migration 036.");
@@ -478,6 +479,7 @@ export default function Admin() {
             <div className="customer-overview-grid">
               <article><span>Total Owner Accounts</span><strong>{ownerCounts.total.toLocaleString()}</strong><small>Unique accounts linked to businesses</small></article>
               <article><span>Owners With Active Businesses</span><strong>{ownerCounts.active.toLocaleString()}</strong><small>At least one active business profile</small></article>
+              <article><span>Owners Without Active Business</span><strong>{ownerCounts.inactive.toLocaleString()}</strong><small>All linked businesses are suspended</small></article>
               <article><span>Owners With Multiple Businesses</span><strong>{ownerCounts.multiple.toLocaleString()}</strong><small>More than one registered business</small></article>
             </div>
             <div className="privacy-callout"><b>Owner Privacy Is Protected</b><p>Master Admin Ko Yahan Owner Ka Email, Phone, Personal Profile Ya Login Details Nahi Dikhte. Sirf Platform Planning Ke Liye Zaroori Combined Counts Dikhte Hain. Business-Specific Account Actions Business Management Mein Hi Rahenge.</p></div>
