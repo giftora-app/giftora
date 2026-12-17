@@ -103,7 +103,7 @@ export default function CustomerPinLogin() {
         const latest=(portal.business.rewards ?? []) as Reward[];
         const newlyUnlocked=latest.find(r=>Boolean(r.unlocked_at) && !r.expired && !previous.some(old=>old.id===r.id && Boolean(old.unlocked_at) && old.unlocked_at===r.unlocked_at));
         if(newlyUnlocked && !previous.some(old=>old.id===newlyUnlocked.id && old.unlocked_at===newlyUnlocked.unlocked_at)){
-          setRewardNotice("🎉 Mubarak Ho! "+newlyUnlocked.reward_name+" reward unlock ho gaya hai.");
+          setRewardNotice("🎉 Mubarak Ho! "+(portal.business.business_name || "Aapke Business")+" mein aapka "+newlyUnlocked.reward_name+" reward unlock ho gaya hai.");
         }
         setData({...portal,journey:journey as JourneyData} as PortalData);
       } finally { busy=false; }
