@@ -655,7 +655,7 @@ export default function Dashboard() {
             <div>
               <h3 style={{margin:"4px 0 12px"}}>Notifications From GIFTORA</h3>
               {ownerNotifications.length===0 ? <p>No New Notifications.</p> : ownerNotifications.map((n:any)=><article key={n.notification_id} style={{padding:12,border:"1px solid #e9e4f0",borderRadius:10,marginBottom:9,background:n.read_at ? "transparent" : "rgba(120,75,190,.06)"}}>
-                <b>{n.title}</b><p style={{margin:"6px 0",fontSize:13}}>{n.message}</p><small>{new Date(n.created_at).toLocaleString()}</small>
+                <b>{n.title}</b><p style={{margin:"6px 0",fontSize:13}}>{n.message}</p><small title={new Date(n.created_at).toLocaleString()}>{formatMessageTime(n.created_at)}</small>
                 {!n.read_at && <div><button className="ghost" type="button" onClick={()=>markOwnerNotificationRead(n.notification_id)} style={{marginTop:8}}>Mark As Read</button></div>}
               </article>)}
             </div>
