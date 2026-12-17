@@ -220,6 +220,24 @@ export default function Dashboard() {
     return () => { active = false; };
   }, []);
 
+  // Keep incoming customer QR visit requests current without requiring Owner refresh.
+  useEffect(() => {
+    if (!supabase || !business?.id) return;
+    let active = true;
+    const refreshPendingVisits = async () => {
+      const { data: rows, error } = await supabase
+        .from("pending_visits")
+        .select("id,customer_name,customer_phone,created_at")
+        .eq("business_id", business.id)
+        .eq("status", "pending")
+        .order("created_at", { ascending: true });
+      if (active && !error) setPendingVisits((rows ?? []) as PendingVisit[]);
+    };
+    refreshPendingVisits();
+    const timer = window.setInterval(refreshPendingVisits, 5000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [business?.id]);
+
   function offerStatus(offer: BusinessOffer) {
     if (!offer.is_active) return "Paused";
     const today = new Date().toLocaleDateString("en-CA");
