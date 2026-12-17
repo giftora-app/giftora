@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
-type Reward = { id:string; reward_name:string; description:string|null; visits_required:number; progress:number; eligible:boolean; redeemed_count:number; unlocked_at:string|null; expires_at:string|null; expired:boolean|null };
+type Reward = { id:string; reward_name:string; description:string|null; photo_mode:string; photo_url:string|null; visits_required:number; progress:number; eligible:boolean; redeemed_count:number; unlocked_at:string|null; expires_at:string|null; expired:boolean|null };
 type BusinessData = { business_id:string; business_name:string; logo_url:string|null; total_visits:number; last_visit:string|null; visit_history:string[]; rewards:Reward[] };
 type JourneyData = { started_at:string; expires_at:string; visits_at_start:number; validity_days:number; } | null;
 type PortalData = { phone:string; business:BusinessData|null; journey?:JourneyData; error?:string };
@@ -111,13 +111,16 @@ export default function CustomerPinLogin() {
           const progress=activeUnlock?total:Math.min(total,journeyVisits);
           const rewardClaimed=r.redeemed_count>0&&journeyVisits===0&&!activeUnlock;
           const rewardText=(r.reward_name+" "+(r.description||"")).toLowerCase();
-           const rewardVisual=
-             /coffee|cappuccino|latte|espresso|chai|tea/.test(rewardText)?{src:"https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=1200&q=85",label:"☕ YOUR DRINK REWARD"}:
-             /pizza/.test(rewardText)?{src:"https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=1200&q=85",label:"🍕 YOUR PIZZA REWARD"}:
-             /burger/.test(rewardText)?{src:"https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=1200&q=85",label:"🍔 YOUR BURGER REWARD"}:
-             /momo|dumpling/.test(rewardText)?{src:"https://images.unsplash.com/photo-1563245372-f21724e3856d?auto=format&fit=crop&w=1200&q=85",label:"🥟 YOUR FOOD REWARD"}:
-             /salon|haircut|hair cut|hair spa|facial|manicure|pedicure|beauty|makeup|shave/.test(rewardText)?{src:"https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1200&q=85",label:"💇 YOUR SALON REWARD"}:
-             /grocery|ration|kirana|vegetable|fruit|atta|rice|dal|oil|monthly items/.test(rewardText)?{src:"https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1200&q=85",label:"🛒 YOUR STORE REWARD"}:null;
+           const giftoraVisual=
+             /coffee|cappuccino|latte|espresso|chai|tea/.test(rewardText)?{src:"https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=1200&q=85",label:"☕ GIFTORA DRINK REWARD"}:
+             /pizza/.test(rewardText)?{src:"https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=1200&q=85",label:"🍕 GIFTORA PIZZA REWARD"}:
+             /burger/.test(rewardText)?{src:"https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=1200&q=85",label:"🍔 GIFTORA BURGER REWARD"}:
+             /momo|dumpling/.test(rewardText)?{src:"https://images.unsplash.com/photo-1563245372-f21724e3856d?auto=format&fit=crop&w=1200&q=85",label:"🥟 GIFTORA FOOD REWARD"}:
+             /salon|haircut|hair cut|hair spa|facial|manicure|pedicure|beauty|makeup|shave/.test(rewardText)?{src:"https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1200&q=85",label:"💇 GIFTORA SALON REWARD"}:
+             /grocery|ration|kirana|vegetable|fruit|atta|rice|dal|oil|monthly items/.test(rewardText)?{src:"https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1200&q=85",label:"🛒 GIFTORA STORE REWARD"}:null;
+          const rewardVisual = r.photo_mode === "upload" && r.photo_url
+            ? {src:r.photo_url,label:"📷 BUSINESS PHOTO"}
+            : r.photo_mode === "giftora" ? giftoraVisual : null;
           return <article className="reward-card" key={r.id}>
             <div className="reward-title"><div><span className="pill">{r.expired?"REWARD EXPIRED":activeUnlock?"REWARD UNLOCKED":rewardClaimed?"REWARD REDEEMED":"YOUR NEXT GIFT"}</span><h3>{r.reward_name}</h3></div><span className="reward-emoji">{activeUnlock?"🏆":rewardClaimed?"🎉":"🎁"}</span></div>
             {r.description&&<p className="description">{r.description}</p>}
