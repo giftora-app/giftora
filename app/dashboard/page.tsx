@@ -47,6 +47,7 @@ type Reward = {
   active: boolean;
 };
 type ReadyRewardCustomer = { customer_id: string; customer_name: string; customer_phone: string; reward_id: string; reward_name: string; visits_required: number; new_visits: number };
+type BusinessOffer = { id: string; offer_name: string; description: string | null; offer_type: string; start_date: string; end_date: string; terms_conditions: string | null; is_active: boolean; created_at: string };
 
 export default function Dashboard() {
   const [email, setEmail] = useState("");
@@ -55,6 +56,15 @@ export default function Dashboard() {
   const [needsSetup, setNeedsSetup] = useState(false);
   const [stats, setStats] = useState({ customers: 0, visits: 0, redeemed: 0, sales: 0 });
   const [rewards, setRewards] = useState<Reward[]>([]);
+  const [offers, setOffers] = useState<BusinessOffer[]>([]);
+  const [offerName, setOfferName] = useState("");
+  const [offerDescription, setOfferDescription] = useState("");
+  const [offerType, setOfferType] = useState("Special Offer");
+  const [offerStartDate, setOfferStartDate] = useState("2026-12-17");
+  const [offerEndDate, setOfferEndDate] = useState("2026-12-17");
+  const [offerTerms, setOfferTerms] = useState("");
+  const [editingOfferId, setEditingOfferId] = useState("");
+  const [savingOffer, setSavingOffer] = useState(false);
   const [rewardName, setRewardName] = useState("");
   const [visitsRequired, setVisitsRequired] = useState("6");
   const [rewardDescription, setRewardDescription] = useState("");
@@ -138,11 +148,12 @@ export default function Dashboard() {
     try { setQrImage(await QRCode.toDataURL(visitUrl, { width: 280, margin: 2, errorCorrectionLevel: "H" })); } catch { setQrImage(""); }
     setNeedsSetup(false);
     setMessage("Aapka Business Dashboard Ready Hai.");
-    const [customers, visits, redeemed, rewardRows, pendingRows, customerRows] = await Promise.all([
+    const [customers, visits, redeemed, rewardRows, offersRows, pendingRows, customerRows] = await Promise.all([
       supabase.from("customers").select("id", { count: "exact", head: true }).eq("business_id", data.id),
       supabase.from("visits").select("id,bill_amount", { count: "exact" }).eq("business_id", data.id),
       supabase.from("reward_redemptions").select("id", { count: "exact", head: true }).eq("business_id", data.id),
       supabase.from("rewards").select("id,reward_name,visits_required,description,category,validity_days,terms_conditions,photo_mode,photo_url,active").eq("business_id", data.id).order("visits_required", { ascending: true }),
+      supabase.from("business_offers").select("id,offer_name,description,offer_type,start_date,end_date,terms_conditions,is_active,created_at").eq("business_id", data.id).order("created_at", { ascending: false }),
       supabase.from("pending_visits").select("id,customer_name,customer_phone,created_at").eq("business_id", data.id).eq("status", "pending").order("created_at", { ascending: true }),
       supabase.from("customers").select("id,name,phone").eq("business_id", data.id).order("created_at", { ascending: true })
     ]);
@@ -166,6 +177,8 @@ export default function Dashboard() {
     }
     if (rewardRows.error) setMessage("Rewards Load Nahi Hue: " + rewardRows.error.message);
     else setRewards((rewardRows.data ?? []) as Reward[]);
+    if (offersRows.error) setMessage("Offers Load Nahi Hue: " + offersRows.error.message);
+    else setOffers((offersRows.data ?? []) as BusinessOffer[]);
     if (!pendingRows.error) setPendingVisits((pendingRows.data ?? []) as PendingVisit[]);
     else setMessage("Visit Requests Load Nahi Hui: " + pendingRows.error.message);
     if (!customerRows.error) setCustomersList((customerRows.data ?? []) as Customer[]);
@@ -189,6 +202,53 @@ export default function Dashboard() {
     load();
     return () => { active = false; };
   }, []);
+
+  function offerStatus(offer: BusinessOffer) {
+    if (!offer.is_active) return "Paused";
+    const today = new Date().toLocaleDateString("en-CA");
+    if (offer.end_date < today) return "Expired";
+    if (offer.start_date > today) return "Scheduled";
+    return "Active";
+  }
+
+  function resetOfferForm() {
+    const today = new Date().toLocaleDateString("en-CA");
+    setOfferName(""); setOfferDescription(""); setOfferType("Special Offer");
+    setOfferStartDate(today); setOfferEndDate(today); setOfferTerms(""); setEditingOfferId("");
+  }
+
+  function startOfferEdit(offer: BusinessOffer) {
+    setEditingOfferId(offer.id); setOfferName(offer.offer_name);
+    setOfferDescription(offer.description ?? ""); setOfferType(offer.offer_type);
+    setOfferStartDate(offer.start_date); setOfferEndDate(offer.end_date);
+    setOfferTerms(offer.terms_conditions ?? "");
+  }
+
+  async function saveOffer(e: React.FormEvent) {
+    e.preventDefault();
+    if (!supabase || !business || savingOffer) return;
+    if (offerName.trim().length < 2 || !offerStartDate || !offerEndDate || offerEndDate < offerStartDate) {
+      setMessage("Offer Ka Naam Aur Sahi Start/End Date Dalein."); return;
+    }
+    setSavingOffer(true);
+    const payload = { offer_name: offerName.trim(), description: offerDescription.trim() || null, offer_type: offerType, start_date: offerStartDate, end_date: offerEndDate, terms_conditions: offerTerms.trim() || null };
+    const result = editingOfferId
+      ? await supabase.from("business_offers").update(payload).eq("id", editingOfferId).eq("business_id", business.id).select("id,offer_name,description,offer_type,start_date,end_date,terms_conditions,is_active,created_at").single()
+      : await supabase.from("business_offers").insert({ ...payload, business_id: business.id, is_active: true }).select("id,offer_name,description,offer_type,start_date,end_date,terms_conditions,is_active,created_at").single();
+    setSavingOffer(false);
+    if (result.error) { setMessage("Offer Save Nahi Hua: " + result.error.message); return; }
+    setOffers(rows => editingOfferId ? rows.map(row => row.id === editingOfferId ? result.data as BusinessOffer : row) : [result.data as BusinessOffer, ...rows]);
+    resetOfferForm();
+    setMessage(editingOfferId ? "Offer Update Ho Gaya." : "Offer Successfully Create Ho Gaya.");
+  }
+
+  async function toggleOffer(offer: BusinessOffer) {
+    if (!supabase || !business) return;
+    const { error } = await supabase.from("business_offers").update({ is_active: !offer.is_active }).eq("id", offer.id).eq("business_id", business.id);
+    if (error) { setMessage("Offer Status Update Nahi Hua: " + error.message); return; }
+    setOffers(rows => rows.map(row => row.id === offer.id ? { ...row, is_active: !offer.is_active } : row));
+    setMessage("Offer Status Update Ho Gaya.");
+  }
 
   async function submitSupportTicket(e: React.FormEvent) {
     e.preventDefault();
@@ -501,6 +561,7 @@ export default function Dashboard() {
               { id: "overview", icon: "⌂", label: "Dashboard" },
               { id: "customers", icon: "♙", label: "Customers" },
               { id: "rewards", icon: "✧", label: "Reward Settings" },
+              { id: "offers", icon: "％", label: "Offers & Promotions" },
               { id: "profile", icon: "▣", label: "Business Profile" },
               { id: "qr", icon: "▦", label: "QR Code" },
               { id: "support", icon: "◉", label: "Support & Updates" }
@@ -508,7 +569,7 @@ export default function Dashboard() {
             <div className="owner-sidebar-foot"><span className="owner-online-dot"></span>Business Account Active</div>
           </aside>
           <div className="owner-content">
-            <div className="owner-section-heading"><div><span className="owner-section-kicker">GIFTORA BUSINESS</span><h2>{({ overview: "Dashboard Overview", customers: "Customer Management", rewards: "Reward Settings", profile: "Business Profile", qr: "Your Business QR Code", support: "Support & Notifications" } as Record<string,string>)[activeSection]}</h2><p>{({ overview: "Aapke Business Ka Performance Aur Activity.", customers: "Visit Requests, Customer PIN Aur Reward Redemption Manage Karein.", rewards: "Apne Customers Ke Liye Rewards Banayein Aur Manage Karein.", profile: "Business Ki Basic Information Aur Online Details Update Karein.", qr: "Customer Is QR Ko Scan Karke Aapke Business Se Connect Honge.", support: "GIFTORA Team Se Help Aur Important Updates Yahan Milega." } as Record<string,string>)[activeSection]}</p></div></div>
+            <div className="owner-section-heading"><div><span className="owner-section-kicker">GIFTORA BUSINESS</span><h2>{({ overview: "Dashboard Overview", customers: "Customer Management", rewards: "Reward Settings", offers: "Offers & Promotions", profile: "Business Profile", qr: "Your Business QR Code", support: "Support & Notifications" } as Record<string,string>)[activeSection]}</h2><p>{({ overview: "Aapke Business Ka Performance Aur Activity.", customers: "Visit Requests, Customer PIN Aur Reward Redemption Manage Karein.", rewards: "Apne Customers Ke Liye Visit-Based Rewards Banayein Aur Manage Karein.", offers: "Time-Limited Offers Banayein, Edit Karein Aur Unka Status Manage Karein.", profile: "Business Ki Basic Information Aur Online Details Update Karein.", qr: "Customer Is QR Ko Scan Karke Aapke Business Se Connect Honge.", support: "GIFTORA Team Se Help Aur Important Updates Yahan Milega." } as Record<string,string>)[activeSection]}</p></div></div>
             {activeSection === "overview" && <section className="stats dashboard-stats">
           <article><span>Total Customers</span><strong>{stats.customers}</strong></article>
           <article><span>Total Visits</span><strong>{stats.visits}</strong></article>
@@ -610,6 +671,47 @@ export default function Dashboard() {
               </>}
             </article>)}
           </div>}
+        </section>}
+
+        {activeSection === "offers" && <section className="panel dashboard-panel" style={{ maxWidth: "none", marginTop: 20 }}>
+          <h2>Offers & Promotions</h2>
+          <p>Yahan Aap Apne Business Ke Special Offers Manage Kar Sakte Hain. Ye Visit-Based Rewards Se Alag Hain.</p>
+          <form onSubmit={saveOffer} style={{ display: "grid", gap: 12, maxWidth: 620, marginTop: 16 }}>
+            <h3 style={{ margin: "4px 0" }}>{editingOfferId ? "Edit Offer" : "Create New Offer"}</h3>
+            <label>Offer Name<input value={offerName} onChange={e => setOfferName(e.target.value)} maxLength={100} required placeholder="Example: Weekend Pizza 20% Off" /></label>
+            <label>Offer Type<select value={offerType} onChange={e => setOfferType(e.target.value)}><option>Special Offer</option><option>Discount</option><option>Buy 1 Get 1</option><option>Combo Offer</option><option>Flat Price</option></select></label>
+            <label>Offer Details<textarea value={offerDescription} onChange={e => setOfferDescription(e.target.value)} maxLength={1000} rows={3} placeholder="Offer Ki Details Likhein" /></label>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12 }}>
+              <label>Start Date<input type="date" value={offerStartDate} onChange={e => setOfferStartDate(e.target.value)} required /></label>
+              <label>End Date<input type="date" min={offerStartDate} value={offerEndDate} onChange={e => setOfferEndDate(e.target.value)} required /></label>
+            </div>
+            <label>Terms &amp; Conditions<textarea value={offerTerms} onChange={e => setOfferTerms(e.target.value)} maxLength={1500} rows={2} placeholder="Optional Conditions" /></label>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <button className="button" type="submit" disabled={savingOffer}>{savingOffer ? "Saving..." : editingOfferId ? "Save Changes" : "Create Offer"}</button>
+              {editingOfferId && <button className="ghost" type="button" onClick={resetOfferForm} disabled={savingOffer}>Cancel Edit</button>}
+            </div>
+          </form>
+          <h3 style={{ marginTop: 28 }}>My Offers</h3>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
+            {["Active", "Scheduled", "Expired", "Paused"].map(status => <span key={status} style={{ borderRadius: 18, padding: "6px 10px", background: "#f3edff", color: "#57309a", fontSize: 12, fontWeight: 800 }}>{status}: {offers.filter(offer => offerStatus(offer) === status).length}</span>)}
+          </div>
+          {offers.length === 0 ? <p>Abhi Koi Offer Create Nahi Hua Hai.</p> : <div style={{ display: "grid", gap: 12 }}>
+            {offers.map(offer => {
+              const status = offerStatus(offer);
+              return <article key={offer.id} style={{ border: "1px solid var(--line)", borderRadius: 12, padding: 14 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+                  <div><b>{offer.offer_name}</b><p style={{ margin: "5px 0" }}>{offer.offer_type} · {offer.start_date} To {offer.end_date}</p><small>{offer.description || "No Additional Details"}</small></div>
+                  <span style={{ borderRadius: 18, padding: "6px 10px", background: status === "Active" ? "#e8f8ed" : "#f3edff", color: status === "Active" ? "#23733d" : "#57309a", fontSize: 12, fontWeight: 800 }}>{status}</span>
+                </div>
+                {offer.terms_conditions && <small style={{ display: "block", marginTop: 8 }}>Terms: {offer.terms_conditions}</small>}
+                <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
+                  <button className="ghost" type="button" onClick={() => startOfferEdit(offer)}>Edit</button>
+                  <button className="button" type="button" onClick={() => toggleOffer(offer)}>{offer.is_active ? "Pause Offer" : "Activate Offer"}</button>
+                </div>
+              </article>;
+            })}
+          </div>}
+          <small style={{ display: "block", marginTop: 16, opacity: .7 }}>Note: Offer Views Aur Redemptions Ki Counting Abhi Enable Nahi Hai. Ye Screen Offer Management Aur Status Ke Liye Hai.</small>
         </section>}
 
         {activeSection === "profile" && <section className="panel dashboard-panel" style={{ maxWidth: "none", marginTop: 20 }}>
