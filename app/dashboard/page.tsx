@@ -565,8 +565,14 @@ export default function Dashboard() {
     e.preventDefault();
     if (!supabase || !business || savingSettings) return;
     const validUrl = (value: string) => !value.trim() || /^https:\/\//i.test(value.trim());
-    if (settingsBusinessName.trim().length < 2) { setMessage("Business Ka Sahi Naam Dalein."); return; }
-    if (settingsBusinessType === "other" && customBusinessType.trim().length < 2) { setMessage("Business Type Ka Naam Dalein."); return; }
+    if (settingsBusinessName.trim().length < 2) {
+      setMessage("Business Ka Sahi Naam Dalein.");
+      return;
+    }
+    if (settingsBusinessType === "other" && customBusinessType.trim().length < 2) {
+      setMessage("Business Type Ka Naam Dalein.");
+      return;
+    }
     if (!validUrl(instagramUrl) || !validUrl(googleReviewsUrl)) { setMessage("Instagram Aur Google Reviews Ke Liye Valid https:// Link Dalein."); return; }
     setSavingSettings(true);
     const updates = {
