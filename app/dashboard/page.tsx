@@ -166,6 +166,12 @@ export default function Dashboard() {
     }
     setBusiness(data);
     setSettingsBusinessName(data.business_name ?? "");
+    const knownTypes = ["cafe","restaurant","salon","kirana","grocery","clothing","boutique","mobile_shop","electronics","gym","medical_store"];
+    const currentType = String(data.business_type || "other").toLowerCase();
+    setSettingsBusinessType(knownTypes.includes(currentType) ? currentType : "other");
+    setCustomBusinessType(knownTypes.includes(currentType) || currentType === "other" ? "" : String(data.business_type));
+    if (!getRewardCategories(data.business_type).includes(rewardCategory)) setRewardCategory(getRewardCategories(data.business_type)[0]);
+    if (!getRewardCategories(data.business_type).includes(editRewardCategory)) setEditRewardCategory(getRewardCategories(data.business_type)[0]);
     setOwnerName(data.owner_name ?? "");
     setOwnerPhone(data.owner_phone ?? "");
     const { data: offerRows, error: offerLoadError } = await supabase.from("business_offers").select("id,offer_name,description,offer_type,start_date,end_date,terms_conditions,is_active,created_at").eq("business_id", data.id).order("created_at", { ascending: false });
@@ -559,7 +565,8 @@ export default function Dashboard() {
     e.preventDefault();
     if (!supabase || !business || savingSettings) return;
     const validUrl = (value: string) => !value.trim() || /^https:\/\//i.test(value.trim());
-    if (settingsBusinessName.trim().length < 2) { setMessage("Business Ka Sahi Naam Dalein."); return; }\n    if (settingsBusinessType === "other" && customBusinessType.trim().length < 2) { setMessage("Business Type Ka Naam Dalein."); return; }
+    if (settingsBusinessName.trim().length < 2) { setMessage("Business Ka Sahi Naam Dalein."); return; }
+    if (settingsBusinessType === "other" && customBusinessType.trim().length < 2) { setMessage("Business Type Ka Naam Dalein."); return; }\n    if (settingsBusinessType === "other" && customBusinessType.trim().length < 2) { setMessage("Business Type Ka Naam Dalein."); return; }
     if (!validUrl(instagramUrl) || !validUrl(googleReviewsUrl)) { setMessage("Instagram Aur Google Reviews Ke Liye Valid https:// Link Dalein."); return; }
     setSavingSettings(true);
     const updates = {
@@ -786,9 +793,7 @@ export default function Dashboard() {
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 12 }}><label>Reward Start Date<input type="date" value={rewardStartDate} onChange={e => setRewardStartDate(e.target.value)} required /></label><label>Reward End Date<input type="date" min={rewardStartDate} value={rewardEndDate} onChange={e => setRewardEndDate(e.target.value)} required /></label></div>
             <label>Reward Description<input value={rewardDescription} onChange={e => setRewardDescription(e.target.value)} placeholder="Reward Ki Details" /></label>
             <label>Reward Category
-              <select value={rewardCategory} onChange={e => setRewardCategory(e.target.value)}>
-                <option value="Food">Food</option><option value="Drink">Drink</option><option value="Discount">Discount</option><option value="Other">Other</option>
-              </select>
+              <select value={rewardCategory} onChange={e => setRewardCategory(e.target.value)}>{getRewardCategories(business.business_type).map(category => <option key={category} value={category}>{category}</option>)}</select>
             </label>
             <label>Offer Photo<select value={rewardPhotoMode} onChange={e => { setRewardPhotoMode(e.target.value); setRewardPhotoFile(null); }}><option value="none">No Photo</option><option value="upload">Upload Real Photo</option><option value="giftora">Use Giftora Photo</option></select></label>
             {rewardPhotoMode === "upload" && <label>Upload Real Photo (PNG/JPG/WEBP, Max 5 MB)<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e => setRewardPhotoFile(e.target.files?.[0] ?? null)} /></label>}
@@ -811,9 +816,7 @@ export default function Dashboard() {
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 12 }}><label>Reward Start Date<input type="date" value={editRewardStartDate} onChange={e => setEditRewardStartDate(e.target.value)} required /></label><label>Reward End Date<input type="date" min={editRewardStartDate} value={editRewardEndDate} onChange={e => setEditRewardEndDate(e.target.value)} required /></label></div>
                 <label>Reward Description<input value={editRewardDescription} onChange={e => setEditRewardDescription(e.target.value)} /></label>
                 <label>Reward Category
-                  <select value={editRewardCategory} onChange={e => setEditRewardCategory(e.target.value)}>
-                    <option value="Food">Food</option><option value="Drink">Drink</option><option value="Discount">Discount</option><option value="Other">Other</option>
-                  </select>
+                  <select value={editRewardCategory} onChange={e => setEditRewardCategory(e.target.value)}>{getRewardCategories(business.business_type).map(category => <option key={category} value={category}>{category}</option>)}{!getRewardCategories(business.business_type).includes(editRewardCategory) && <option value={editRewardCategory}>{editRewardCategory}</option>}</select>
                 </label>
                 <label>Offer Photo<select value={editRewardPhotoMode} onChange={e => { setEditRewardPhotoMode(e.target.value); setEditRewardPhotoFile(null); }}><option value="none">No Photo</option><option value="upload">Upload Real Photo</option><option value="giftora">Use Giftora Photo</option></select></label>
                 {editRewardPhotoMode === "upload" && <label>Upload / Change Real Photo (Max 5 MB)<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e => setEditRewardPhotoFile(e.target.files?.[0] ?? null)} />{reward.photo_url && <small>Current Photo Saved Hai. Nayi Photo Select Na Karein To Wahi Rahegi.</small>}</label>}
