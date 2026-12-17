@@ -25,6 +25,8 @@ type Business = {
   business_name: string;
   address: string | null;
   phone: string | null;
+  owner_name: string | null;
+  owner_phone: string | null;
   opening_hours: string | null;
   logo_url: string | null;
   instagram_url: string | null;
@@ -87,6 +89,10 @@ export default function Dashboard() {
   const [instagramUrl, setInstagramUrl] = useState("");
   const [businessAddress, setBusinessAddress] = useState("");
   const [businessPhone, setBusinessPhone] = useState("");
+  const [settingsBusinessName, setSettingsBusinessName] = useState("");
+  const [ownerName, setOwnerName] = useState("");
+  const [ownerPhone, setOwnerPhone] = useState("");
+  const [savingSettings, setSavingSettings] = useState(false);
   const [openingHours, setOpeningHours] = useState("");
   const [editingBusinessProfile, setEditingBusinessProfile] = useState(false);
   const [googleReviewsUrl, setGoogleReviewsUrl] = useState("");
@@ -125,7 +131,7 @@ export default function Dashboard() {
     if (!supabase) return;
     const { data, error } = await supabase
       .from("businesses")
-      .select("id,business_name,address,phone,opening_hours,logo_url,instagram_url,google_reviews_url,minimum_bill_amount,account_status")
+      .select("id,business_name,address,phone,owner_name,owner_phone,opening_hours,logo_url,instagram_url,google_reviews_url,minimum_bill_amount,account_status")
       .eq("owner_id", userId)
       .maybeSingle();
     if (error) {
@@ -142,6 +148,9 @@ export default function Dashboard() {
       return;
     }
     setBusiness(data);
+    setSettingsBusinessName(data.business_name ?? "");
+    setOwnerName(data.owner_name ?? "");
+    setOwnerPhone(data.owner_phone ?? "");
     const { data: offerRows, error: offerLoadError } = await supabase.from("business_offers").select("id,offer_name,description,offer_type,start_date,end_date,terms_conditions,is_active,created_at").eq("business_id", data.id).order("created_at", { ascending: false });
     if (!offerLoadError) setOffers((offerRows ?? []) as BusinessOffer[]);
     const [{ data: notificationRows }, { data: supportTicketRows }] = await Promise.all([
@@ -529,6 +538,30 @@ export default function Dashboard() {
   }
 
 
+  async function saveOwnerSettings(e: React.FormEvent) {
+    e.preventDefault();
+    if (!supabase || !business || savingSettings) return;
+    const validUrl = (value: string) => !value.trim() || /^https:\/\//i.test(value.trim());
+    if (settingsBusinessName.trim().length < 2) { setMessage("Business Ka Sahi Naam Dalein."); return; }
+    if (!validUrl(instagramUrl) || !validUrl(googleReviewsUrl)) { setMessage("Instagram Aur Google Reviews Ke Liye Valid https:// Link Dalein."); return; }
+    setSavingSettings(true);
+    const updates = {
+      business_name: settingsBusinessName.trim(),
+      address: businessAddress.trim() || null,
+      phone: businessPhone.trim() || null,
+      owner_name: ownerName.trim() || null,
+      owner_phone: ownerPhone.trim() || null,
+      opening_hours: openingHours.trim() || null,
+      instagram_url: instagramUrl.trim() || null,
+      google_reviews_url: googleReviewsUrl.trim() || null
+    };
+    const { error } = await supabase.from("businesses").update(updates).eq("id", business.id).eq("owner_id", (await supabase.auth.getUser()).data.user?.id);
+    setSavingSettings(false);
+    if (error) { setMessage("Settings Save Nahi Hui: " + error.message); return; }
+    setBusiness({ ...business, ...updates });
+    setMessage("Settings Successfully Update Ho Gayi.");
+  }
+
   async function saveBusinessProfile(e: React.FormEvent) {
     e.preventDefault();
     if (!supabase || !business) return;
@@ -675,13 +708,14 @@ export default function Dashboard() {
               { id: "customers", icon: "♙", label: "Customers" },
               { id: "rewards", icon: "✧", label: "Reward Settings" },
               { id: "profile", icon: "▣", label: "Business Profile" },
+              { id: "settings", icon: "⚙", label: "Settings" },
               { id: "qr", icon: "▦", label: "QR Code" },
               { id: "support", icon: "◉", label: "Support & Updates" }
             ].map(item => <button key={item.id} type="button" className={activeSection === item.id ? "owner-menu-item active" : "owner-menu-item"} onClick={() => setActiveSection(item.id)}><span className="owner-menu-icon">{item.icon}</span><span>{item.label}</span>{item.id === "customers" && pendingVisits.length > 0 && <small className="owner-menu-count">{pendingVisits.length}</small>}</button>)}
             <div className="owner-sidebar-foot"><span className="owner-online-dot"></span>Business Account Active</div>
           </aside>
           <div className="owner-content">
-            <div className="owner-section-heading"><div><span className="owner-section-kicker">GIFTORA BUSINESS</span><h2>{({ overview: "Dashboard Overview", customers: "Customer Management", rewards: "Reward Settings", profile: "Business Profile", qr: "Your Business QR Code", support: "Support & Notifications" } as Record<string,string>)[activeSection]}</h2><p>{({ overview: "", customers: "Visit Requests, Customer PIN Aur Reward Redemption Manage Karein.", rewards: "Apne Customers Ke Liye Visit-Based Rewards Banayein Aur Manage Karein.", profile: "Business Ki Basic Information Aur Online Details Update Karein.", qr: "Customer Is QR Ko Scan Karke Aapke Business Se Connect Honge.", support: "GIFTORA Team Se Help Aur Important Updates Yahan Milega." } as Record<string,string>)[activeSection]}</p></div></div>
+            <div className="owner-section-heading"><div><span className="owner-section-kicker">GIFTORA BUSINESS</span><h2>{({ overview: "Dashboard Overview", customers: "Customer Management", rewards: "Reward Settings", profile: "Business Profile", settings: "Owner Settings", qr: "Your Business QR Code", support: "Support & Notifications" } as Record<string,string>)[activeSection]}</h2><p>{({ overview: "", customers: "Visit Requests, Customer PIN Aur Reward Redemption Manage Karein.", rewards: "Apne Customers Ke Liye Visit-Based Rewards Banayein Aur Manage Karein.", profile: "Business Ki Basic Information Aur Online Details Update Karein.", settings: "Business Aur Owner Ki Details Yahan Edit Karein.", qr: "Customer Is QR Ko Scan Karke Aapke Business Se Connect Honge.", support: "GIFTORA Team Se Help Aur Important Updates Yahan Milega." } as Record<string,string>)[activeSection]}</p></div></div>
             {activeSection === "overview" && <section className="stats dashboard-stats">
           <article><span>Total Customers</span><strong>{stats.customers}</strong></article>
           <article><span>Total Visits</span><strong>{stats.visits}</strong></article>
@@ -786,6 +820,39 @@ export default function Dashboard() {
               </>}
             </article>)}
           </div>}
+        </section>}
+
+        {activeSection === "settings" && <section className="panel dashboard-panel" style={{ maxWidth: "none", marginTop: 20 }}>
+          <h2>⚙️ Owner Settings</h2>
+          <p>Business ya owner ki details badalne ke liye edit karke Save Changes dabayein.</p>
+          <form onSubmit={saveOwnerSettings} style={{ display: "grid", gap: 12, maxWidth: 600, marginTop: 16 }}>
+            <h3 style={{ margin: "8px 0 0" }}>Business Details</h3>
+            <label>Business Name<input required minLength={2} value={settingsBusinessName} onChange={e => setSettingsBusinessName(e.target.value)} placeholder="Cafe / Restaurant / Salon Name" /></label>
+            <label>Business Address<input value={businessAddress} onChange={e => setBusinessAddress(e.target.value)} placeholder="Business Address" /></label>
+            <label>Business Contact Number<input type="tel" value={businessPhone} onChange={e => setBusinessPhone(e.target.value)} placeholder="Business Contact Number" /></label>
+            <label>Opening Hours<input value={openingHours} onChange={e => setOpeningHours(e.target.value)} placeholder="Example: 10 AM - 10 PM" /></label>
+            <label>Instagram Link<input type="url" value={instagramUrl} onChange={e => setInstagramUrl(e.target.value)} placeholder="https://www.instagram.com/yourpage/" /></label>
+            <label>Google Reviews Link<input type="url" value={googleReviewsUrl} onChange={e => setGoogleReviewsUrl(e.target.value)} placeholder="https://g.page/r/your-review-link" /></label>
+            <p style={{ margin: 0, fontSize: 13 }}>Business logo badalne ke liye dashboard ke upar left side logo par ✎ dabayein.</p>
+            <h3 style={{ margin: "12px 0 0" }}>Owner Personal Details</h3>
+            <label>Owner Name<input value={ownerName} onChange={e => setOwnerName(e.target.value)} placeholder="Owner ka naam" /></label>
+            <label>Personal Mobile Number<input type="tel" value={ownerPhone} onChange={e => setOwnerPhone(e.target.value)} placeholder="Owner ka personal mobile number" /></label>
+            <label>Login Email (read only)<input type="email" value={email} readOnly /></label>
+            <small>Login email account ki security ke liye yahan se edit nahi hota.</small>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <button className="button" type="submit" disabled={savingSettings}>{savingSettings ? "Saving..." : "Save Changes"}</button>
+              <button className="ghost" type="button" disabled={savingSettings} onClick={() => {
+                setSettingsBusinessName(business.business_name ?? "");
+                setBusinessAddress(business.address ?? "");
+                setBusinessPhone(business.phone ?? "");
+                setOwnerName(business.owner_name ?? "");
+                setOwnerPhone(business.owner_phone ?? "");
+                setOpeningHours(business.opening_hours ?? "");
+                setInstagramUrl(business.instagram_url ?? "");
+                setGoogleReviewsUrl(business.google_reviews_url ?? "");
+              }}>Cancel</button>
+            </div>
+          </form>
         </section>}
 
         {activeSection === "profile" && <section className="panel dashboard-panel" style={{ maxWidth: "none", marginTop: 20 }}>
