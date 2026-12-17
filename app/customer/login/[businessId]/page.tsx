@@ -199,7 +199,7 @@ export default function CustomerPinLogin() {
     </section> : business ? <div className="content">
       {rewardNotice&&<div role="status" aria-live="polite" style={{margin:"12px 0",padding:"15px 18px",borderRadius:16,background:"#e9fff0",border:"1px solid #9eddb0",color:"#176332",fontWeight:900,textAlign:"center",boxShadow:"0 5px 16px #17633212"}}>{rewardNotice}<button onClick={()=>setRewardNotice("")} aria-label="Close notification" style={{marginLeft:12,border:0,background:"transparent",color:"#176332",fontWeight:900,fontSize:18,cursor:"pointer"}}>×</button></div>}
       <section className="hero"><div className="hero-icon">{business.logo_url?<img src={business.logo_url} alt={business.business_name+" Logo"}/>: "🎁"}</div><div className="hero-copy"><div className="hero-kicker">👑 YOUR REWARDS CLUB</div><div className="business-name">{business.business_name}</div><p>Har Visit Aapko Gift Ke Aur Kareeb Laati Hai!</p><div className="hero-phone">{data.phone}</div></div></section>
-      {journey&&<section className="countdown">
+      {journey && !business.rewards.some(r => Boolean(r.unlocked_at) && !r.expired && journeyVisits >= Number(r.visits_required || 0)) && <section className="countdown">
         <strong>{challengeExpired?"⏰ GIFT CHALLENGE EXPIRED":"⏳ GIFT CHALLENGE COUNTDOWN"}</strong>
         <div className="countdown-number">{challengeExpired?"00:00:00:00":countdown}</div>
         <div>Started: {prettyDate(journey.started_at)} · Expires: {prettyDate(journey.expires_at)}</div>
