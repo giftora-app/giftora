@@ -488,7 +488,7 @@ export default function Admin() {
             <div className="privacy-callout"><b>Privacy Protected</b><p>Ticket Content Wahi Hai Jo Business Owner Ne Khud Support Ke Liye Bheja Hai. Customer Personal Records Yahan Load Nahi Hote.</p></div>
             {supportTickets.length === 0 ? <div className="empty-state">Abhi Koi Support Ticket Nahi Aaya.</div> : supportTickets.map((t:any) => <article className="module-row" key={t.ticket_id}>
               <div className="module-row-head"><b>{t.subject}</b><span className="status-badge status-active">{t.status}</span></div>
-              <small>{t.business_name} · {new Date(t.created_at).toLocaleString()}</small><p>{t.message}</p>{t.admin_reply && <p><b>Last Reply:</b> {t.admin_reply}</p>}
+              <small>{t.business_name} · {new Date(t.created_at).toLocaleString()}</small><p>{t.message}</p>{t.admin_reply && <p><b>GIFTORA Reply:</b> {t.admin_reply}</p>}{t.owner_reply && <p><b>Owner Reply:</b> {t.owner_reply}</p>}
               <div className="module-actions"><button disabled={moduleBusy} onClick={() => updateSupportTicket(t.ticket_id,"in_progress")}>In Progress</button><button disabled={moduleBusy} onClick={() => updateSupportTicket(t.ticket_id,"resolved")}>Resolve</button><button disabled={moduleBusy} onClick={() => updateSupportTicket(t.ticket_id,"closed")}>Close</button></div>
             </article>)}
             {moduleMessage && <p className="module-note" role="status">{moduleMessage}</p>}
