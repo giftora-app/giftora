@@ -67,6 +67,7 @@ export default function Dashboard() {
   const [offerTerms, setOfferTerms] = useState("");
   const [editingOfferId, setEditingOfferId] = useState("");
   const [savingOffer, setSavingOffer] = useState(false);
+  const [showOfferEditor, setShowOfferEditor] = useState(false);
   const [rewardName, setRewardName] = useState("");
   const [visitsRequired, setVisitsRequired] = useState("6");
   const [rewardDescription, setRewardDescription] = useState("");
@@ -139,6 +140,8 @@ export default function Dashboard() {
       return;
     }
     setBusiness(data);
+    const { data: offerRows, error: offerLoadError } = await supabase.from("business_offers").select("id,offer_name,description,offer_type,start_date,end_date,terms_conditions,is_active,created_at").eq("business_id", data.id).order("created_at", { ascending: false });
+    if (!offerLoadError) setOffers((offerRows ?? []) as BusinessOffer[]);
     const [{ data: notificationRows }, { data: supportTicketRows }] = await Promise.all([
       supabase.rpc("giftora_owner_notifications"),
       supabase.rpc("giftora_owner_support_tickets", { p_business_id: data.id })
@@ -243,6 +246,7 @@ export default function Dashboard() {
     if (result.error) { setMessage("Offer Save Nahi Hua: " + result.error.message); return; }
     setOffers(rows => editingOfferId ? rows.map(row => row.id === editingOfferId ? result.data as BusinessOffer : row) : [result.data as BusinessOffer, ...rows]);
     resetOfferForm();
+    setShowOfferEditor(false);
     setMessage(editingOfferId ? "Offer Update Ho Gaya." : "Offer Successfully Create Ho Gaya.");
   }
 
@@ -584,6 +588,23 @@ export default function Dashboard() {
         <p>{email}</p>
         <p>{message}</p>
         {needsSetup && <Link className="button" href="/business-setup">Add Business Details →</Link>}
+        {business && <div style={{ marginTop: 18, padding: "14px 16px", borderRadius: 16, background: "rgba(255,255,255,.14)", border: "1px solid rgba(255,255,255,.25)", maxWidth: 620 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <div><small style={{ letterSpacing: 1, fontWeight: 700, opacity: .85 }}>CURRENT BUSINESS OFFER</small>
+              {offers.filter(offer => offerStatus(offer) === "Active").length > 0 ? <><h3 style={{ margin: "5px 0 3px", fontSize: 20 }}>{offers.find(offer => offerStatus(offer) === "Active")?.offer_name}</h3><small>{offers.find(offer => offerStatus(offer) === "Active")?.start_date} — {offers.find(offer => offerStatus(offer) === "Active")?.end_date}</small></> : <p style={{ margin: "5px 0 0" }}>Abhi Koi Active Offer Set Nahi Hai.</p>}
+            </div>
+            <button type="button" className="ghost" style={{ background: "rgba(255,255,255,.92)", color: "#4d2b91", border: 0 }} onClick={() => { if (offers.some(offer => offerStatus(offer) === "Active")) { const current = offers.find(offer => offerStatus(offer) === "Active")!; startOfferEdit(current); } else resetOfferForm(); setShowOfferEditor(value => !value); }}>{showOfferEditor ? "Close" : offers.some(offer => offerStatus(offer) === "Active") ? "Edit Offer" : "Set Offer"}</button>
+          </div>
+          {showOfferEditor && <form onSubmit={saveOffer} style={{ display: "grid", gap: 9, marginTop: 14, color: "#24153f" }}>
+            <label style={{ color: "white" }}>Offer Name<input value={offerName} onChange={e => setOfferName(e.target.value)} required placeholder="Example: Buy 1 Get 1 Free" /></label>
+            <label style={{ color: "white" }}>Offer Details<input value={offerDescription} onChange={e => setOfferDescription(e.target.value)} placeholder="Short offer details" /></label>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))", gap: 9 }}>
+              <label style={{ color: "white" }}>Start Date<input type="date" value={offerStartDate} onChange={e => setOfferStartDate(e.target.value)} required /></label>
+              <label style={{ color: "white" }}>End Date<input type="date" min={offerStartDate} value={offerEndDate} onChange={e => setOfferEndDate(e.target.value)} required /></label>
+            </div>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><button className="button" type="submit" disabled={savingOffer}>{savingOffer ? "Saving..." : "Save Offer"}</button><button className="ghost" type="button" onClick={() => { resetOfferForm(); setShowOfferEditor(false); }}>Cancel</button></div>
+          </form>}
+        </div>}
       </div>
       {business && <>
         <div className="owner-workspace">
