@@ -185,6 +185,17 @@ export default function Dashboard() {
     setOwnerSupportTickets(ticketRows ?? []);
   }
 
+  async function replyToSupportTicket(ticketId: string, reply: string) {
+    if (!supabase || reply.trim().length < 2) return;
+    setSupportBusy(true);
+    const { error } = await supabase.rpc("giftora_owner_reply_support_ticket", { p_ticket_id: ticketId, p_reply: reply.trim() });
+    setSupportBusy(false);
+    if (error) { setSupportNotice("Reply Send Nahi Hua: " + error.message); return; }
+    setSupportNotice("Aapka Reply GIFTORA Ko Bhej Diya Gaya Hai.");
+    const { data: ticketRows } = await supabase.rpc("giftora_owner_support_tickets", { p_business_id: business.id });
+    setOwnerSupportTickets(ticketRows ?? []);
+  }
+
   async function markOwnerNotificationRead(notificationId: string) {
     if (!supabase) return;
     const { error } = await supabase.rpc("giftora_owner_mark_notification_read", { p_notification_id: notificationId });
@@ -563,10 +574,14 @@ export default function Dashboard() {
             <div>
               {ownerSupportTickets.some((ticket:any) => ticket.admin_reply) && <>
                 <h3 style={{margin:"4px 0 12px"}}>💬 Reply From GIFTORA</h3>
-                {ownerSupportTickets.filter((ticket:any) => ticket.admin_reply).map((ticket:any) => <article key={ticket.ticket_id} style={{padding:13,border:"1px solid #e5d8fa",borderRadius:12,marginBottom:10,background:"#f8f4ff"}}>
+                {ownerSupportTickets.filter((ticket:any) => ticket.admin_reply || ticket.owner_reply).map((ticket:any) => <article key={ticket.ticket_id} style={{padding:13,border:"1px solid #e5d8fa",borderRadius:12,marginBottom:10,background:"#f8f4ff"}}>
                   <b style={{fontSize:13}}>{ticket.subject}</b>
-                  <p style={{margin:"8px 0 0",fontSize:13,whiteSpace:"pre-wrap"}}>{ticket.admin_reply}</p>
-                  <small style={{display:"block",marginTop:8,opacity:.65}}>GIFTORA Support</small>
+                  {ticket.admin_reply && <><p style={{margin:"8px 0 0",fontSize:13,whiteSpace:"pre-wrap"}}>{ticket.admin_reply}</p><small style={{display:"block",marginTop:8,opacity:.65}}>GIFTORA Support</small></>}
+                  {ticket.owner_reply && <p style={{margin:"10px 0 0",fontSize:13,whiteSpace:"pre-wrap",background:"#fff",padding:9,borderRadius:8}}><b>Your Reply:</b> {ticket.owner_reply}</p>}
+                  <form onSubmit={async(e)=>{e.preventDefault();const f=e.currentTarget;const input=f.elements.namedItem("ownerReply") as HTMLTextAreaElement;await replyToSupportTicket(ticket.ticket_id,input.value);input.value="";}} style={{marginTop:10}}>
+                    <textarea name="ownerReply" minLength={2} maxLength={2000} required rows={2} placeholder="Reply To GIFTORA..." style={{width:"100%",padding:10,borderRadius:8,border:"1px solid #ddd"}} />
+                    <button className="button" type="submit" disabled={supportBusy} style={{marginTop:7}}>{supportBusy ? "Sending..." : "Send Reply To GIFTORA"}</button>
+                  </form>
                 </article>)}
               </>}
             </div>
