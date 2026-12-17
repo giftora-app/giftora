@@ -117,7 +117,7 @@ export default function CustomerPinLogin() {
             {isCoffeeReward&&<><img className="reward-photo" src="https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=1200&q=85" alt="Freshly prepared coffee reward"/><span className="reward-photo-label">☕ YOUR FREE COFFEE</span></>}
             <div className="box-grid">{Array.from({length:total},(_,i)=><div className={`gift-box ${i<progress?"done":""}`} key={i}><span className="box-icon">{i<progress?"🎁":"🔒"}</span><span className="box-number">{i<progress?"Done":"Visit "+(i+1)}</span></div>)}</div>
             <div className="progress-label"><span>Reward Progress</span><span>{progress}/{total} Visits</span></div><div className="progress-row"><div className="track"><div className="fill" style={{width:(progress/total*100)+"%"}}/></div></div>
-            <p className="hint">{rewardClaimed ? "🎉 Aapka Reward Mil Gaya Hai! Dhanyavaad." : challengeExpired ? "⏰ Aapka Gift Challenge Expire Ho Gaya Hai." : progress>=total ? "🎉 Mubarak Ho! Aapka Reward Ready Hai." : "Bas "+(total-progress)+" Aur Visit, Phir Gift Unlock Hoga!"}</p>
+            <p className="hint">{rewardClaimed ? "🎉 Aapka Reward Mil Gaya Hai! Dhanyavaad." : challengeExpired ? "⏰ Aapka Gift Challenge Expire Ho Gaya Hai." : progress>=total ? (isCoffeeReward ? "🎉 Congratulations! Your Free Coffee Is Ready!" : "🎉 Congratulations! Your Reward Is Ready!") : "Bas "+(total-progress)+" Aur Visit, Phir Gift Unlock Hoga!"}</p>
             {journey && !rewardClaimed && <p className="description">Challenge Expiry: {prettyDate(journey.expires_at)}</p>}
           </article>;
         })}
