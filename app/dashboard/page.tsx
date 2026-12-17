@@ -33,7 +33,8 @@ type Business = {
   account_status: string | null;
 };
 type PendingVisit = { id: string; customer_name: string; customer_phone: string; created_at: string; };
-type Customer = { id: string; name: string; phone: string; };
+type CustomerBillEntry = { visit_date: string; bill_amount: number };
+type Customer = { id: string; name: string; phone: string; totalBill: number; billHistory: CustomerBillEntry[]; };
 type Reward = {
   id: string;
   reward_name: string;
@@ -95,6 +96,7 @@ export default function Dashboard() {
   const [qrImage, setQrImage] = useState("");
   const [pendingVisits, setPendingVisits] = useState<PendingVisit[]>([]);
   const [customersList, setCustomersList] = useState<Customer[]>([]);
+  const [expandedCustomerBillId, setExpandedCustomerBillId] = useState<string | null>(null);
   const [processingVisit, setProcessingVisit] = useState("");
   const [readyRewardCustomers, setReadyRewardCustomers] = useState<ReadyRewardCustomer[]>([]);
   const [redeemingReward, setRedeemingReward] = useState("");
@@ -160,7 +162,7 @@ export default function Dashboard() {
     setMessage("Aapka Business Dashboard Ready Hai.");
     const [customers, visits, redeemed, rewardRows, pendingRows, customerRows] = await Promise.all([
       supabase.from("customers").select("id", { count: "exact", head: true }).eq("business_id", data.id),
-      supabase.from("visits").select("id,bill_amount", { count: "exact" }).eq("business_id", data.id),
+      supabase.from("visits").select("id,customer_id,bill_amount,visit_date", { count: "exact" }).eq("business_id", data.id),
       supabase.from("reward_redemptions").select("id", { count: "exact", head: true }).eq("business_id", data.id),
       supabase.from("rewards").select("id,reward_name,visits_required,description,category,validity_days,start_date,end_date,terms_conditions,photo_mode,photo_url,active").eq("business_id", data.id).order("visits_required", { ascending: true }),
       supabase.from("pending_visits").select("id,customer_name,customer_phone,created_at").eq("business_id", data.id).eq("status", "pending").order("created_at", { ascending: true }),
@@ -188,7 +190,18 @@ export default function Dashboard() {
     else setRewards((rewardRows.data ?? []) as Reward[]);
     if (!pendingRows.error) setPendingVisits((pendingRows.data ?? []) as PendingVisit[]);
     else setMessage("Visit Requests Load Nahi Hui: " + pendingRows.error.message);
-    if (!customerRows.error) setCustomersList((customerRows.data ?? []) as Customer[]);
+    if (!customerRows.error) {
+      const billsByCustomer = new Map<string, CustomerBillEntry[]>();
+      (visits.data ?? []).forEach((row: { customer_id: string; bill_amount: number | null; visit_date: string }) => {
+        const entries = billsByCustomer.get(row.customer_id) ?? [];
+        entries.push({ visit_date: row.visit_date, bill_amount: Number(row.bill_amount ?? 0) });
+        billsByCustomer.set(row.customer_id, entries);
+      });
+      setCustomersList((customerRows.data ?? []).map((customer: { id: string; name: string; phone: string }) => {
+        const billHistory = billsByCustomer.get(customer.id) ?? [];
+        return { ...customer, billHistory, totalBill: billHistory.reduce((sum, item) => sum + item.bill_amount, 0) };
+      }));
+    }
     const { data: readyRows, error: readyError } = await supabase.rpc("giftora_owner_reward_ready_customers", { p_business_id: data.id });
     if (!readyError) setReadyRewardCustomers((readyRows ?? []) as ReadyRewardCustomer[]);
   }
@@ -528,9 +541,10 @@ export default function Dashboard() {
     }
     setPendingVisits(current => current.filter(item => item.id !== visitId));
     if (approve) {
-      const [customerCount, visitCount] = await Promise.all([
+      const [customerCount, visitCount, customerRows] = await Promise.all([
         supabase.from("customers").select("id", { count: "exact", head: true }).eq("business_id", business.id),
-        supabase.from("visits").select("id,bill_amount", { count: "exact" }).eq("business_id", business.id)
+        supabase.from("visits").select("id,customer_id,bill_amount,visit_date", { count: "exact" }).eq("business_id", business.id),
+        supabase.from("customers").select("id,name,phone").eq("business_id", business.id).order("created_at", { ascending: true })
       ]);
       setStats(current => ({
         ...current,
@@ -538,6 +552,18 @@ export default function Dashboard() {
         visits: visitCount.count ?? current.visits,
         sales: (visitCount.data ?? []).reduce((sum: number, row: { bill_amount: number | null }) => sum + Number(row.bill_amount ?? 0), 0)
       }));
+      if (!customerRows.error) {
+        const billsByCustomer = new Map<string, CustomerBillEntry[]>();
+        (visitCount.data ?? []).forEach((row: { customer_id: string; bill_amount: number | null; visit_date: string }) => {
+          const entries = billsByCustomer.get(row.customer_id) ?? [];
+          entries.push({ visit_date: row.visit_date, bill_amount: Number(row.bill_amount ?? 0) });
+          billsByCustomer.set(row.customer_id, entries);
+        });
+        setCustomersList((customerRows.data ?? []).map((customer: { id: string; name: string; phone: string }) => {
+          const billHistory = billsByCustomer.get(customer.id) ?? [];
+          return { ...customer, billHistory, totalBill: billHistory.reduce((sum, item) => sum + item.bill_amount, 0) };
+        }));
+      }
     }
     setProcessingVisit("");
     if (approve) {
@@ -636,7 +662,7 @@ export default function Dashboard() {
         <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
           <h2>Customer PIN Setup</h2>
           <p>Visit Approve Hone Ke Baad Customer Ka 4-Digit PIN Set Karein.</p>
-          {customersList.length === 0 ? <p>Abhi Koi Customer Nahi Hai.</p> : <><div style={{position:"relative",maxWidth:420,marginBottom:12}}><span style={{position:"absolute",left:13,top:12,fontSize:18,color:"#777"}}>⌕</span><input aria-label="Search customers by mobile number or name" value={customerSearch} onChange={e => setCustomerSearch(e.target.value)} placeholder="Search By Mobile Number Or Name..." style={{width:"100%",padding:"12px 14px 12px 42px",border:"1px solid var(--line)",borderRadius:12}} /></div><div style={{display:"grid",gap:10}}>{customersList.filter(customer => (customer.phone + " " + customer.name).toLowerCase().includes(customerSearch.trim().toLowerCase())).map(customer => <article key={customer.id} style={{border:"1px solid var(--line)",borderRadius:12,padding:12,display:"flex",justifyContent:"space-between",gap:10,alignItems:"center",flexWrap:"wrap"}}><div><b>{customer.name}</b><p style={{margin:"4px 0"}}>{customer.phone}</p></div><button className="button" type="button" onClick={()=>setCustomerPin(customer)}>Set / Reset PIN</button></article>)}</div>{customersList.filter(customer => (customer.phone + " " + customer.name).toLowerCase().includes(customerSearch.trim().toLowerCase())).length === 0 && <p>Koi Customer Match Nahi Hua.</p>}</>}
+          {customersList.length === 0 ? <p>Abhi Koi Customer Nahi Hai.</p> : <><div style={{position:"relative",maxWidth:420,marginBottom:12}}><span style={{position:"absolute",left:13,top:12,fontSize:18,color:"#777"}}>⌕</span><input aria-label="Search customers by mobile number or name" value={customerSearch} onChange={e => setCustomerSearch(e.target.value)} placeholder="Search By Mobile Number Or Name..." style={{width:"100%",padding:"12px 14px 12px 42px",border:"1px solid var(--line)",borderRadius:12}} /></div><div style={{display:"grid",gap:10}}>{customersList.filter(customer => (customer.phone + " " + customer.name).toLowerCase().includes(customerSearch.trim().toLowerCase())).map(customer => <article key={customer.id} style={{border:"1px solid var(--line)",borderRadius:12,padding:12,display:"grid",gap:10}}><div style={{display:"flex",justifyContent:"space-between",gap:10,alignItems:"center",flexWrap:"wrap"}}><div><b>{customer.name}</b><p style={{margin:"4px 0"}}>{customer.phone}</p></div><div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}><button className="ghost" type="button" onClick={()=>setExpandedCustomerBillId(current=>current===customer.id?null:customer.id)} aria-expanded={expandedCustomerBillId===customer.id}>Total Bill: ₹{customer.totalBill.toFixed(2)} {expandedCustomerBillId===customer.id?"▲":"▼"}</button><button className="button" type="button" onClick={()=>setCustomerPin(customer)}>Set / Reset PIN</button></div></div>{expandedCustomerBillId===customer.id && <div style={{background:"#f8f5ff",borderRadius:10,padding:12}}><b>Customer Bill History</b>{customer.billHistory.length===0?<p style={{margin:"8px 0 0"}}>Abhi Koi Approved Bill Record Nahi Hai.</p>:<><div style={{display:"grid",gap:7,marginTop:8}}>{customer.billHistory.map((bill,index)=><div key={customer.id+"-"+index} style={{display:"flex",justifyContent:"space-between",gap:10,borderBottom:"1px solid #e8defa",paddingBottom:6}}><span>{new Date(bill.visit_date+"T00:00:00").toLocaleDateString()}</span><b>₹{bill.bill_amount.toFixed(2)}</b></div>)}</div><div style={{display:"flex",justifyContent:"space-between",marginTop:10}}><b>Total ({customer.billHistory.length} Visits)</b><b>₹{customer.totalBill.toFixed(2)}</b></div></>}</div>}</article>)}</div>{customersList.filter(customer => (customer.phone + " " + customer.name).toLowerCase().includes(customerSearch.trim().toLowerCase())).length === 0 && <p>Koi Customer Match Nahi Hua.</p>}</>}
           <h2>Rewards Ready For Redemption</h2>
           
           {readyRewardCustomers.length === 0 ? <p>Abhi Koi Customer Reward Redemption Ke Liye Ready Nahi Hai.</p> : <div style={{ display: "grid", gap: 10 }}>
