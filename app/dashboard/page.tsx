@@ -42,6 +42,8 @@ type Reward = {
   category: string;
   validity_days: number;
   terms_conditions: string | null;
+  photo_mode: string;
+  photo_url: string | null;
   active: boolean;
 };
 type ReadyRewardCustomer = { customer_id: string; customer_name: string; customer_phone: string; reward_id: string; reward_name: string; visits_required: number; new_visits: number };
@@ -59,6 +61,8 @@ export default function Dashboard() {
   const [rewardCategory, setRewardCategory] = useState("Food");
   const [rewardValidityDays, setRewardValidityDays] = useState("15");
   const [rewardTerms, setRewardTerms] = useState("");
+  const [rewardPhotoMode, setRewardPhotoMode] = useState("none");
+  const [rewardPhotoFile, setRewardPhotoFile] = useState<File | null>(null);
   const [customerSearch, setCustomerSearch] = useState("");
   const [savingReward, setSavingReward] = useState(false);
   const [logoFile, setLogoFile] = useState<File | null>(null);
@@ -85,6 +89,8 @@ export default function Dashboard() {
   const [editRewardCategory, setEditRewardCategory] = useState("Food");
   const [editRewardValidityDays, setEditRewardValidityDays] = useState("15");
   const [editRewardTerms, setEditRewardTerms] = useState("");
+  const [editRewardPhotoMode, setEditRewardPhotoMode] = useState("none");
+  const [editRewardPhotoFile, setEditRewardPhotoFile] = useState<File | null>(null);
   const [savingRewardEdit, setSavingRewardEdit] = useState(false);
   const [supportSubject, setSupportSubject] = useState("");
   const [supportMessage, setSupportMessage] = useState("");
@@ -135,7 +141,7 @@ export default function Dashboard() {
       supabase.from("customers").select("id", { count: "exact", head: true }).eq("business_id", data.id),
       supabase.from("visits").select("id,bill_amount", { count: "exact" }).eq("business_id", data.id),
       supabase.from("reward_redemptions").select("id", { count: "exact", head: true }).eq("business_id", data.id),
-      supabase.from("rewards").select("id,reward_name,visits_required,description,category,validity_days,terms_conditions,active").eq("business_id", data.id).order("visits_required", { ascending: true }),
+      supabase.from("rewards").select("id,reward_name,visits_required,description,category,validity_days,terms_conditions,photo_mode,photo_url,active").eq("business_id", data.id).order("visits_required", { ascending: true }),
       supabase.from("pending_visits").select("id,customer_name,customer_phone,created_at").eq("business_id", data.id).eq("status", "pending").order("created_at", { ascending: true }),
       supabase.from("customers").select("id,name,phone").eq("business_id", data.id).order("created_at", { ascending: true })
     ]);
@@ -219,6 +225,18 @@ export default function Dashboard() {
     setOwnerNotifications(rows => rows.map(row => row.notification_id === notificationId ? { ...row, read_at: new Date().toISOString() } : row));
   }
 
+  async function uploadRewardPhoto(file: File) {
+    if (!supabase || !business) throw new Error("Business Login Required.");
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) throw new Error("Photo PNG, JPG Ya WEBP Ho Aur 5 MB Se Kam Ho.");
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error("Kripya Dobara Login Karein.");
+    const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+    const path = user.id + "/" + business.id + "/reward-" + Date.now() + "." + ext;
+    const { error } = await supabase.storage.from("reward-photos").upload(path, file, { upsert: true, contentType: file.type });
+    if (error) throw error;
+    return supabase.storage.from("reward-photos").getPublicUrl(path).data.publicUrl;
+  }
+
   async function addReward(e: React.FormEvent) {
     e.preventDefault();
     if (!supabase || !business) return;
@@ -229,6 +247,15 @@ export default function Dashboard() {
       return;
     }
     setSavingReward(true);
+    let photoUrl: string | null = null;
+    try {
+      if (rewardPhotoMode === "upload") {
+        if (!rewardPhotoFile) throw new Error("Real Photo Upload Karein.");
+        photoUrl = await uploadRewardPhoto(rewardPhotoFile);
+      }
+    } catch (photoError: any) {
+      setSavingReward(false); setMessage("Photo Upload Nahi Hua: " + (photoError.message || "Error")); return;
+    }
     const { data, error } = await supabase.from("rewards").insert({
       business_id: business.id,
       reward_name: rewardName.trim(),
@@ -237,8 +264,10 @@ export default function Dashboard() {
       category: rewardCategory,
       validity_days: validity,
       terms_conditions: rewardTerms.trim() || null,
+      photo_mode: rewardPhotoMode,
+      photo_url: photoUrl,
       active: true
-    }).select("id,reward_name,visits_required,description,category,validity_days,terms_conditions,active").single();
+    }).select("id,reward_name,visits_required,description,category,validity_days,terms_conditions,photo_mode,photo_url,active").single();
     setSavingReward(false);
     if (error) { setMessage("Reward Save Nahi Hua: " + error.message); return; }
     setRewards((current) => [...current, data as Reward].sort((a, b) => a.visits_required - b.visits_required));
@@ -248,6 +277,8 @@ export default function Dashboard() {
     setRewardCategory("Food");
     setRewardValidityDays("15");
     setRewardTerms("");
+    setRewardPhotoMode("none");
+    setRewardPhotoFile(null);
     setMessage("Reward Successfully Save Ho Gaya.");
   }
 
@@ -267,6 +298,8 @@ export default function Dashboard() {
     setEditRewardCategory(reward.category || "Other");
     setEditRewardValidityDays(String(reward.validity_days || 15));
     setEditRewardTerms(reward.terms_conditions ?? "");
+    setEditRewardPhotoMode(reward.photo_mode || "none");
+    setEditRewardPhotoFile(null);
   }
 
   function cancelRewardEdit() {
@@ -277,6 +310,8 @@ export default function Dashboard() {
     setEditRewardCategory("Food");
     setEditRewardValidityDays("15");
     setEditRewardTerms("");
+    setEditRewardPhotoMode("none");
+    setEditRewardPhotoFile(null);
   }
 
   async function saveRewardEdit(e: React.FormEvent) {
@@ -289,6 +324,15 @@ export default function Dashboard() {
       return;
     }
     setSavingRewardEdit(true);
+    let photoUrl: string | null = null;
+    try {
+      if (editRewardPhotoMode === "upload") {
+        photoUrl = editRewardPhotoFile ? await uploadRewardPhoto(editRewardPhotoFile) : (rewards.find(item => item.id === editingRewardId)?.photo_url ?? null);
+        if (!photoUrl) throw new Error("Real Photo Upload Karein.");
+      }
+    } catch (photoError: any) {
+      setSavingRewardEdit(false); setMessage("Photo Update Nahi Hua: " + (photoError.message || "Error")); return;
+    }
     const { data, error } = await supabase.from("rewards")
       .update({
         reward_name: editRewardName.trim(),
@@ -296,7 +340,9 @@ export default function Dashboard() {
         description: editRewardDescription.trim() || null,
         category: editRewardCategory,
         validity_days: validity,
-        terms_conditions: editRewardTerms.trim() || null
+        terms_conditions: editRewardTerms.trim() || null,
+        photo_mode: editRewardPhotoMode,
+        photo_url: editRewardPhotoMode === "upload" ? photoUrl : null
       })
       .eq("id", editingRewardId)
       .eq("business_id", business.id)
@@ -500,6 +546,8 @@ export default function Dashboard() {
                 <option value="Food">Food</option><option value="Drink">Drink</option><option value="Discount">Discount</option><option value="Other">Other</option>
               </select>
             </label>
+            <label>Offer Photo<select value={rewardPhotoMode} onChange={e => { setRewardPhotoMode(e.target.value); setRewardPhotoFile(null); }}><option value="none">No Photo</option><option value="upload">Upload Real Photo</option><option value="giftora">Use Giftora Photo</option></select></label>
+            {rewardPhotoMode === "upload" && <label>Upload Real Photo (PNG/JPG/WEBP, Max 5 MB)<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e => setRewardPhotoFile(e.target.files?.[0] ?? null)} /></label>}
             <label>Terms &amp; Conditions<textarea value={rewardTerms} onChange={e => setRewardTerms(e.target.value)} placeholder="Reward Ki Shartein (Optional)" rows={3} /></label>
             <button className="button" type="submit" disabled={savingReward}>{savingReward ? "Saving..." : "Add Reward"}</button>
           </form>
@@ -522,6 +570,8 @@ export default function Dashboard() {
                     <option value="Food">Food</option><option value="Drink">Drink</option><option value="Discount">Discount</option><option value="Other">Other</option>
                   </select>
                 </label>
+                <label>Offer Photo<select value={editRewardPhotoMode} onChange={e => { setEditRewardPhotoMode(e.target.value); setEditRewardPhotoFile(null); }}><option value="none">No Photo</option><option value="upload">Upload Real Photo</option><option value="giftora">Use Giftora Photo</option></select></label>
+                {editRewardPhotoMode === "upload" && <label>Upload / Change Real Photo (Max 5 MB)<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e => setEditRewardPhotoFile(e.target.files?.[0] ?? null)} />{reward.photo_url && <small>Current Photo Saved Hai. Nayi Photo Select Na Karein To Wahi Rahegi.</small>}</label>}
                 <label>Terms &amp; Conditions<textarea value={editRewardTerms} onChange={e => setEditRewardTerms(e.target.value)} rows={3} /></label>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   <button className="button" type="submit" disabled={savingRewardEdit}>{savingRewardEdit ? "Saving..." : "Save Reward"}</button>
@@ -535,6 +585,7 @@ export default function Dashboard() {
                     <button className="button" type="button" onClick={() => toggleReward(reward)}>{reward.active ? "Deactivate" : "Activate"}</button>
                   </div>
                 </div>
+                <small style={{ display: "block", marginTop: 8 }}>Photo: {reward.photo_mode === "upload" ? "Real Photo" : reward.photo_mode === "giftora" ? "Giftora Photo" : "No Photo"}</small>
                 {reward.terms_conditions && <small style={{ display: "block", marginTop: 8 }}>Terms: {reward.terms_conditions}</small>}
                 <small style={{ display: "block", marginTop: 6 }}>Status: {reward.active ? "Active" : "Inactive"}</small>
               </>}
