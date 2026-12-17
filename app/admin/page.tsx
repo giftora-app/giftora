@@ -524,9 +524,9 @@ export default function Admin() {
             <div className="privacy-callout"><b>No Individual Business Reports</b><p>Is Report Mein Kisi Business Ka Private Sales Data, Customer Identity Ya Individual Visit List Include Nahi Hai.</p></div>
           </section>}
           {activeSection === "activity" && <section className="surface-card module-workspace">
-            <div className="card-heading"><div><h3>Master Admin Activity Log</h3><p>Recorded support and notification actions</p></div><span className="count-pill">{activityRows.length} RECORDS</span></div>
-            {activityRows.length === 0 ? <div className="empty-state">Abhi Koi Admin Activity Record Nahi Hai.</div> : activityRows.map((a:any,i:number)=><div className="activity-row" key={i}><span className="activity-icon new-icon">◷</span><div><b>{a.action}</b><small>{a.target_type}{a.target_id ? " · "+a.target_id : ""} · {a.details || ""}</small></div><strong>{new Date(a.created_at).toLocaleString()}</strong></div>)}
-            <p className="module-note">Activity Log Abhi Support Ticket Aur Notification Actions Record Karta Hai. Purane Historical Actions Ismein Nahi Honge.</p>
+            <div className="card-heading"><div><h3>Master Admin Activity Log</h3><p>Recorded business, support and notification actions</p></div><span className="count-pill">{activityRows.length} RECORDS</span></div>
+            {activityRows.length === 0 ? <div className="empty-state">Abhi Koi Admin Activity Record Nahi Hai.</div> : activityRows.map((a:any,i:number)=><div className="activity-row" key={i}><span className="activity-icon new-icon">◷</span><div><b>{a.action}</b><small>{a.target_type}{a.target_id ? " · "+a.target_id : ""} · {a.details || ""}</small></div><strong title={new Date(a.created_at).toLocaleString()}>{formatMessageTime(a.created_at)}</strong></div>)}
+            <p className="module-note">Activity Log Mein Business Status Changes, Support Ticket Aur Notification Actions Record Hote Hain. Purane Historical Actions Ismein Nahi Honge.</p>
           </section>}
           {activeSection === "application" && <section className="surface-card module-workspace">
             <div className="card-heading"><div><h3>Application Control</h3><p>Current platform controls and readiness</p></div><span className="count-pill">SAFE MODE</span></div>
