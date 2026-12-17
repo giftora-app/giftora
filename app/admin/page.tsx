@@ -52,6 +52,7 @@ export default function Admin() {
   const [loading, setLoading] = useState(true);
   const [authorized, setAuthorized] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [pendingStatusBusiness, setPendingStatusBusiness] = useState<Business | null>(null);
   const [search, setSearch] = useState("");
   const [activeSection, setActiveSection] = useState("overview");
   const [counts, setCounts] = useState({ customers: 0, visits: 0, redemptions: 0 });
@@ -285,16 +286,17 @@ export default function Admin() {
     window.location.replace("/login");
   }
 
-  async function toggleBusinessStatus(business: Business) {
-    if (!supabase || deletingId) return;
+  function toggleBusinessStatus(business: Business) {
+    if (deletingId) return;
+    // First tap only opens an explicit in-page confirmation; it never changes status.
+    setPendingStatusBusiness(business);
+  }
+
+  async function confirmBusinessStatusChange() {
+    const business = pendingStatusBusiness;
+    if (!supabase || !business || deletingId) return;
     const currentStatus = business.account_status ?? "active";
     const nextStatus = currentStatus === "active" ? "suspended" : "active";
-    const confirmed = window.confirm(
-      nextStatus === "suspended"
-        ? "Suspend " + business.business_name + "? Its public QR check-in and customer activity will stop."
-        : "Reactivate " + business.business_name + "? Its public QR check-in and customer activity will resume."
-    );
-    if (!confirmed) return;
     setDeletingId(business.id);
     const { error } = await supabase.rpc("giftora_master_admin_set_business_status", { p_business_id: business.id, p_status: nextStatus });
     setDeletingId(null);
@@ -437,7 +439,7 @@ export default function Admin() {
             </div>
             <section className="surface-card recent-card">
               <div className="card-heading"><div><h3>Recently Registered Businesses</h3><p>Latest business profiles added to GIFTORA</p></div><button className="text-button" onClick={() => setActiveSection("businesses")}>Manage Businesses →</button></div>
-              <BusinessTable businesses={businesses.slice(0, 5)} loading={loading} deletingId={deletingId} onToggle={toggleBusinessStatus} onDelete={deleteBusiness} />
+              <BusinessTable businesses={businesses.slice(0, 5)} loading={loading} deletingId={deletingId} onToggle={toggleBusinessStatus} pendingStatusBusinessId={pendingStatusBusiness?.id ?? null} onConfirmToggle={confirmBusinessStatusChange} onCancelToggle={() => setPendingStatusBusiness(null)} onDelete={deleteBusiness} />
             </section>
           </>}
 
@@ -624,7 +626,7 @@ export default function Admin() {
         .business-name{font-weight:800;color:#2b2040!important}.business-sub{display:block;color:#a098ad;font-size:9px;margin-top:4px;max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
         .status-badge{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border-radius:20px;font-size:9px;font-weight:800}
         .status-badge:before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
-        .status-active{background:#e8f8f0;color:#178a5b}.status-suspended{background:#fff2e4;color:#b4751b}
+        .status-confirm-box{margin-top:10px;padding:10px;border:1px solid #d9b66b;border-radius:10px;background:#fff9e9;min-width:190px}.status-confirm-box strong{display:block;font-size:12px;color:#49360f}.status-confirm-box small{display:block;margin:5px 0 8px;color:#66552f;line-height:1.4}.status-active{background:#e8f8f0;color:#178a5b}.status-suspended{background:#fff2e4;color:#b4751b}
         .table-actions{display:flex;gap:6px;white-space:nowrap}.table-actions button{border:1px solid #e9e3f0;background:white;border-radius:7px;padding:7px 8px;font-size:9px;font-weight:700;cursor:pointer;color:#6740a7}.table-actions button.danger{color:#b42318}.table-actions button:disabled{opacity:.5;cursor:wait}
         .empty-state{text-align:center;color:#9288a0;font-size:11px;padding:30px 10px}
         .analytics-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:15px}.big-total{font-size:40px;font-weight:900;margin:25px 0 4px}.analytics-grid .surface-card>b{font-size:11px}
@@ -691,7 +693,7 @@ export default function Admin() {
   );
 }
 
-function BusinessTable({ businesses, loading, deletingId, onToggle, onDelete }: {
+function BusinessTable({ businesses, loading, deletingId, onToggle, pendingStatusBusinessId, onConfirmToggle, onCancelToggle, onDelete }: {
   businesses: Business[];
   loading: boolean;
   deletingId: string | null;
@@ -710,7 +712,7 @@ function BusinessTable({ businesses, loading, deletingId, onToggle, onDelete }: 
           <td>{business.phone || "—"}<span className="business-sub">{business.opening_hours || "Hours not added"}</span></td>
           <td>{new Date(business.created_at).toLocaleDateString()}</td>
           <td><span className={active ? "status-badge status-active" : "status-badge status-suspended"}>{active ? "Active" : "Suspended"}</span></td>
-          <td><div className="table-actions"><button disabled={deletingId === business.id} onClick={() => onToggle(business)}>{active ? "Suspend" : "Reactivate"}</button><button className="danger" disabled={deletingId === business.id} onClick={() => onDelete(business)}>{deletingId === business.id ? "Working…" : "Delete"}</button></div></td>
+          <td><div className="table-actions"><button disabled={deletingId === business.id || pendingStatusBusinessId !== null} onClick={() => onToggle(business)}>{active ? "Suspend" : "Reactivate"}</button><button className="danger" disabled={deletingId === business.id} onClick={() => onDelete(business)}>{deletingId === business.id ? "Working…" : "Delete"}</button></div>{pendingStatusBusinessId === business.id && <div className="status-confirm-box"><strong>{active ? "Suspend" : "Reactivate"} {business.business_name}?</strong><small>{active ? "Public QR check-ins and new customer activity will stop." : "Public QR check-ins and customer activity will resume."} This action can be reversed.</small><div className="table-actions"><button disabled={deletingId === business.id} onClick={onConfirmToggle}>{deletingId === business.id ? "Working…" : "Yes, Confirm"}</button><button onClick={onCancelToggle}>Cancel</button></div></div>}</td>
         </tr>;
       })}</tbody>
     </table></div>
