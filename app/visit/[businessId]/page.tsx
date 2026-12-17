@@ -2,7 +2,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { supabase } from "@/lib/supabase";
 
 type BusinessInfo = { id: string; business_name: string; logo_url: string | null; address?: string | null; phone?: string | null; opening_hours?: string | null; instagram_url?: string | null; google_reviews_url?: string | null; };
 
@@ -39,14 +38,27 @@ export default function VisitPage() {
     if (cleanName.length < 2) { setMessage("Apna Sahi Naam Dalein."); return; }
     if (digits.length < 10 || digits.length > 15) { setMessage("Sahi Mobile Number Dalein."); return; }
     setLoading(true); setMessage("");
-    const { error } = await supabase.rpc("giftora_request_visit", {
-      p_business_id: businessId,
-      p_customer_name: cleanName,
-      p_customer_phone: cleanPhone
-    });
-    setLoading(false);
-    if (error) { setMessage("Visit Request Submit Nahi Hui. " + error.message); return; }
-    setSubmitted(true);
+    try {
+      const response = await fetch("/api/visit-request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          businessId,
+          customerName: cleanName,
+          customerPhone: cleanPhone
+        })
+      });
+      const result = await response.json().catch(() => ({}));
+      setLoading(false);
+      if (!response.ok) {
+        setMessage(result.error || "Visit Request Submit Nahi Hui. Please Try Again.");
+        return;
+      }
+      setSubmitted(true);
+    } catch {
+      setLoading(false);
+      setMessage("Network Problem. Please Try Again.");
+    }
   }
 
   return <main className="auth"><section className="panel">
