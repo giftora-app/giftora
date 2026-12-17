@@ -110,14 +110,21 @@ export default function CustomerPinLogin() {
           const activeUnlock=Boolean(r.unlocked_at)&&!r.expired&&journeyVisits>=total;
           const progress=activeUnlock?total:Math.min(total,journeyVisits);
           const rewardClaimed=r.redeemed_count>0&&journeyVisits===0&&!activeUnlock;
-          const isCoffeeReward=/coffee|cappuccino|latte/i.test(r.reward_name+" "+(r.description||""));
+          const rewardText=(r.reward_name+" "+(r.description||"")).toLowerCase();
+           const rewardVisual=
+             /coffee|cappuccino|latte|espresso|chai|tea/.test(rewardText)?{src:"https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=1200&q=85",label:"☕ YOUR DRINK REWARD"}:
+             /pizza/.test(rewardText)?{src:"https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=1200&q=85",label:"🍕 YOUR PIZZA REWARD"}:
+             /burger/.test(rewardText)?{src:"https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=1200&q=85",label:"🍔 YOUR BURGER REWARD"}:
+             /momo|dumpling/.test(rewardText)?{src:"https://images.unsplash.com/photo-1563245372-f21724e3856d?auto=format&fit=crop&w=1200&q=85",label:"🥟 YOUR FOOD REWARD"}:
+             /salon|haircut|hair cut|hair spa|facial|manicure|pedicure|beauty|makeup|shave/.test(rewardText)?{src:"https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1200&q=85",label:"💇 YOUR SALON REWARD"}:
+             /grocery|ration|kirana|vegetable|fruit|atta|rice|dal|oil|monthly items/.test(rewardText)?{src:"https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1200&q=85",label:"🛒 YOUR STORE REWARD"}:null;
           return <article className="reward-card" key={r.id}>
             <div className="reward-title"><div><span className="pill">{r.expired?"REWARD EXPIRED":activeUnlock?"REWARD UNLOCKED":rewardClaimed?"REWARD REDEEMED":"YOUR NEXT GIFT"}</span><h3>{r.reward_name}</h3></div><span className="reward-emoji">{activeUnlock?"🏆":rewardClaimed?"🎉":"🎁"}</span></div>
             {r.description&&<p className="description">{r.description}</p>}
-            {isCoffeeReward&&<><img className="reward-photo" src="https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=1200&q=85" alt="Freshly prepared coffee reward"/><span className="reward-photo-label">☕ YOUR FREE COFFEE</span></>}
+            {rewardVisual&&<><img className="reward-photo" src={rewardVisual.src} alt={rewardVisual.label} loading="lazy"/><span className="reward-photo-label">{rewardVisual.label}</span></>}
             <div className="box-grid">{Array.from({length:total},(_,i)=><div className={`gift-box ${i<progress?"done":""}`} key={i}><span className="box-icon">{i<progress?"🎁":"🔒"}</span><span className="box-number">{i<progress?"Done":"Visit "+(i+1)}</span></div>)}</div>
             <div className="progress-label"><span>Reward Progress</span><span>{progress}/{total} Visits</span></div><div className="progress-row"><div className="track"><div className="fill" style={{width:(progress/total*100)+"%"}}/></div></div>
-            <p className="hint">{rewardClaimed ? "🎉 Aapka Reward Mil Gaya Hai! Dhanyavaad." : challengeExpired ? "⏰ Aapka Gift Challenge Expire Ho Gaya Hai." : progress>=total ? (isCoffeeReward ? "🎉 Congratulations! Your Free Coffee Is Ready!" : "🎉 Congratulations! Your Reward Is Ready!") : "Bas "+(total-progress)+" Aur Visit, Phir Gift Unlock Hoga!"}</p>
+            <p className="hint">{rewardClaimed ? "🎉 Aapka Reward Mil Gaya Hai! Dhanyavaad." : challengeExpired ? "⏰ Aapka Gift Challenge Expire Ho Gaya Hai." : progress>=total ? "🎉 Congratulations! Your Reward Is Ready!" : "Bas "+(total-progress)+" Aur Visit, Phir Gift Unlock Hoga!"}</p>
             {journey && !rewardClaimed && <p className="description">Challenge Expiry: {prettyDate(journey.expires_at)}</p>}
           </article>;
         })}
