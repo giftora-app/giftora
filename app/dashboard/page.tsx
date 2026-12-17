@@ -159,7 +159,6 @@ export default function Dashboard() {
     const visitUrl = window.location.origin + "/visit/" + data.id;
     try { setQrImage(await QRCode.toDataURL(visitUrl, { width: 280, margin: 2, errorCorrectionLevel: "H" })); } catch { setQrImage(""); }
     setNeedsSetup(false);
-    setMessage("Aapka Business Dashboard Ready Hai.");
     const [customers, visits, redeemed, rewardRows, pendingRows, customerRows] = await Promise.all([
       supabase.from("customers").select("id", { count: "exact", head: true }).eq("business_id", data.id),
       supabase.from("visits").select("id,customer_id,bill_amount,visit_date", { count: "exact" }).eq("business_id", data.id),
@@ -183,8 +182,6 @@ export default function Dashboard() {
       setMessage("Dashboard Data Access Error — " + countErrors.join(" | "));
     } else if (customers.count === 0 && visits.count === 0) {
       setMessage("Dashboard Ready Hai. Abhi Is Business Ke Liye Koi Approved Visit Record Nahi Mila.");
-    } else {
-      setMessage("Aapka Business Dashboard Ready Hai.");
     }
     if (rewardRows.error) setMessage("Rewards Load Nahi Hue: " + rewardRows.error.message);
     else setRewards((rewardRows.data ?? []) as Reward[]);
@@ -640,7 +637,7 @@ export default function Dashboard() {
             <div className="owner-sidebar-foot"><span className="owner-online-dot"></span>Business Account Active</div>
           </aside>
           <div className="owner-content">
-            <div className="owner-section-heading"><div><span className="owner-section-kicker">GIFTORA BUSINESS</span><h2>{({ overview: "Dashboard Overview", customers: "Customer Management", rewards: "Reward Settings", profile: "Business Profile", qr: "Your Business QR Code", support: "Support & Notifications" } as Record<string,string>)[activeSection]}</h2><p>{({ overview: "Aapke Business Ka Performance Aur Activity.", customers: "Visit Requests, Customer PIN Aur Reward Redemption Manage Karein.", rewards: "Apne Customers Ke Liye Visit-Based Rewards Banayein Aur Manage Karein.", profile: "Business Ki Basic Information Aur Online Details Update Karein.", qr: "Customer Is QR Ko Scan Karke Aapke Business Se Connect Honge.", support: "GIFTORA Team Se Help Aur Important Updates Yahan Milega." } as Record<string,string>)[activeSection]}</p></div></div>
+            <div className="owner-section-heading"><div><span className="owner-section-kicker">GIFTORA BUSINESS</span><h2>{({ overview: "Dashboard Overview", customers: "Customer Management", rewards: "Reward Settings", profile: "Business Profile", qr: "Your Business QR Code", support: "Support & Notifications" } as Record<string,string>)[activeSection]}</h2><p>{({ overview: "", customers: "Visit Requests, Customer PIN Aur Reward Redemption Manage Karein.", rewards: "Apne Customers Ke Liye Visit-Based Rewards Banayein Aur Manage Karein.", profile: "Business Ki Basic Information Aur Online Details Update Karein.", qr: "Customer Is QR Ko Scan Karke Aapke Business Se Connect Honge.", support: "GIFTORA Team Se Help Aur Important Updates Yahan Milega." } as Record<string,string>)[activeSection]}</p></div></div>
             {activeSection === "overview" && <section className="stats dashboard-stats">
           <article><span>Total Customers</span><strong>{stats.customers}</strong></article>
           <article><span>Total Visits</span><strong>{stats.visits}</strong></article>
