@@ -4,6 +4,18 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 
+function formatMessageTime(value?: string | null) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const seconds = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
+  if (seconds < 10) return "Just Now";
+  const ranges: [number, Intl.RelativeTimeFormatUnit, number][] = [[60,"second",1],[3600,"minute",60],[86400,"hour",3600],[604800,"day",86400],[2629800,"week",604800],[31557600,"month",2629800],[Infinity,"year",31557600]];
+  const [,unit,divisor] = ranges.find(([limit]) => seconds < limit)!;
+  return new Intl.RelativeTimeFormat("en", { numeric: "auto" }).format(-Math.max(1,Math.floor(seconds/divisor)),unit);
+}
+
+
 type Business = {
   id: string;
   business_name: string;
@@ -488,7 +500,7 @@ export default function Admin() {
             <div className="privacy-callout"><b>Privacy Protected</b><p>Ticket Content Wahi Hai Jo Business Owner Ne Khud Support Ke Liye Bheja Hai. Customer Personal Records Yahan Load Nahi Hote.</p></div>
             {supportTickets.length === 0 ? <div className="empty-state">Abhi Koi Support Ticket Nahi Aaya.</div> : supportTickets.map((t:any) => <article className="module-row" key={t.ticket_id}>
               <div className="module-row-head"><b>{t.subject}</b><span className="status-badge status-active">{t.status}</span></div>
-              <small>{t.business_name} · {new Date(t.created_at).toLocaleString()}</small><p>{t.message}</p>{t.admin_reply && <p><b>GIFTORA Reply:</b> {t.admin_reply}</p>}{t.owner_reply && <p><b>Owner Reply:</b> {t.owner_reply}</p>}
+              <small>{t.business_name} · {new Date(t.created_at).toLocaleString()}</small><p>{t.message}</p><small title={t.created_at ? new Date(t.created_at).toLocaleString() : ""}>{formatMessageTime(t.created_at)}</small>{t.admin_reply && <><p><b>GIFTORA Reply:</b> {t.admin_reply}</p><small title={t.admin_reply_at ? new Date(t.admin_reply_at).toLocaleString() : ""}>GIFTORA Support · {formatMessageTime(t.admin_reply_at)}</small></>}{t.owner_reply && <><p><b>Owner Reply:</b> {t.owner_reply}</p><small title={t.owner_reply_at ? new Date(t.owner_reply_at).toLocaleString() : ""}>{formatMessageTime(t.owner_reply_at)}</small></>}
               <div className="module-actions"><button disabled={moduleBusy} onClick={() => updateSupportTicket(t.ticket_id,"in_progress")}>In Progress</button><button disabled={moduleBusy} onClick={() => updateSupportTicket(t.ticket_id,"resolved")}>Resolve</button><button disabled={moduleBusy} onClick={() => updateSupportTicket(t.ticket_id,"closed")}>Close</button></div>
             </article>)}
             {moduleMessage && <p className="module-note" role="status">{moduleMessage}</p>}
