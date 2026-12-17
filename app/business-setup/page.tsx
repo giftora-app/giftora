@@ -5,6 +5,8 @@ import { supabase } from "@/lib/supabase";
 
 export default function BusinessSetup() {
   const [businessName, setBusinessName] = useState("");
+  const [businessType, setBusinessType] = useState("cafe");
+  const [customBusinessType, setCustomBusinessType] = useState("");
   const [address, setAddress] = useState("");
   const [phone, setPhone] = useState("");
   const [instagram, setInstagram] = useState("");
@@ -68,6 +70,7 @@ export default function BusinessSetup() {
     const { data: created, error } = await supabase.from("businesses").insert({
       owner_id: user.id,
       business_name: businessName.trim(),
+      business_type: businessType === "other" ? customBusinessType.trim() : businessType,
       address: address.trim(),
       phone: phone.trim(),
       instagram_url: instagram.trim() || null,
@@ -110,7 +113,7 @@ export default function BusinessSetup() {
         <label>Business logo (optional)<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e => setLogoFile(e.target.files?.[0] ?? null)} /></label>
         <small>PNG, JPG ya WEBP image; maximum 2 MB.</small>
         <label>Business name<input required value={businessName} onChange={e => setBusinessName(e.target.value)} placeholder="e.g. T3 Cafe & Restaurant" /></label>
-        <label>Address<input required value={address} onChange={e => setAddress(e.target.value)} placeholder="Business address" /></label>
+        <label>Business Type<select required value={businessType} onChange={e => setBusinessType(e.target.value)}><option value="cafe">Cafe</option><option value="restaurant">Restaurant</option><option value="salon">Salon</option><option value="kirana">Kirana / Grocery Store</option><option value="clothing">Clothing / Boutique</option><option value="mobile_shop">Mobile Shop</option><option value="electronics">Electronics Store</option><option value="gym">Gym / Fitness</option><option value="medical_store">Medical Store</option><option value="other">Other</option></select></label>{businessType === "other" && <label>Enter Business Type<input required value={customBusinessType} onChange={e => setCustomBusinessType(e.target.value)} placeholder="e.g. Tagra Shop" /></label>}\n        <label>Address<input required value={address} onChange={e => setAddress(e.target.value)} placeholder="Business address" /></label>
         <label>Phone number<input required type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="Contact number" /></label>
         <label>Instagram link (optional)<input type="url" value={instagram} onChange={e => setInstagram(e.target.value)} placeholder="Paste Instagram link if available" /></label>
         <label>Google Reviews link (optional)<input type="url" value={googleReviews} onChange={e => setGoogleReviews(e.target.value)} placeholder="Paste Google Reviews link if available" /></label>
