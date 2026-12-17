@@ -41,6 +41,8 @@ type Reward = {
   description: string | null;
   category: string;
   validity_days: number;
+  start_date: string | null;
+  end_date: string | null;
   terms_conditions: string | null;
   photo_mode: string;
   photo_url: string | null;
@@ -70,6 +72,9 @@ export default function Dashboard() {
   const [rewardDescription, setRewardDescription] = useState("");
   const [rewardCategory, setRewardCategory] = useState("Food");
   const [rewardValidityDays, setRewardValidityDays] = useState("15");
+  const todayDate = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+  const [rewardStartDate, setRewardStartDate] = useState(todayDate);
+  const [rewardEndDate, setRewardEndDate] = useState(todayDate);
   const [rewardTerms, setRewardTerms] = useState("");
   const [rewardPhotoMode, setRewardPhotoMode] = useState("none");
   const [rewardPhotoFile, setRewardPhotoFile] = useState<File | null>(null);
@@ -98,6 +103,8 @@ export default function Dashboard() {
   const [editRewardDescription, setEditRewardDescription] = useState("");
   const [editRewardCategory, setEditRewardCategory] = useState("Food");
   const [editRewardValidityDays, setEditRewardValidityDays] = useState("15");
+  const [editRewardStartDate, setEditRewardStartDate] = useState(todayDate);
+  const [editRewardEndDate, setEditRewardEndDate] = useState(todayDate);
   const [editRewardTerms, setEditRewardTerms] = useState("");
   const [editRewardPhotoMode, setEditRewardPhotoMode] = useState("none");
   const [editRewardPhotoFile, setEditRewardPhotoFile] = useState<File | null>(null);
@@ -148,12 +155,11 @@ export default function Dashboard() {
     try { setQrImage(await QRCode.toDataURL(visitUrl, { width: 280, margin: 2, errorCorrectionLevel: "H" })); } catch { setQrImage(""); }
     setNeedsSetup(false);
     setMessage("Aapka Business Dashboard Ready Hai.");
-    const [customers, visits, redeemed, rewardRows, offersRows, pendingRows, customerRows] = await Promise.all([
+    const [customers, visits, redeemed, rewardRows, pendingRows, customerRows] = await Promise.all([
       supabase.from("customers").select("id", { count: "exact", head: true }).eq("business_id", data.id),
       supabase.from("visits").select("id,bill_amount", { count: "exact" }).eq("business_id", data.id),
       supabase.from("reward_redemptions").select("id", { count: "exact", head: true }).eq("business_id", data.id),
-      supabase.from("rewards").select("id,reward_name,visits_required,description,category,validity_days,terms_conditions,photo_mode,photo_url,active").eq("business_id", data.id).order("visits_required", { ascending: true }),
-      supabase.from("business_offers").select("id,offer_name,description,offer_type,start_date,end_date,terms_conditions,is_active,created_at").eq("business_id", data.id).order("created_at", { ascending: false }),
+      supabase.from("rewards").select("id,reward_name,visits_required,description,category,validity_days,start_date,end_date,terms_conditions,photo_mode,photo_url,active").eq("business_id", data.id).order("visits_required", { ascending: true }),
       supabase.from("pending_visits").select("id,customer_name,customer_phone,created_at").eq("business_id", data.id).eq("status", "pending").order("created_at", { ascending: true }),
       supabase.from("customers").select("id,name,phone").eq("business_id", data.id).order("created_at", { ascending: true })
     ]);
@@ -177,8 +183,6 @@ export default function Dashboard() {
     }
     if (rewardRows.error) setMessage("Rewards Load Nahi Hue: " + rewardRows.error.message);
     else setRewards((rewardRows.data ?? []) as Reward[]);
-    if (offersRows.error) setMessage("Offers Load Nahi Hue: " + offersRows.error.message);
-    else setOffers((offersRows.data ?? []) as BusinessOffer[]);
     if (!pendingRows.error) setPendingVisits((pendingRows.data ?? []) as PendingVisit[]);
     else setMessage("Visit Requests Load Nahi Hui: " + pendingRows.error.message);
     if (!customerRows.error) setCustomersList((customerRows.data ?? []) as Customer[]);
@@ -313,7 +317,7 @@ export default function Dashboard() {
     if (!supabase || !business) return;
     const required = Number(visitsRequired);
     const validity = Number(rewardValidityDays);
-    if (!rewardName.trim() || !Number.isInteger(required) || required < 1 || required > 100 || !Number.isInteger(validity) || validity < 1 || validity > 100) {
+    if (!rewardName.trim() || !Number.isInteger(required) || required < 1 || required > 100 || !Number.isInteger(validity) || validity < 1 || validity > 100 || !rewardStartDate || !rewardEndDate || rewardEndDate < rewardStartDate) {
       setMessage("Reward Name Aur 1 Se 100 Tak Visits Ki Sankhya Dalein.");
       return;
     }
@@ -334,6 +338,8 @@ export default function Dashboard() {
       description: rewardDescription.trim() || null,
       category: rewardCategory,
       validity_days: validity,
+      start_date: rewardStartDate,
+      end_date: rewardEndDate,
       terms_conditions: rewardTerms.trim() || null,
       photo_mode: rewardPhotoMode,
       photo_url: photoUrl,
@@ -347,6 +353,7 @@ export default function Dashboard() {
     setRewardDescription("");
     setRewardCategory("Food");
     setRewardValidityDays("15");
+    setRewardStartDate(todayDate()); setRewardEndDate(todayDate());
     setRewardTerms("");
     setRewardPhotoMode("none");
     setRewardPhotoFile(null);
@@ -361,6 +368,17 @@ export default function Dashboard() {
     setMessage("Reward Status Update Ho Gaya Hai.");
   }
 
+
+  async function deleteReward(reward: Reward) {
+    if (!supabase || !business) return;
+    if (!window.confirm("Are You Sure?")) return;
+    const { error } = await supabase.from("rewards").delete().eq("id", reward.id).eq("business_id", business.id);
+    if (error) { setMessage("Reward Delete Nahi Hua: " + error.message); return; }
+    setRewards(current => current.filter(item => item.id !== reward.id));
+    if (editingRewardId === reward.id) cancelRewardEdit();
+    setMessage("Reward Delete Ho Gaya.");
+  }
+
   function startRewardEdit(reward: Reward) {
     setEditingRewardId(reward.id);
     setEditRewardName(reward.reward_name);
@@ -368,6 +386,7 @@ export default function Dashboard() {
     setEditRewardDescription(reward.description ?? "");
     setEditRewardCategory(reward.category || "Other");
     setEditRewardValidityDays(String(reward.validity_days || 15));
+    setEditRewardStartDate(reward.start_date || todayDate()); setEditRewardEndDate(reward.end_date || todayDate());
     setEditRewardTerms(reward.terms_conditions ?? "");
     setEditRewardPhotoMode(reward.photo_mode || "none");
     setEditRewardPhotoFile(null);
@@ -380,6 +399,7 @@ export default function Dashboard() {
     setEditRewardDescription("");
     setEditRewardCategory("Food");
     setEditRewardValidityDays("15");
+    setEditRewardStartDate(todayDate()); setEditRewardEndDate(todayDate());
     setEditRewardTerms("");
     setEditRewardPhotoMode("none");
     setEditRewardPhotoFile(null);
@@ -390,7 +410,7 @@ export default function Dashboard() {
     if (!supabase || !business || !editingRewardId) return;
     const required = Number(editVisitsRequired);
     const validity = Number(editRewardValidityDays);
-    if (!editRewardName.trim() || !Number.isInteger(required) || required < 1 || required > 100 || !Number.isInteger(validity) || validity < 1 || validity > 100) {
+    if (!editRewardName.trim() || !Number.isInteger(required) || required < 1 || required > 100 || !Number.isInteger(validity) || validity < 1 || validity > 100 || !editRewardStartDate || !editRewardEndDate || editRewardEndDate < editRewardStartDate) {
       setMessage("Reward Name Aur 1 Se 100 Tak Visits Ki Sankhya Dalein.");
       return;
     }
@@ -411,13 +431,15 @@ export default function Dashboard() {
         description: editRewardDescription.trim() || null,
         category: editRewardCategory,
         validity_days: validity,
+        start_date: editRewardStartDate,
+        end_date: editRewardEndDate,
         terms_conditions: editRewardTerms.trim() || null,
         photo_mode: editRewardPhotoMode,
         photo_url: editRewardPhotoMode === "upload" ? photoUrl : null
       })
       .eq("id", editingRewardId)
       .eq("business_id", business.id)
-      .select("id,reward_name,visits_required,description,category,validity_days,terms_conditions,photo_mode,photo_url,active")
+      .select("id,reward_name,visits_required,description,category,validity_days,start_date,end_date,terms_conditions,photo_mode,photo_url,active")
       .single();
     setSavingRewardEdit(false);
     if (error) { setMessage("Reward Edit Nahi Hua: " + error.message); return; }
@@ -571,7 +593,6 @@ export default function Dashboard() {
               { id: "overview", icon: "⌂", label: "Dashboard" },
               { id: "customers", icon: "♙", label: "Customers" },
               { id: "rewards", icon: "✧", label: "Reward Settings" },
-              { id: "offers", icon: "％", label: "Offers & Promotions" },
               { id: "profile", icon: "▣", label: "Business Profile" },
               { id: "qr", icon: "▦", label: "QR Code" },
               { id: "support", icon: "◉", label: "Support & Updates" }
@@ -579,7 +600,7 @@ export default function Dashboard() {
             <div className="owner-sidebar-foot"><span className="owner-online-dot"></span>Business Account Active</div>
           </aside>
           <div className="owner-content">
-            <div className="owner-section-heading"><div><span className="owner-section-kicker">GIFTORA BUSINESS</span><h2>{({ overview: "Dashboard Overview", customers: "Customer Management", rewards: "Reward Settings", offers: "Offers & Promotions", profile: "Business Profile", qr: "Your Business QR Code", support: "Support & Notifications" } as Record<string,string>)[activeSection]}</h2><p>{({ overview: "Aapke Business Ka Performance Aur Activity.", customers: "Visit Requests, Customer PIN Aur Reward Redemption Manage Karein.", rewards: "Apne Customers Ke Liye Visit-Based Rewards Banayein Aur Manage Karein.", offers: "Time-Limited Offers Banayein, Edit Karein Aur Unka Status Manage Karein.", profile: "Business Ki Basic Information Aur Online Details Update Karein.", qr: "Customer Is QR Ko Scan Karke Aapke Business Se Connect Honge.", support: "GIFTORA Team Se Help Aur Important Updates Yahan Milega." } as Record<string,string>)[activeSection]}</p></div></div>
+            <div className="owner-section-heading"><div><span className="owner-section-kicker">GIFTORA BUSINESS</span><h2>{({ overview: "Dashboard Overview", customers: "Customer Management", rewards: "Reward Settings", profile: "Business Profile", qr: "Your Business QR Code", support: "Support & Notifications" } as Record<string,string>)[activeSection]}</h2><p>{({ overview: "Aapke Business Ka Performance Aur Activity.", customers: "Visit Requests, Customer PIN Aur Reward Redemption Manage Karein.", rewards: "Apne Customers Ke Liye Visit-Based Rewards Banayein Aur Manage Karein.", profile: "Business Ki Basic Information Aur Online Details Update Karein.", qr: "Customer Is QR Ko Scan Karke Aapke Business Se Connect Honge.", support: "GIFTORA Team Se Help Aur Important Updates Yahan Milega." } as Record<string,string>)[activeSection]}</p></div></div>
             {activeSection === "overview" && <section className="stats dashboard-stats">
           <article><span>Total Customers</span><strong>{stats.customers}</strong></article>
           <article><span>Total Visits</span><strong>{stats.visits}</strong></article>
@@ -630,6 +651,7 @@ export default function Dashboard() {
             <label>Reward Validity (Days) — 1 Se 100 Din
               <input type="number" min="1" max="100" step="1" value={rewardValidityDays} onChange={e => setRewardValidityDays(e.target.value)} required />
             </label>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 12 }}><label>Reward Start Date<input type="date" value={rewardStartDate} onChange={e => setRewardStartDate(e.target.value)} required /></label><label>Reward End Date<input type="date" min={rewardStartDate} value={rewardEndDate} onChange={e => setRewardEndDate(e.target.value)} required /></label></div>
             <label>Reward Description<input value={rewardDescription} onChange={e => setRewardDescription(e.target.value)} placeholder="Reward Ki Details" /></label>
             <label>Reward Category
               <select value={rewardCategory} onChange={e => setRewardCategory(e.target.value)}>
@@ -654,6 +676,7 @@ export default function Dashboard() {
                 <label>Reward Validity (Days) — 1 Se 100 Din
                   <input type="number" min="1" max="100" step="1" value={editRewardValidityDays} onChange={e => setEditRewardValidityDays(e.target.value)} required />
                 </label>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 12 }}><label>Reward Start Date<input type="date" value={editRewardStartDate} onChange={e => setEditRewardStartDate(e.target.value)} required /></label><label>Reward End Date<input type="date" min={editRewardStartDate} value={editRewardEndDate} onChange={e => setEditRewardEndDate(e.target.value)} required /></label></div>
                 <label>Reward Description<input value={editRewardDescription} onChange={e => setEditRewardDescription(e.target.value)} /></label>
                 <label>Reward Category
                   <select value={editRewardCategory} onChange={e => setEditRewardCategory(e.target.value)}>
@@ -673,6 +696,7 @@ export default function Dashboard() {
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                     <button className="ghost" type="button" onClick={() => startRewardEdit(reward)}>Edit</button>
                     <button className="button" type="button" onClick={() => toggleReward(reward)}>{reward.active ? "Deactivate" : "Activate"}</button>
+              <button className="ghost" type="button" onClick={() => deleteReward(reward)}>Delete</button>
                   </div>
                 </div>
                 <small style={{ display: "block", marginTop: 8 }}>Photo: {reward.photo_mode === "upload" ? "Real Photo" : reward.photo_mode === "giftora" ? "Giftora Photo" : "No Photo"}</small>
@@ -681,48 +705,6 @@ export default function Dashboard() {
               </>}
             </article>)}
           </div>}
-        </section>}
-
-        {activeSection === "offers" && <section className="panel dashboard-panel" style={{ maxWidth: "none", marginTop: 20 }}>
-          <h2>Offers & Promotions</h2>
-          <p>Yahan Aap Apne Business Ke Special Offers Manage Kar Sakte Hain. Ye Visit-Based Rewards Se Alag Hain.</p>
-          <form onSubmit={saveOffer} style={{ display: "grid", gap: 12, maxWidth: 620, marginTop: 16 }}>
-            <h3 style={{ margin: "4px 0" }}>{editingOfferId ? "Edit Offer" : "Create New Offer"}</h3>
-            <label>Offer Name<input value={offerName} onChange={e => setOfferName(e.target.value)} maxLength={100} required placeholder="Example: Weekend Pizza 20% Off" /></label>
-            <label>Offer Type<select value={offerType} onChange={e => setOfferType(e.target.value)}><option>Special Offer</option><option>Discount</option><option>Buy 1 Get 1</option><option>Combo Offer</option><option>Flat Price</option></select></label>
-            <label>Offer Details<textarea value={offerDescription} onChange={e => setOfferDescription(e.target.value)} maxLength={1000} rows={3} placeholder="Offer Ki Details Likhein" /></label>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12 }}>
-              <label>Start Date<input type="date" value={offerStartDate} onChange={e => setOfferStartDate(e.target.value)} required /></label>
-              <label>End Date<input type="date" min={offerStartDate} value={offerEndDate} onChange={e => setOfferEndDate(e.target.value)} required /></label>
-            </div>
-            <label>Terms &amp; Conditions<textarea value={offerTerms} onChange={e => setOfferTerms(e.target.value)} maxLength={1500} rows={2} placeholder="Optional Conditions" /></label>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <button className="button" type="submit" disabled={savingOffer}>{savingOffer ? "Saving..." : editingOfferId ? "Save Changes" : "Create Offer"}</button>
-              {editingOfferId && <button className="ghost" type="button" onClick={resetOfferForm} disabled={savingOffer}>Cancel Edit</button>}
-            </div>
-          </form>
-          <h3 style={{ marginTop: 28 }}>My Offers</h3>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
-            {["Active", "Scheduled", "Expired", "Paused"].map(status => <span key={status} style={{ borderRadius: 18, padding: "6px 10px", background: "#f3edff", color: "#57309a", fontSize: 12, fontWeight: 800 }}>{status}: {offers.filter(offer => offerStatus(offer) === status).length}</span>)}
-          </div>
-          {offers.length === 0 ? <p>Abhi Koi Offer Create Nahi Hua Hai.</p> : <div style={{ display: "grid", gap: 12 }}>
-            {offers.map(offer => {
-              const status = offerStatus(offer);
-              return <article key={offer.id} style={{ border: "1px solid var(--line)", borderRadius: 12, padding: 14 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
-                  <div><b>{offer.offer_name}</b><p style={{ margin: "5px 0" }}>{offer.offer_type} · {offer.start_date} To {offer.end_date}</p><small>{offer.description || "No Additional Details"}</small></div>
-                  <span style={{ borderRadius: 18, padding: "6px 10px", background: status === "Active" ? "#e8f8ed" : "#f3edff", color: status === "Active" ? "#23733d" : "#57309a", fontSize: 12, fontWeight: 800 }}>{status}</span>
-                </div>
-                {offer.terms_conditions && <small style={{ display: "block", marginTop: 8 }}>Terms: {offer.terms_conditions}</small>}
-                <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
-                  <button className="ghost" type="button" onClick={() => startOfferEdit(offer)}>Edit</button>
-                  <button className="button" type="button" onClick={() => toggleOffer(offer)}>{offer.is_active ? "Deactivate" : "Activate"}</button>
-                  <button className="ghost" type="button" onClick={() => deleteOffer(offer)}>Delete</button>
-                </div>
-              </article>;
-            })}
-          </div>}
-          <small style={{ display: "block", marginTop: 16, opacity: .7 }}>Note: Offer Views Aur Redemptions Ki Counting Abhi Enable Nahi Hai. Ye Screen Offer Management Aur Status Ke Liye Hai.</small>
         </section>}
 
         {activeSection === "profile" && <section className="panel dashboard-panel" style={{ maxWidth: "none", marginTop: 20 }}>
