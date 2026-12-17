@@ -344,7 +344,7 @@ export default function Dashboard() {
       photo_mode: rewardPhotoMode,
       photo_url: photoUrl,
       active: true
-    }).select("id,reward_name,visits_required,description,category,validity_days,terms_conditions,photo_mode,photo_url,active").single();
+    }).select("id,reward_name,visits_required,description,category,validity_days,start_date,end_date,terms_conditions,photo_mode,photo_url,active").single();
     setSavingReward(false);
     if (error) { setMessage("Reward Save Nahi Hua: " + error.message); return; }
     setRewards((current) => [...current, data as Reward].sort((a, b) => a.visits_required - b.visits_required));
