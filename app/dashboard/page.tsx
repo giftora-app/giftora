@@ -4,6 +4,20 @@ import Link from "next/link";
 import QRCode from "qrcode";
 import { supabase } from "@/lib/supabase";
 
+function getRewardCategories(type?: string | null) {
+  const key = (type || "other").toLowerCase().replace(/[\s/-]+/g, "_");
+  const groups: Record<string, string[]> = {
+    cafe: ["Food", "Drink", "Discount", "Other"], restaurant: ["Food", "Drink", "Combo Meal", "Discount", "Other"],
+    salon: ["Haircut", "Hair Spa", "Facial", "Grooming", "Discount", "Other"],
+    kirana: ["Grocery", "Household Items", "Daily Needs", "Discount", "Other"], grocery: ["Grocery", "Household Items", "Daily Needs", "Discount", "Other"],
+    clothing: ["Clothing", "Accessories", "Shopping Voucher", "Discount", "Other"], boutique: ["Clothing", "Accessories", "Shopping Voucher", "Discount", "Other"],
+    mobile_shop: ["Mobile Accessories", "Mobile Service", "Electronics", "Discount", "Other"], electronics: ["Electronics", "Accessories", "Repair Service", "Discount", "Other"],
+    gym: ["Personal Training", "Fitness Session", "Supplement", "Discount", "Other"],
+    medical_store: ["Healthcare Products", "Wellness Products", "Discount", "Other"], pharmacy: ["Healthcare Products", "Wellness Products", "Discount", "Other"]
+  };
+  return groups[key] || ["Product", "Service", "Discount", "Other"];
+}
+
 function formatMessageTime(value?: string | null) {
   if (!value) return "";
   const date = new Date(value);
@@ -23,6 +37,7 @@ function formatMessageTime(value?: string | null) {
 type Business = {
   id: string;
   business_name: string;
+  business_type: string;
   address: string | null;
   phone: string | null;
   owner_name: string | null;
@@ -75,6 +90,8 @@ export default function Dashboard() {
   const [visitsRequired, setVisitsRequired] = useState("6");
   const [rewardDescription, setRewardDescription] = useState("");
   const [rewardCategory, setRewardCategory] = useState("Food");
+  const [settingsBusinessType, setSettingsBusinessType] = useState("cafe");
+  const [customBusinessType, setCustomBusinessType] = useState("");
   const [rewardValidityDays, setRewardValidityDays] = useState("15");
   const todayDate = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
   const [rewardStartDate, setRewardStartDate] = useState(todayDate);
@@ -131,7 +148,7 @@ export default function Dashboard() {
     if (!supabase) return;
     const { data, error } = await supabase
       .from("businesses")
-      .select("id,business_name,address,phone,owner_name,owner_phone,opening_hours,logo_url,instagram_url,google_reviews_url,minimum_bill_amount,account_status")
+      .select("id,business_name,business_type,address,phone,owner_name,owner_phone,opening_hours,logo_url,instagram_url,google_reviews_url,minimum_bill_amount,account_status")
       .eq("owner_id", userId)
       .maybeSingle();
     if (error) {
@@ -542,11 +559,11 @@ export default function Dashboard() {
     e.preventDefault();
     if (!supabase || !business || savingSettings) return;
     const validUrl = (value: string) => !value.trim() || /^https:\/\//i.test(value.trim());
-    if (settingsBusinessName.trim().length < 2) { setMessage("Business Ka Sahi Naam Dalein."); return; }
+    if (settingsBusinessName.trim().length < 2) { setMessage("Business Ka Sahi Naam Dalein."); return; }\n    if (settingsBusinessType === "other" && customBusinessType.trim().length < 2) { setMessage("Business Type Ka Naam Dalein."); return; }
     if (!validUrl(instagramUrl) || !validUrl(googleReviewsUrl)) { setMessage("Instagram Aur Google Reviews Ke Liye Valid https:// Link Dalein."); return; }
     setSavingSettings(true);
     const updates = {
-      business_name: settingsBusinessName.trim(),
+      business_name: settingsBusinessName.trim(),\n      business_type: settingsBusinessType === "other" ? (customBusinessType.trim() || "other") : settingsBusinessType,
       address: businessAddress.trim() || null,
       phone: businessPhone.trim() || null,
       owner_name: ownerName.trim() || null,
@@ -828,7 +845,7 @@ export default function Dashboard() {
           <form onSubmit={saveOwnerSettings} style={{ display: "grid", gap: 12, maxWidth: 600, marginTop: 16 }}>
             <h3 style={{ margin: "8px 0 0" }}>Business Details</h3>
             <label>Business Name<input required minLength={2} value={settingsBusinessName} onChange={e => setSettingsBusinessName(e.target.value)} placeholder="Cafe / Restaurant / Salon Name" /></label>
-            <label>Business Address<input value={businessAddress} onChange={e => setBusinessAddress(e.target.value)} placeholder="Business Address" /></label>
+            <label>Business Type<select value={settingsBusinessType} onChange={e => setSettingsBusinessType(e.target.value)}><option value="cafe">Cafe</option><option value="restaurant">Restaurant</option><option value="salon">Salon</option><option value="kirana">Kirana / Grocery Store</option><option value="clothing">Clothing / Boutique</option><option value="mobile_shop">Mobile Shop</option><option value="electronics">Electronics Store</option><option value="gym">Gym / Fitness</option><option value="medical_store">Medical Store</option><option value="other">Other</option></select></label>{settingsBusinessType === "other" && <label>Enter Business Type<input required value={customBusinessType} onChange={e => setCustomBusinessType(e.target.value)} placeholder="e.g. Tagra Shop" /></label>}\n            <label>Business Address<input value={businessAddress} onChange={e => setBusinessAddress(e.target.value)} placeholder="Business Address" /></label>
             <label>Business Contact Number<input type="tel" value={businessPhone} onChange={e => setBusinessPhone(e.target.value)} placeholder="Business Contact Number" /></label>
             <label>Opening Hours<input value={openingHours} onChange={e => setOpeningHours(e.target.value)} placeholder="Example: 10 AM - 10 PM" /></label>
             <label>Instagram Link<input type="url" value={instagramUrl} onChange={e => setInstagramUrl(e.target.value)} placeholder="https://www.instagram.com/yourpage/" /></label>
