@@ -48,35 +48,37 @@ export default function CustomerPinLogin() {
   const currentCycleHistory=business && journey ? business.visit_history.slice(0,journeyVisits) : [];
   return <main className="giftora-page">
     <style jsx>{`
-      .giftora-page{min-height:100vh;background:linear-gradient(180deg,#eee2ff 0%,#faf7ff 48%,#f3eaff 100%);color:#24134e;padding-bottom:28px}
-      .topbar{background:linear-gradient(110deg,#26005f,#5200a9 58%,#26005f);color:white;padding:18px clamp(16px,4vw,42px);display:flex;align-items:center;justify-content:space-between;gap:14px;border-radius:0 0 28px 28px;box-shadow:0 8px 24px #4b168b35}
-      .brand-wrap{display:flex;align-items:center;gap:12px}.brand-gift{width:38px;height:38px;object-fit:cover;border-radius:11px;filter:drop-shadow(0 3px 5px #0005);flex:0 0 auto}.brand{font-size:clamp(25px,5vw,38px);font-weight:900;letter-spacing:1px}.tagline{font-size:13px;opacity:.9;letter-spacing:1px}
-      .profile{display:flex;align-items:center;gap:10px;background:#ffffff1c;border:1px solid #ffffff35;border-radius:30px;padding:9px 14px;font-size:13px}.profile-icon{width:34px;height:34px;border-radius:50%;background:#ffffff25;display:grid;place-items:center;font-size:20px}
-      .logout{border:1px solid #ffffff75;background:#ffffff16;color:white;border-radius:22px;padding:9px 15px;font-weight:700;cursor:pointer}
-      .content{max-width:900px;margin:22px auto;padding:0 15px}
-      .hero{background:linear-gradient(110deg,#350078,#7200d2 55%,#32006e);border-radius:25px;padding:25px 24px;color:white;display:flex;align-items:center;gap:22px;box-shadow:0 10px 25px #5715a333;overflow:hidden}
-      .hero-icon{font-size:76px;line-height:1;filter:drop-shadow(0 5px 8px #16002c99)}.hero h1{font-size:clamp(23px,4vw,34px);margin:0 0 7px;font-weight:900}.hero h1 span{color:#ffe45e}.hero p{margin:0;font-size:15px;opacity:.94}
-      .business-line{display:flex;align-items:center;gap:10px;margin:15px 3px 0;color:#4b278b;font-weight:700}.business-line img{width:38px;height:38px;object-fit:cover;border-radius:50%;background:white;border:2px solid white}
-      .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}.stat{background:#fff;border:1px solid #e5d5ff;border-radius:17px;padding:14px;text-align:center;box-shadow:0 4px 14px #52238c0d}.stat span{display:block;font-size:12px;color:#745b9e;margin-bottom:5px}.stat strong{font-size:20px;color:#42118a}.stat .date{font-size:14px}
-      .reward-panel,.history{background:#fff;border:1px solid #dfcaff;border-radius:24px;padding:20px;margin-top:18px;box-shadow:0 8px 22px #4b198b12}
-      .reward-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}.reward-head h2,.history h2{margin:0;font-size:23px;color:#35106f}.reward-head p,.history>p{margin:5px 0 0;color:#765f9a;font-size:13px}.reward-count{background:#f0e2ff;color:#4b168d;border-radius:24px;padding:10px 14px;font-weight:800;white-space:nowrap;font-size:14px}
-      .reward-card{border:1px solid #e2d2ff;background:linear-gradient(135deg,#fff 0%,#f8f2ff 62%,#fffaf0 100%);border-radius:20px;padding:17px;margin-top:13px}
-      .reward-title{display:flex;align-items:center;justify-content:space-between;gap:12px}.reward-title h3{margin:6px 0 0;font-size:22px;color:#291052}.pill{font-size:11px;letter-spacing:.5px;font-weight:900;color:#5425a2;background:#eee4ff;border-radius:20px;padding:6px 10px}.reward-emoji{font-size:34px}.description{margin:8px 0;color:#705a91;font-size:13px}
-      .box-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;margin:18px 0 15px}
-      .gift-box{min-width:0;text-align:center;border-radius:13px;padding:9px 2px 7px;border:1px solid #ded5e9;background:linear-gradient(145deg,#f1eff5,#fff);color:#6d6478}
-      .gift-box.done{background:linear-gradient(145deg,#eadcff,#fff7e7);border-color:#c6a8ff;color:#4a168e;box-shadow:0 3px 9px #6840a21a}
-      .box-icon{display:block;font-size:clamp(20px,4vw,32px);line-height:1.25}.box-number{display:block;font-size:12px;font-weight:900;margin-top:3px}
-      .progress-row{display:flex;align-items:center;gap:12px}.track{height:12px;background:#e9dcf8;border-radius:20px;overflow:hidden;flex:1}.fill{height:100%;background:linear-gradient(90deg,#6500c7,#a34bff);border-radius:20px}.progress-number{font-weight:900;color:#42118a;white-space:nowrap}
-      .hint{background:#f0e4ff;color:#4a168e;border-radius:14px;padding:11px 13px;text-align:center;font-weight:700;margin:14px 0 0;font-size:14px}
-      .history-row{display:flex;align-items:center;gap:12px;padding:13px 0;border-top:1px solid #eee5f8}.check{width:34px;height:34px;border-radius:50%;background:#6a12bf;color:white;display:grid;place-items:center;font-size:20px;font-weight:900}.visit-name{font-weight:800;color:#321265}.visit-date{margin-left:auto;color:#6f5a8e;font-size:13px}
+      .giftora-page{min-height:100vh;background:radial-gradient(ellipse at 15% 0%,#e8d7ff 0%,transparent 38%),linear-gradient(180deg,#f5efff 0%,#fff 48%,#f4edff 100%);color:#211044;padding-bottom:30px}
+      .topbar{max-width:980px;margin:auto;padding:16px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+      .brand-wrap{display:flex;align-items:center;gap:10px}.brand-gift{width:38px;height:38px;object-fit:cover;border-radius:11px}.brand{font-size:clamp(25px,5vw,35px);font-weight:950;letter-spacing:1px;color:#4b12a0;line-height:1}.tagline{font-size:10px;color:#7d65a5;letter-spacing:1.4px;margin-top:4px;font-weight:800}
+      .profile{display:flex;align-items:center;gap:9px;color:#4b287e;font-size:12px}.profile-icon{width:34px;height:34px;border-radius:50%;background:#eee3ff;display:grid;place-items:center;font-size:18px}
+      .logout{border:1px solid #d8c4f5;background:#fff;color:#4c159a;border-radius:22px;padding:9px 16px;font-weight:800;cursor:pointer;box-shadow:0 3px 10px #42118a12}
+      .content{max-width:900px;margin:8px auto;padding:0 16px}
+      .hero{background:linear-gradient(112deg,#27005f 0%,#5700a8 58%,#7d21d5 100%);border-radius:27px;padding:23px 24px;color:white;display:flex;align-items:center;gap:17px;box-shadow:0 12px 28px #5715a333;position:relative;overflow:hidden}
+      .hero:after{content:"🎁";position:absolute;right:24px;top:20px;font-size:66px;opacity:.92;filter:drop-shadow(0 8px 10px #16002c70)}
+      .hero-icon{width:92px;height:92px;flex:0 0 92px;border-radius:50%;border:3px solid #ffffffb5;background:#ffffff20;display:grid;place-items:center;font-size:48px;overflow:hidden}
+      .hero-icon img{width:100%;height:100%;object-fit:cover}.hero-copy{min-width:0;position:relative;z-index:1;padding-right:72px}.hero-kicker{font-size:12px;letter-spacing:1.3px;font-weight:900;color:#ffe58a;margin-bottom:7px}.hero h1{font-size:clamp(22px,4vw,33px);margin:0 0 5px;font-weight:950;line-height:1.1;overflow-wrap:anywhere}.hero p{margin:0;font-size:14px;opacity:.92}.hero-phone{font-size:14px;margin-top:8px;font-weight:700}
+      .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:17px 0}.stat{background:#fff;border:1px solid #e6d8fb;border-radius:19px;padding:14px 12px;box-shadow:0 5px 16px #52238c0c;display:flex;align-items:center;gap:10px;min-width:0}.stat-icon{font-size:27px}.stat span{display:block;font-size:12px;color:#765f9e;margin-bottom:4px}.stat strong{font-size:20px;color:#42118a;display:block;overflow-wrap:anywhere}.stat .date{font-size:14px}
+      .reward-panel,.history{background:#fff;border:1px solid #e5d6fa;border-radius:25px;padding:20px;margin-top:17px;box-shadow:0 8px 24px #4b198b10}
+      .reward-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:15px}.reward-head h2,.history h2{margin:0;font-size:25px;color:#35106f;font-weight:950}.reward-head p,.history>p{margin:5px 0 0;color:#765f9a;font-size:14px}.reward-count{background:#f1e7ff;color:#4b168d;border-radius:24px;padding:9px 13px;font-weight:900;white-space:nowrap;font-size:12px}
+      .reward-card{border:1px solid #dfcdfa;background:linear-gradient(135deg,#fff 0%,#f7f0ff 65%,#fff9ec 100%);border-radius:22px;padding:17px;margin-top:13px}
+      .reward-title{display:flex;align-items:center;justify-content:space-between;gap:12px}.reward-title h3{margin:8px 0 0;font-size:27px;color:#291052;font-weight:950}.pill{font-size:10px;letter-spacing:.7px;font-weight:950;color:#5425a2;background:#eee4ff;border-radius:20px;padding:7px 11px}.reward-emoji{font-size:42px}.description{margin:8px 0;color:#705a91;font-size:13px}
+      .box-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:17px 0 15px}
+      .gift-box{min-width:0;text-align:center;border-radius:17px;padding:11px 5px 9px;border:1px solid #ded5e9;background:linear-gradient(145deg,#f1eff5,#fff);color:#6d6478}
+      .gift-box.done{background:linear-gradient(145deg,#eadcff,#fff7e7);border-color:#c6a8ff;color:#4a168e;box-shadow:0 4px 11px #6840a21a}
+      .box-icon{display:block;font-size:clamp(27px,5vw,38px);line-height:1.25}.box-number{display:block;font-size:13px;font-weight:900;margin-top:5px}
+      .progress-label{display:flex;justify-content:space-between;align-items:center;margin:4px 0 8px;font-weight:900;color:#35106f}.progress-row{display:flex;align-items:center;gap:12px}.track{height:12px;background:#e9dcf8;border-radius:20px;overflow:hidden;flex:1}.fill{height:100%;background:linear-gradient(90deg,#6500c7,#a34bff);border-radius:20px}.progress-number{font-weight:950;color:#42118a;white-space:nowrap}
+      .hint{background:#f0e4ff;color:#4a168e;border-radius:15px;padding:12px 13px;text-align:center;font-weight:800;margin:14px 0 0;font-size:14px}
+      .countdown{margin:15px 0;background:#fff;border:1px solid #e4d4fa;border-radius:18px;padding:13px 16px;text-align:center;color:#4d2388;box-shadow:0 4px 14px #4b198b0b}.countdown strong{font-size:12px;letter-spacing:.7px}.countdown-number{font-size:23px;font-weight:950;margin:5px 0}
+      .history-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #eee5f8}.check{width:33px;height:33px;border-radius:50%;background:#6a12bf;color:white;display:grid;place-items:center;font-size:19px;font-weight:900;flex:0 0 auto}.visit-name{font-weight:850;color:#321265}.visit-date{margin-left:auto;color:#6f5a8e;font-size:13px}
       .footer{text-align:center;color:#816da0;font-size:12px;padding:22px}.footer b{color:#5411a2}
       .login-card{max-width:460px;margin:55px auto;background:white;padding:25px;border:1px solid #e2d2ff;border-radius:24px;box-shadow:0 10px 30px #4b198b18}.login-card h1{color:#35106f}.login-card label{display:grid;gap:7px;color:#4c3472;font-weight:700;font-size:14px}.login-card input{width:100%;box-sizing:border-box;padding:13px;border:1px solid #d8c8ed;border-radius:12px;font-size:16px}.login-button{border:0;background:linear-gradient(90deg,#4c00a0,#8500d6);color:white;border-radius:13px;padding:14px;font-weight:800;font-size:16px}
-      @media(max-width:600px){.topbar{padding:14px 13px}.brand-gift{width:30px;height:30px}.brand{font-size:23px}.tagline{font-size:10px}.profile{padding:7px 9px;font-size:11px}.profile-icon{width:29px;height:29px}.hero{padding:21px 17px;gap:13px}.hero-icon{font-size:55px}.hero p{font-size:13px}.stats{gap:7px}.stat{padding:11px 5px}.stat span{font-size:10px}.stat strong{font-size:17px}.stat .date{font-size:11px}.reward-panel,.history{padding:15px}.reward-head h2,.history h2{font-size:20px}.reward-count{font-size:11px;padding:8px}.box-grid{gap:4px}.gift-box{padding:7px 0 6px;border-radius:9px}.box-number{font-size:10px}.reward-card{padding:13px}.visit-date{font-size:11px}}
-      @media(max-width:370px){.profile{display:none}.brand{font-size:21px}.hero-icon{font-size:45px}.box-grid{gap:3px}.box-number{font-size:9px}}
+      @media(max-width:600px){.topbar{padding:14px 13px}.brand-gift{width:32px;height:32px}.brand{font-size:25px}.tagline{font-size:9px}.profile{font-size:10px;gap:6px}.profile-icon{width:29px;height:29px}.logout{padding:8px 11px;font-size:12px}.content{padding:0 12px}.hero{padding:19px 15px;gap:12px;border-radius:22px}.hero-icon{width:70px;height:70px;flex-basis:70px;font-size:37px}.hero:after{font-size:48px;right:12px;top:13px}.hero-copy{padding-right:42px}.hero-kicker{font-size:10px}.hero h1{font-size:22px}.hero p,.hero-phone{font-size:12px}.stats{gap:7px}.stat{padding:11px 7px;gap:6px;border-radius:15px;display:block;text-align:center}.stat-icon{font-size:22px}.stat span{font-size:10px}.stat strong{font-size:17px}.stat .date{font-size:11px}.reward-panel,.history{padding:15px;border-radius:21px}.reward-head h2,.history h2{font-size:21px}.reward-head p,.history>p{font-size:12px}.reward-count{font-size:10px;padding:8px}.reward-card{padding:13px}.reward-title h3{font-size:23px}.reward-emoji{font-size:34px}.gift-box{padding:9px 2px 8px;border-radius:13px}.box-number{font-size:11px}.visit-date{font-size:11px}.countdown-number{font-size:20px}}
+      @media(max-width:370px){.profile{display:none}.hero-icon{width:58px;height:58px;flex-basis:58px}.hero h1{font-size:19px}.box-grid{gap:5px}}
     `}</style>
     <header className="topbar">
-      <div className="brand-wrap">{business?.logo_url ? <img src={business.logo_url} alt={business.business_name+" Logo"} style={{width:42,height:42,objectFit:"contain",borderRadius:12,background:"#fff",padding:3}} /> : <img className="brand-gift" src="/giftora-icon.svg" alt="GIFTORA" />}<div><div className="brand">{business?.business_name || "GIFTORA"}</div><div className="tagline">{business ? "Your Rewards & Visits" : "Visit • Collect • Win"}</div>{business && <div style={{fontSize:10,opacity:.78,marginTop:3}}>Powered By GIFTORA</div>}</div></div>
-      {data&&<><div className="profile"><span className="profile-icon">👤</span><span>{business?.business_name||"Customer"}<br/><small>{data.phone}</small></span></div><button className="logout" onClick={()=>{setData(null);setPin("");setMessage("");}}>Logout</button></>}
+      <div className="brand-wrap"><img className="brand-gift" src="/giftora-icon.svg" alt="GIFTORA"/><div><div className="brand">GIFTORA</div><div className="tagline">VISIT · COLLECT · WIN</div></div></div>
+      {data&&<><div className="profile"><span className="profile-icon">👤</span><span>{data.phone}</span></div><button className="logout" onClick={()=>{setData(null);setPin("");setMessage("");}}>Logout</button></>}
     </header>
     {!data ? <section className="login-card">
       <span className="pill">SECURE CUSTOMER LOGIN</span><h1>Customer Login</h1>
@@ -88,17 +90,16 @@ export default function CustomerPinLogin() {
       </form>
       {message&&<p role="status">{message}</p>}
     </section> : business ? <div className="content">
-      <section className="hero"><div className="hero-icon">🎁</div><div><h1>Your <span>Gift Reward</span></h1><p>Complete Visits And Unlock Amazing Gifts!</p></div></section>
-      <div className="business-line">{business.logo_url&&<img src={business.logo_url} alt="Business Logo"/>}<span>{business.business_name} · {data.phone}</span></div>
-      {journey&&<section className="hint" style={{marginTop:16,background:"#fff",border:"1px solid #dfcaff",padding:16}}>
+      <section className="hero"><div className="hero-icon">{business.logo_url?<img src={business.logo_url} alt={business.business_name+" Logo"}/>: "🎁"}</div><div className="hero-copy"><div className="hero-kicker">👑 YOUR REWARDS CLUB</div><h1>{business.business_name}</h1><p>Har Visit Aapko Gift Ke Aur Kareeb Laati Hai!</p><div className="hero-phone">{data.phone}</div></div></section>
+      {journey&&<section className="countdown">
         <strong>{challengeExpired?"⏰ GIFT CHALLENGE EXPIRED":"⏳ GIFT CHALLENGE COUNTDOWN"}</strong>
-        <div style={{fontSize:24,fontWeight:900,margin:"8px 0"}}>{challengeExpired?"00:00:00:00":countdown}</div>
+        <div className="countdown-number">{challengeExpired?"00:00:00:00":countdown}</div>
         <div>Started: {prettyDate(journey.started_at)} · Expires: {prettyDate(journey.expires_at)}</div>
       </section>}
       <section className="stats">
-        <article className="stat"><span>Total Visits</span><strong>{journeyVisits}</strong></article>
-        <article className="stat"><span>Last Visit</span><strong className="date">{prettyDate(currentCycleHistory[0]||null)}</strong></article>
-        <article className="stat"><span>Rewards Ready</span><strong>{business.rewards.filter(r=>Boolean(r.unlocked_at) && !r.expired).length}</strong></article>
+        <article className="stat"><span className="stat-icon">📊</span><div><span>Total Visits</span><strong>{journeyVisits}</strong></div></article>
+        <article className="stat"><span className="stat-icon">🗓️</span><div><span>Last Visit</span><strong className="date">{prettyDate(currentCycleHistory[0]||null)}</strong></div></article>
+        <article className="stat"><span className="stat-icon">🏆</span><div><span>Rewards Ready</span><strong>{business.rewards.filter(r=>Boolean(r.unlocked_at) && !r.expired && journeyVisits>=r.visits_required).length}</strong></div></article>
       </section>
       <section className="reward-panel">
         <div className="reward-head"><div><h2>🎁 Your Gift Boxes</h2><p>Har Visit Ke Saath Gift Ke Kareeb Pahunchein.</p></div><span className="reward-count">🎁 {business.rewards[0]?.visits_required||0} Boxes</span></div>
@@ -112,8 +113,8 @@ export default function CustomerPinLogin() {
           return <article className="reward-card" key={r.id}>
             <div className="reward-title"><div><span className="pill">{r.expired?"REWARD EXPIRED":activeUnlock?"REWARD UNLOCKED":rewardClaimed?"REWARD REDEEMED":"YOUR NEXT GIFT"}</span><h3>{r.reward_name}</h3></div><span className="reward-emoji">{activeUnlock?"🏆":rewardClaimed?"🎉":"🎁"}</span></div>
             {r.description&&<p className="description">{r.description}</p>}
-            <div className="box-grid">{Array.from({length:total},(_,i)=><div className={`gift-box ${i<progress?"done":""}`} key={i}><span className="box-icon">{i<progress?"🎁":"🔒"}</span><span className="box-number">{i+1}</span></div>)}</div>
-            <div className="progress-row"><div className="track"><div className="fill" style={{width:(progress/total*100)+"%"}}/></div><span className="progress-number">{progress}/{total}</span></div>
+            <div className="box-grid">{Array.from({length:total},(_,i)=><div className={`gift-box ${i<progress?"done":""}`} key={i}><span className="box-icon">{i<progress?"🎁":"🔒"}</span><span className="box-number">{i<progress?"Done":"Visit "+(i+1)}</span></div>)}</div>
+            <div className="progress-label"><span>Reward Progress</span><span>{progress}/{total} Visits</span></div><div className="progress-row"><div className="track"><div className="fill" style={{width:(progress/total*100)+"%"}}/></div></div>
             <p className="hint">{rewardClaimed ? "🎉 Aapka Reward Mil Gaya Hai! Dhanyavaad." : challengeExpired ? "⏰ Aapka Gift Challenge Expire Ho Gaya Hai." : progress>=total ? "🎉 Mubarak Ho! Aapka Reward Ready Hai." : "Bas "+(total-progress)+" Aur Visit, Phir Gift Unlock Hoga!"}</p>
             {journey && !rewardClaimed && <p className="description">Challenge Expiry: {prettyDate(journey.expires_at)}</p>}
           </article>;
