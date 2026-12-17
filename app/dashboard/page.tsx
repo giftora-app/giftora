@@ -4,6 +4,22 @@ import Link from "next/link";
 import QRCode from "qrcode";
 import { supabase } from "@/lib/supabase";
 
+function formatMessageTime(value?: string | null) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const seconds = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
+  const units: [number, Intl.RelativeTimeFormatUnit][] = [[60,"second"],[3600,"minute"],[86400,"hour"],[604800,"day"],[2629800,"week"],[31557600,"month"],[Infinity,"year"]];
+  const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+  if (seconds < 10) return "Just Now";
+  let amount = seconds, unit: Intl.RelativeTimeFormatUnit = "second";
+  for (const [limit, nextUnit] of units) { if (seconds < limit) { unit = nextUnit; break; } amount = Math.floor(seconds / (limit === 60 ? 60 : limit === 3600 ? 3600 : limit === 86400 ? 86400 : limit === 604800 ? 604800 : limit === 2629800 ? 2629800 : 31557600)); }
+  const divisor = unit === "second" ? 1 : unit === "minute" ? 60 : unit === "hour" ? 3600 : unit === "day" ? 86400 : unit === "week" ? 604800 : unit === "month" ? 2629800 : 31557600;
+  amount = Math.max(1, Math.floor(seconds / divisor));
+  return rtf.format(-amount, unit);
+}
+
+
 type Business = {
   id: string;
   business_name: string;
@@ -576,8 +592,8 @@ export default function Dashboard() {
                 <h3 style={{margin:"4px 0 12px"}}>💬 Reply From GIFTORA</h3>
                 {ownerSupportTickets.filter((ticket:any) => ticket.admin_reply || ticket.owner_reply).map((ticket:any) => <article key={ticket.ticket_id} style={{padding:13,border:"1px solid #e5d8fa",borderRadius:12,marginBottom:10,background:"#f8f4ff"}}>
                   <b style={{fontSize:13}}>{ticket.subject}</b>
-                  {ticket.admin_reply && <><p style={{margin:"8px 0 0",fontSize:13,whiteSpace:"pre-wrap"}}>{ticket.admin_reply}</p><small style={{display:"block",marginTop:8,opacity:.65}}>GIFTORA Support</small></>}
-                  {ticket.owner_reply && <p style={{margin:"10px 0 0",fontSize:13,whiteSpace:"pre-wrap",background:"#fff",padding:9,borderRadius:8}}><b>Your Reply:</b> {ticket.owner_reply}</p>}
+                  {ticket.admin_reply && <><p style={{margin:"8px 0 0",fontSize:13,whiteSpace:"pre-wrap"}}>{ticket.admin_reply}</p><small title={ticket.admin_reply_at ? new Date(ticket.admin_reply_at).toLocaleString() : ""} style={{display:"block",marginTop:8,opacity:.65}}>GIFTORA Support · {formatMessageTime(ticket.admin_reply_at)}</small></>}
+                  {ticket.owner_reply && <div style={{margin:"10px 0 0",fontSize:13,background:"#fff",padding:9,borderRadius:8}}><p style={{margin:0,whiteSpace:"pre-wrap"}}><b>Your Reply:</b> {ticket.owner_reply}</p><small title={ticket.owner_reply_at ? new Date(ticket.owner_reply_at).toLocaleString() : ""} style={{display:"block",marginTop:7,opacity:.65}}>{formatMessageTime(ticket.owner_reply_at)}</small></div>}
                   <form onSubmit={async(e)=>{e.preventDefault();const f=e.currentTarget;const input=f.elements.namedItem("ownerReply") as HTMLTextAreaElement;await replyToSupportTicket(ticket.ticket_id,input.value);input.value="";}} style={{marginTop:10}}>
                     <textarea name="ownerReply" minLength={2} maxLength={2000} required rows={2} placeholder="Reply To GIFTORA..." style={{width:"100%",padding:10,borderRadius:8,border:"1px solid #ddd"}} />
                     <button className="button" type="submit" disabled={supportBusy} style={{marginTop:7}}>{supportBusy ? "Sending..." : "Send Reply To GIFTORA"}</button>
