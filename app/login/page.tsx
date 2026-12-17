@@ -37,6 +37,7 @@ export default function Login() {
           </span>
         </label>
         <button className="button" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+        <p style={{ textAlign: "right", marginTop: 4 }}><Link href="/forgot-password">Forgot Password?</Link></p>
         {message && <small className="notice">{message}</small>}
         <p>New to Giftora? <Link href="/register">Register your business</Link></p>
       </form>
