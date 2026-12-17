@@ -75,6 +75,7 @@ export default function Dashboard() {
   const [supportBusy, setSupportBusy] = useState(false);
   const [supportNotice, setSupportNotice] = useState("");
   const [ownerNotifications, setOwnerNotifications] = useState<any[]>([]);
+  const [ownerSupportTickets, setOwnerSupportTickets] = useState<any[]>([]);
 
 
   async function loadWorkspace(userId: string) {
@@ -98,8 +99,12 @@ export default function Dashboard() {
       return;
     }
     setBusiness(data);
-    const { data: notificationRows } = await supabase.rpc("giftora_owner_notifications");
+    const [{ data: notificationRows }, { data: supportTicketRows }] = await Promise.all([
+      supabase.rpc("giftora_owner_notifications"),
+      supabase.rpc("giftora_owner_support_tickets", { p_business_id: data.id })
+    ]);
     setOwnerNotifications(notificationRows ?? []);
+    setOwnerSupportTickets(supportTicketRows ?? []);
     setInstagramUrl(data.instagram_url ?? "");
     setBusinessAddress(data.address ?? "");
     setBusinessPhone(data.phone ?? "");
@@ -176,6 +181,8 @@ export default function Dashboard() {
     setSupportNotice("Aapki Support Request GIFTORA Ko Bhej Di Gayi Hai.");
     setSupportSubject("");
     setSupportMessage("");
+    const { data: ticketRows } = await supabase.rpc("giftora_owner_support_tickets", { p_business_id: business.id });
+    setOwnerSupportTickets(ticketRows ?? []);
   }
 
   async function markOwnerNotificationRead(notificationId: string) {
@@ -558,6 +565,28 @@ export default function Dashboard() {
               <label>Message<textarea value={supportMessage} onChange={e=>setSupportMessage(e.target.value)} minLength={10} maxLength={3000} required rows={5} placeholder="Describe your issue..." /></label>
               <button className="button" type="submit" disabled={supportBusy || supportSubject.trim().length<4 || supportMessage.trim().length<10}>{supportBusy ? "Sending..." : "Send Support Request"}</button>
             </form>
+            <div>
+              <h3 style={{margin:"4px 0 12px"}}>📨 My Support Tickets</h3>
+              {ownerSupportTickets.length === 0 ? <p style={{fontSize:13,opacity:.7}}>Abhi Koi Support Ticket Nahi Hai.</p> : ownerSupportTickets.map((ticket:any) => {
+                const status = ticket.status === "open" ? "pending" : ticket.status;
+                const badge = status === "pending"
+                  ? { label:"🟡 Pending", bg:"#fff7df", color:"#946200" }
+                  : status === "in_progress"
+                  ? { label:"🔵 In Progress", bg:"#eaf2ff", color:"#2457a6" }
+                  : status === "resolved"
+                  ? { label:"🟢 Resolved", bg:"#e8f7ed", color:"#247342" }
+                  : { label:"⚪ Closed", bg:"#f0eef3", color:"#655d70" };
+                return <article key={ticket.ticket_id} style={{padding:13,border:"1px solid #e9e4f0",borderRadius:12,marginBottom:10}}>
+                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexWrap:"wrap"}}>
+                    <b>{ticket.subject}</b>
+                    <span style={{padding:"5px 9px",borderRadius:18,background:badge.bg,color:badge.color,fontSize:12,fontWeight:700}}>{badge.label}</span>
+                  </div>
+                  <p style={{margin:"8px 0",fontSize:13,whiteSpace:"pre-wrap"}}>{ticket.message}</p>
+                  <small style={{opacity:.7}}>Submitted: {new Date(ticket.created_at).toLocaleString()}</small>
+                  {ticket.admin_reply && <div style={{marginTop:10,padding:10,borderRadius:9,background:"#f5f0ff",border:"1px solid #e5d8fa"}}><b style={{fontSize:12}}>GIFTORA Reply</b><p style={{margin:"5px 0 0",fontSize:13,whiteSpace:"pre-wrap"}}>{ticket.admin_reply}</p></div>}
+                </article>;
+              })}
+            </div>
             <div>
               <h3 style={{margin:"4px 0 12px"}}>Notifications From GIFTORA</h3>
               {ownerNotifications.length===0 ? <p>No New Notifications.</p> : ownerNotifications.map((n:any)=><article key={n.notification_id} style={{padding:12,border:"1px solid #e9e4f0",borderRadius:10,marginBottom:9,background:n.read_at ? "transparent" : "rgba(120,75,190,.06)"}}>
