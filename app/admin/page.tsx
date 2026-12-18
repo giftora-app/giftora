@@ -180,11 +180,11 @@ export default function Admin() {
       price_inr: price,
       billing_cycle: billingCycle,
       period_days: days,
-      status: billingCycle === "free" ? "free" : (existing?.status ?? "not_started"),
+      status: billingCycle === "free" ? "free" : (existing?.status === "free" ? "not_started" : (existing?.status ?? "not_started")),
       updated_at: new Date().toISOString(),
     };
     if (existing) {
-      payload.status = existing.status;
+      payload.status = billingCycle === "free" ? "free" : (existing.status === "free" ? "not_started" : existing.status);
       payload.trial_started_at = existing.trial_started_at;
       payload.trial_ends_at = existing.trial_ends_at;
       payload.current_period_start = existing.current_period_start;
@@ -203,7 +203,11 @@ export default function Admin() {
     const row = subscriptions.find(x => x.business_id === subscriptionBusinessId);
     if (!row) { setSubscriptionMessage("Pehle subscription settings save karein."); return; }
     if (row.trial_days < 1) { setSubscriptionMessage("Is business ke liye trial disabled hai. Paid subscription activate karein."); return; }
-    const confirmed = window.confirm("Is business ka " + row.trial_days + "-day free trial abhi start karein?");
+    if (row.trial_started_at || ["trial","active","free"].includes(row.status)) {
+      setSubscriptionMessage("Is business ka trial pehle hi use ho chuka hai ya subscription active hai. Trial dobara start nahi ho sakta.");
+      return;
+    }
+    const confirmed = window.confirm("Is business ka " + row.trial_days + "-day free trial abhi start karein? Trial sirf ek baar milega.");
     if (!confirmed) return;
     const start = new Date();
     const end = new Date(start.getTime() + row.trial_days * 86400000);
