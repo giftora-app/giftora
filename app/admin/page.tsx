@@ -194,7 +194,9 @@ export default function Admin() {
     if (existing) {
       payload.status = billingCycle === "free" ? "free" : (existing.status === "free" ? "not_started" : existing.status);
       payload.trial_started_at = existing.trial_started_at;
-      payload.trial_ends_at = existing.trial_ends_at;
+      payload.trial_ends_at = existing.trial_started_at
+        ? new Date(new Date(existing.trial_started_at).getTime() + selectedTrial * 86400000).toISOString()
+        : existing.trial_ends_at;
       payload.current_period_start = existing.current_period_start;
       payload.current_period_end = existing.current_period_end;
       payload.plan_id = existing.plan_id;
