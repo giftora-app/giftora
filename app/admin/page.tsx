@@ -153,7 +153,14 @@ export default function Admin() {
       supabase.from("giftora_payment_settings").select("*").eq("id", true).maybeSingle(),
     ]);
     if (!subs.error) setSubscriptions(subs.data ?? []);
-    if (!requests.error) setPaymentRequests(requests.data ?? []);
+    if (!requests.error) {
+      const withProofLinks = await Promise.all((requests.data ?? []).map(async (request: any) => {
+        if (!request.screenshot_url) return request;
+        const { data } = await supabase.storage.from("subscription-payment-proofs").createSignedUrl(request.screenshot_url, 300);
+        return { ...request, screenshot_view_url: data?.signedUrl ?? null };
+      }));
+      setPaymentRequests(withProofLinks);
+    }
     if (!settings.error && settings.data) {
       setPaymentSettings(settings.data);
       setPaymentUpiId(settings.data.upi_id ?? "");
@@ -735,7 +742,7 @@ export default function Admin() {
               {paymentRequests.length===0 ? <div className="empty-state">Abhi koi payment request nahi aayi.</div> : paymentRequests.map(request=><article className="module-row" key={request.id}>
                 <div className="module-row-head"><b>{request.businesses?.business_name ?? "Business"}</b><span className={"status-badge "+(request.status==="approved"?"status-active":"status-suspended")}>{request.status}</span></div>
                 <p><b>Amount:</b> ₹{Number(request.amount_inr).toFixed(2)} · <b>Transaction ID:</b> {request.transaction_id || "Not provided"}</p>
-                {request.owner_note && <p>{request.owner_note}</p>}{request.screenshot_url && <a href={request.screenshot_url} target="_blank" rel="noreferrer">View payment screenshot</a>}
+                {request.owner_note && <p>{request.owner_note}</p>}{request.screenshot_view_url && <a href={request.screenshot_view_url} target="_blank" rel="noreferrer">View payment screenshot (Private)</a>}
                 <small>{new Date(request.created_at).toLocaleString()}</small>
                 {request.status==="pending" && <div className="module-actions"><button disabled={subscriptionBusy} onClick={()=>reviewPaymentRequest(request,"approved")}>Approve Verified Payment</button><button disabled={subscriptionBusy} onClick={()=>reviewPaymentRequest(request,"rejected")}>Reject</button></div>}
               </article>)}
