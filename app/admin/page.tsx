@@ -89,7 +89,7 @@ export default function Admin() {
   const [subscriptionBusinessId, setSubscriptionBusinessId] = useState("");
   const [trialDays, setTrialDays] = useState("3");
   const [customTrialDays, setCustomTrialDays] = useState("3");
-  const [subscriptionPrice, setSubscriptionPrice] = useState("499");
+  const [subscriptionPrice, setSubscriptionPrice] = useState("0");
   const [billingCycle, setBillingCycle] = useState("monthly");
   const [periodDays, setPeriodDays] = useState("30");
   const [paymentUpiId, setPaymentUpiId] = useState("");
@@ -180,6 +180,7 @@ export default function Admin() {
       price_inr: price,
       billing_cycle: billingCycle,
       period_days: days,
+      status: billingCycle === "free" ? "free" : (existing?.status ?? "not_started"),
       updated_at: new Date().toISOString(),
     };
     if (existing) {
@@ -706,7 +707,7 @@ export default function Admin() {
             <div className="module-row">
               <h3>Business Subscription Settings</h3>
               <label className="settings-label">Select Business</label>
-              <select className="settings-input" value={subscriptionBusinessId} onChange={e => { const id=e.target.value; setSubscriptionBusinessId(id); const row=subscriptions.find(x=>x.business_id===id); if(row){setTrialDays(String(row.trial_days));setCustomTrialDays(String(row.trial_days));setSubscriptionPrice(String(row.price_inr));setBillingCycle(row.billing_cycle);setPeriodDays(String(row.period_days ?? 30));} else {setTrialDays("3");setCustomTrialDays("3");setSubscriptionPrice("499");setBillingCycle("monthly");setPeriodDays("30");} }}><option value="">Choose a business</option>{businesses.map(b=><option key={b.id} value={b.id}>{b.business_name}</option>)}</select>
+              <select className="settings-input" value={subscriptionBusinessId} onChange={e => { const id=e.target.value; setSubscriptionBusinessId(id); const row=subscriptions.find(x=>x.business_id===id); if(row){setTrialDays(String(row.trial_days));setCustomTrialDays(String(row.trial_days));setSubscriptionPrice(String(row.price_inr));setBillingCycle(row.billing_cycle);setPeriodDays(String(row.period_days ?? 30));} else {setTrialDays("3");setCustomTrialDays("3");setSubscriptionPrice("0");setBillingCycle("monthly");setPeriodDays("30");} }}><option value="">Choose a business</option>{businesses.map(b=><option key={b.id} value={b.id}>{b.business_name}</option>)}</select>
               <label className="settings-label">Free Trial Duration</label>
               <select className="settings-input" value={trialDays} onChange={e=>setTrialDays(e.target.value)}><option value="3">3 Days (Default)</option><option value="7">7 Days</option><option value="10">10 Days</option><option value="15">15 Days</option><option value="30">30 Days</option><option value="0">No Free Trial</option><option value="custom">Custom Days</option></select>
               {trialDays==="custom" && <><label className="settings-label">Custom Trial Days</label><input className="settings-input" type="number" min="0" max="3650" value={customTrialDays} onChange={e=>setCustomTrialDays(e.target.value)} /></>}
