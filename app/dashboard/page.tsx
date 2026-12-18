@@ -130,6 +130,7 @@ export default function Dashboard() {
   const [ownerPaymentRequests, setOwnerPaymentRequests] = useState<any[]>([]);
   const [paymentTransactionId, setPaymentTransactionId] = useState("");
   const [paymentOwnerNote, setPaymentOwnerNote] = useState("");
+  const [paymentScreenshot, setPaymentScreenshot] = useState<File | null>(null);
   const [paymentSubmitting, setPaymentSubmitting] = useState(false);
 
 
@@ -158,7 +159,7 @@ export default function Dashboard() {
     const [subscriptionResult, paymentInfoResult, ownerRequestsResult] = await Promise.all([
       supabase.from("business_subscriptions").select("*").eq("business_id", data.id).maybeSingle(),
       supabase.from("giftora_payment_settings").select("*").eq("id", true).maybeSingle(),
-      supabase.from("subscription_payment_requests").select("id,amount_inr,transaction_id,status,created_at,admin_note").eq("business_id", data.id).order("created_at", { ascending: false })
+      supabase.from("subscription_payment_requests").select("id,amount_inr,transaction_id,screenshot_url,status,created_at,admin_note").eq("business_id", data.id).order("created_at", { ascending: false })
     ]);
     if (!subscriptionResult.error) setSubscriptionInfo(subscriptionResult.data);
     if (!paymentInfoResult.error) setPaymentInfo(paymentInfoResult.data);
@@ -697,15 +698,26 @@ export default function Dashboard() {
     if (!supabase || !business || !subscriptionInfo || paymentSubmitting) return;
     if (Number(subscriptionInfo.price_inr) <= 0) { setMessage("Master Admin se subscription amount confirm karein."); return; }
     setPaymentSubmitting(true);
+    let screenshotPath: string | null = null;
+    if (paymentScreenshot) {
+      if (!["image/png", "image/jpeg", "image/webp"].includes(paymentScreenshot.type) || paymentScreenshot.size > 3 * 1024 * 1024) {
+        setPaymentSubmitting(false); setMessage("Screenshot PNG/JPG/WEBP ho aur 3MB se chhota ho."); return;
+      }
+      screenshotPath = `${business.id}/${crypto.randomUUID()}-${paymentScreenshot.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+      const { error: uploadError } = await supabase.storage.from("subscription-payment-proofs").upload(screenshotPath, paymentScreenshot, { contentType: paymentScreenshot.type, upsert: false });
+      if (uploadError) { setPaymentSubmitting(false); setMessage("Screenshot upload nahi hua: " + uploadError.message); return; }
+    }
     const { error } = await supabase.from("subscription_payment_requests").insert({
       business_id: business.id,
+      screenshot_url: screenshotPath,
       amount_inr: Number(subscriptionInfo.price_inr),
       transaction_id: paymentTransactionId.trim() || null,
       owner_note: paymentOwnerNote.trim() || null,
       status: "pending"
     });
     setPaymentSubmitting(false);
-    if (error) { setMessage("Payment request submit nahi hui: " + error.message); return; }
+    if (error) { if (screenshotPath) await supabase.storage.from("subscription-payment-proofs").remove([screenshotPath]); setMessage("Payment request submit nahi hui: " + error.message); return; }
+    setPaymentScreenshot(null);
     setPaymentTransactionId("");
     setPaymentOwnerNote("");
     const { data } = await supabase.from("subscription_payment_requests").select("id,amount_inr,transaction_id,status,created_at,admin_note").eq("business_id", business.id).order("created_at", { ascending: false });
@@ -773,6 +785,7 @@ export default function Dashboard() {
                 {Number(subscriptionInfo.price_inr)>0 && <div style={{display:"grid",gap:10,maxWidth:520,marginTop:16}}>
                   <h3>Payment Submit Karein · ₹{Number(subscriptionInfo.price_inr).toFixed(2)}</h3>
                   <label>UPI Transaction ID (Optional)<input value={paymentTransactionId} onChange={e=>setPaymentTransactionId(e.target.value)} placeholder="Enter UPI transaction ID" /></label>
+                  <label>Payment Screenshot (Optional · PNG/JPG/WEBP · Max 3MB)<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setPaymentScreenshot(e.target.files?.[0] ?? null)} /></label>
                   <label>Note (Optional)<textarea value={paymentOwnerNote} onChange={e=>setPaymentOwnerNote(e.target.value)} placeholder="Payment date / any details" /></label>
                   <button className="button" type="button" disabled={paymentSubmitting || ownerPaymentRequests.some(x=>x.status==="pending")} onClick={submitSubscriptionPayment}>{paymentSubmitting?"Submitting…":ownerPaymentRequests.some(x=>x.status==="pending")?"Payment Request Pending":"I've Paid — Submit Request"}</button>
                 </div>}
