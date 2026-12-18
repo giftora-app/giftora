@@ -146,17 +146,18 @@ export default function Admin() {
 
 
   async function loadSubscriptionData() {
-    if (!supabase) return;
+    const client = supabase;
+    if (!client) return;
     const [subs, requests, settings] = await Promise.all([
-      supabase.from("business_subscriptions").select("*"),
-      supabase.from("subscription_payment_requests").select("*, businesses(business_name)").order("created_at", { ascending: false }),
-      supabase.from("giftora_payment_settings").select("*").eq("id", true).maybeSingle(),
+      client.from("business_subscriptions").select("*"),
+      client.from("subscription_payment_requests").select("*, businesses(business_name)").order("created_at", { ascending: false }),
+      client.from("giftora_payment_settings").select("*").eq("id", true).maybeSingle(),
     ]);
     if (!subs.error) setSubscriptions(subs.data ?? []);
     if (!requests.error) {
       const withProofLinks = await Promise.all((requests.data ?? []).map(async (request: any) => {
         if (!request.screenshot_url) return request;
-        const { data } = await supabase.storage.from("subscription-payment-proofs").createSignedUrl(request.screenshot_url, 300);
+        const { data } = await client.storage.from("subscription-payment-proofs").createSignedUrl(request.screenshot_url, 300);
         return { ...request, screenshot_view_url: data?.signedUrl ?? null };
       }));
       setPaymentRequests(withProofLinks);
