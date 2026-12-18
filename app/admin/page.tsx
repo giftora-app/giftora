@@ -83,6 +83,21 @@ export default function Admin() {
   const [savingProfile, setSavingProfile] = useState(false);
   const [uploadingAsset, setUploadingAsset] = useState("");
   const [settingsMessage, setSettingsMessage] = useState("");
+  const [subscriptions, setSubscriptions] = useState<any[]>([]);
+  const [paymentRequests, setPaymentRequests] = useState<any[]>([]);
+  const [paymentSettings, setPaymentSettings] = useState<any>({});
+  const [subscriptionBusinessId, setSubscriptionBusinessId] = useState("");
+  const [trialDays, setTrialDays] = useState("3");
+  const [customTrialDays, setCustomTrialDays] = useState("3");
+  const [subscriptionPrice, setSubscriptionPrice] = useState("0");
+  const [billingCycle, setBillingCycle] = useState("monthly");
+  const [periodDays, setPeriodDays] = useState("30");
+  const [paymentUpiId, setPaymentUpiId] = useState("");
+  const [paymentQrUrl, setPaymentQrUrl] = useState("");
+  const [paymentInstructions, setPaymentInstructions] = useState("");
+  const [subscriptionMessage, setSubscriptionMessage] = useState("");
+  const [subscriptionBusy, setSubscriptionBusy] = useState(false);
+
 
   async function loadBusinesses() {
     if (!supabase) return;
@@ -127,6 +142,140 @@ export default function Admin() {
       setStatus("Business list loaded. Privacy-protected platform totals need database migration 033.");
     }
     setLoading(false);
+  }
+
+
+  async function loadSubscriptionData() {
+    const client = supabase;
+    if (!client) return;
+    const [subs, requests, settings] = await Promise.all([
+      client.from("business_subscriptions").select("*"),
+      client.from("subscription_payment_requests").select("*, businesses(business_name)").order("created_at", { ascending: false }),
+      client.from("giftora_payment_settings").select("*").eq("id", true).maybeSingle(),
+    ]);
+    if (!subs.error) setSubscriptions(subs.data ?? []);
+    if (!requests.error) {
+      const withProofLinks = await Promise.all((requests.data ?? []).map(async (request: any) => {
+        if (!request.screenshot_url) return request;
+        const { data } = await client.storage.from("subscription-payment-proofs").createSignedUrl(request.screenshot_url, 300);
+        return { ...request, screenshot_view_url: data?.signedUrl ?? null };
+      }));
+      setPaymentRequests(withProofLinks);
+    }
+    if (!settings.error && settings.data) {
+      setPaymentSettings(settings.data);
+      setPaymentUpiId(settings.data.upi_id ?? "");
+      setPaymentQrUrl(settings.data.qr_image_url ?? "");
+      setPaymentInstructions(settings.data.instructions ?? "");
+    }
+  }
+
+  async function saveSubscriptionSettings() {
+    if (!supabase || !subscriptionBusinessId || subscriptionBusy) return;
+    const price = Number(subscriptionPrice);
+    const days = billingCycle === "custom" ? Number(periodDays) : null;
+    const selectedTrial = trialDays === "custom" ? Number(customTrialDays) : Number(trialDays);
+    if (!Number.isFinite(price) || price < 0 || !Number.isInteger(selectedTrial) || selectedTrial < 0 || selectedTrial > 3650 ||
+        (billingCycle === "custom" && (!Number.isInteger(days) || !days || days < 1 || days > 3650))) {
+      setSubscriptionMessage("Valid price, trial days aur billing duration enter karein.");
+      return;
+    }
+    setSubscriptionBusy(true);
+    const existing = subscriptions.find(x => x.business_id === subscriptionBusinessId);
+    const payload: any = {
+      business_id: subscriptionBusinessId,
+      trial_days: selectedTrial,
+      price_inr: price,
+      billing_cycle: billingCycle,
+      period_days: days,
+      status: billingCycle === "free" ? "free" : (existing?.status === "free" ? "not_started" : (existing?.status ?? "not_started")),
+      updated_at: new Date().toISOString(),
+    };
+    if (existing) {
+      payload.status = billingCycle === "free" ? "free" : (existing.status === "free" ? "not_started" : existing.status);
+      payload.trial_started_at = existing.trial_started_at;
+      payload.trial_ends_at = existing.trial_started_at
+        ? new Date(new Date(existing.trial_started_at).getTime() + selectedTrial * 86400000).toISOString()
+        : existing.trial_ends_at;
+      payload.current_period_start = existing.current_period_start;
+      payload.current_period_end = existing.current_period_end;
+      payload.plan_id = existing.plan_id;
+    }
+    const { error } = await supabase.from("business_subscriptions").upsert(payload, { onConflict: "business_id" });
+    setSubscriptionBusy(false);
+    if (error) { setSubscriptionMessage("Settings save nahi hui: " + error.message); return; }
+    setSubscriptionMessage("Business subscription settings save ho gayi.");
+    await loadSubscriptionData();
+  }
+
+  async function startBusinessTrial() {
+    if (!supabase || !subscriptionBusinessId || subscriptionBusy) return;
+    const row = subscriptions.find(x => x.business_id === subscriptionBusinessId);
+    if (!row) { setSubscriptionMessage("Pehle subscription settings save karein."); return; }
+    if (row.trial_days < 1) { setSubscriptionMessage("Is business ke liye trial disabled hai. Paid subscription activate karein."); return; }
+    if (row.trial_started_at || ["trial","active","free"].includes(row.status)) {
+      setSubscriptionMessage("Is business ka trial pehle hi use ho chuka hai ya subscription active hai. Trial dobara start nahi ho sakta.");
+      return;
+    }
+    const confirmed = window.confirm("Is business ka " + row.trial_days + "-day free trial abhi start karein? Trial sirf ek baar milega.");
+    if (!confirmed) return;
+    const start = new Date();
+    const end = new Date(start.getTime() + row.trial_days * 86400000);
+    setSubscriptionBusy(true);
+    const { error } = await supabase.from("business_subscriptions").update({
+      status: "trial", trial_started_at: start.toISOString(), trial_ends_at: end.toISOString(), updated_at: start.toISOString()
+    }).eq("business_id", subscriptionBusinessId);
+    setSubscriptionBusy(false);
+    if (error) { setSubscriptionMessage("Trial start nahi hua: " + error.message); return; }
+    setSubscriptionMessage("Free trial start ho gaya. Expiry: " + end.toLocaleString());
+    await loadSubscriptionData();
+  }
+
+  async function savePaymentSettings() {
+    if (!supabase || subscriptionBusy) return;
+    setSubscriptionBusy(true);
+    const { error } = await supabase.from("giftora_payment_settings").upsert({
+      id: true, upi_id: paymentUpiId.trim() || null, qr_image_url: paymentQrUrl.trim() || null,
+      instructions: paymentInstructions.trim() || null, updated_at: new Date().toISOString(), updated_by: adminUser?.id ?? null
+    }, { onConflict: "id" });
+    setSubscriptionBusy(false);
+    if (error) { setSubscriptionMessage("Payment details save nahi hue: " + error.message); return; }
+    setSubscriptionMessage("Giftora payment details save ho gayi.");
+    await loadSubscriptionData();
+  }
+
+  async function uploadPaymentQr(file: File) {
+    if (!supabase || !adminUser || subscriptionBusy) return;
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 2 * 1024 * 1024) {
+      setSubscriptionMessage("UPI QR ke liye PNG/JPG/WEBP image 2 MB se kam honi chahiye."); return;
+    }
+    setSubscriptionBusy(true);
+    const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+    const path = adminUser.id + "/payment-qr/giftora-upi-" + Date.now() + "." + ext;
+    const { error } = await supabase.storage.from("business-logos").upload(path, file, { upsert: true, contentType: file.type });
+    if (error) { setSubscriptionBusy(false); setSubscriptionMessage("QR upload nahi hua: " + error.message); return; }
+    const { data } = supabase.storage.from("business-logos").getPublicUrl(path);
+    setPaymentQrUrl(data.publicUrl);
+    setSubscriptionBusy(false);
+    setSubscriptionMessage("QR upload ho gaya. Ab Save Payment Details dabayein.");
+  }
+
+  async function reviewPaymentRequest(request: any, nextStatus: "approved" | "rejected") {
+    if (!supabase || subscriptionBusy) return;
+    const confirmed = window.confirm(nextStatus === "approved"
+      ? "Payment UPI/bank mein verify kar liya hai? Approve karne se subscription activate hogi."
+      : "Is payment request ko reject karna hai?");
+    if (!confirmed) return;
+    setSubscriptionBusy(true);
+    const { error } = await supabase.rpc("giftora_master_admin_review_payment_request", {
+      p_request_id: request.id,
+      p_status: nextStatus,
+      p_admin_note: null
+    });
+    setSubscriptionBusy(false);
+    if (error) { setSubscriptionMessage("Payment review fail hua: " + error.message); return; }
+    setSubscriptionMessage(nextStatus === "approved" ? "Payment approve aur subscription activate ho gayi." : "Payment request reject ho gayi.");
+    await loadSubscriptionData();
   }
 
   async function loadAdminModules() {
@@ -222,6 +371,7 @@ export default function Admin() {
       setStatus("Master Admin access verified");
       await loadBusinesses();
       await loadAdminModules();
+      await loadSubscriptionData();
     }
     load();
     return () => { active = false; };
@@ -565,7 +715,43 @@ export default function Admin() {
             {settingsMessage && <div className="settings-message" role="status">{settingsMessage}</div>}
           </div>}
 
-          {activeSection === "subscriptions" && <section className="surface-card payments-card"><span className="coming-icon">◇</span><span className="coming-label">PLANNED MODULE</span><h2>Subscriptions & Payments</h2><p>Payment collection, monthly plans, due dates, automatic renewals and revenue reports are not active yet. We will connect these only when the subscription rules and payment provider are ready.</p><div className="planned-grid"><article><b>Subscription Plans</b><small>Plan names, prices and durations</small></article><article><b>Payment Records</b><small>Successful, pending and failed payments</small></article><article><b>Revenue Reports</b><small>Verified monthly and yearly totals</small></article></div><span className="not-connected">Not Connected · No Payments Are Being Collected</span></section>}
+          {activeSection === "subscriptions" && <section className="surface-card module-workspace">
+            <div className="card-heading"><div><h3>Plans & Payments</h3><p>Trial, custom business pricing aur manual UPI payment verification</p></div><span className="count-pill">MANUAL PAYMENT</span></div>
+            <div className="privacy-callout"><b>Important</b><p>Payment ko UPI/bank mein verify karne ke baad hi Approve karein. Existing business/customer/visit/reward data is module se delete ya reset nahi hota. Naye business ke liye default trial 3 days hai; trial start karna Master Admin ke control mein hai.</p></div>
+            <div className="module-row">
+              <h3>Business Subscription Settings</h3>
+              <label className="settings-label">Select Business</label>
+              <select className="settings-input" value={subscriptionBusinessId} onChange={e => { const id=e.target.value; setSubscriptionBusinessId(id); const row=subscriptions.find(x=>x.business_id===id); if(row){setTrialDays(String(row.trial_days));setCustomTrialDays(String(row.trial_days));setSubscriptionPrice(String(row.price_inr));setBillingCycle(row.billing_cycle);setPeriodDays(String(row.period_days ?? 30));} else {setTrialDays("3");setCustomTrialDays("3");setSubscriptionPrice("0");setBillingCycle("monthly");setPeriodDays("30");} }}><option value="">Choose a business</option>{businesses.map(b=><option key={b.id} value={b.id}>{b.business_name}</option>)}</select>
+              <label className="settings-label">Free Trial Duration</label>
+              <select className="settings-input" value={trialDays} onChange={e=>setTrialDays(e.target.value)}><option value="3">3 Days (Default)</option><option value="7">7 Days</option><option value="10">10 Days</option><option value="15">15 Days</option><option value="30">30 Days</option><option value="0">No Free Trial</option><option value="custom">Custom Days</option></select>
+              {trialDays==="custom" && <><label className="settings-label">Custom Trial Days</label><input className="settings-input" type="number" min="0" max="3650" value={customTrialDays} onChange={e=>setCustomTrialDays(e.target.value)} /></>}
+              <label className="settings-label">Subscription Price (₹)</label><input className="settings-input" type="number" min="0" step="0.01" value={subscriptionPrice} onChange={e=>setSubscriptionPrice(e.target.value)} />
+              <label className="settings-label">Billing Duration</label>
+              <select className="settings-input" value={billingCycle} onChange={e=>setBillingCycle(e.target.value)}><option value="monthly">Monthly (30 Days)</option><option value="six_months">6 Months</option><option value="yearly">Yearly (365 Days)</option><option value="one_time">One-time / Lifetime</option><option value="custom">Custom Duration</option><option value="free">Free Access</option></select>
+              {billingCycle==="custom" && <><label className="settings-label">Custom Period Days</label><input className="settings-input" type="number" min="1" max="3650" value={periodDays} onChange={e=>setPeriodDays(e.target.value)} /></>}
+              <div className="module-actions" style={{marginTop:14}}><button disabled={!subscriptionBusinessId || subscriptionBusy} onClick={saveSubscriptionSettings}>{subscriptionBusy?"Saving…":"Save Business Plan"}</button><button disabled={!subscriptionBusinessId || subscriptionBusy || !subscriptions.some(x=>x.business_id===subscriptionBusinessId)} onClick={startBusinessTrial}>Start Free Trial</button></div>
+              {subscriptionBusinessId && <p className="module-note">Current status: {subscriptions.find(x=>x.business_id===subscriptionBusinessId)?.status ?? "Not configured"} · Trial expiry: {subscriptions.find(x=>x.business_id===subscriptionBusinessId)?.trial_ends_at ? new Date(subscriptions.find(x=>x.business_id===subscriptionBusinessId).trial_ends_at).toLocaleString() : "—"}</p>}
+            </div>
+            <div className="module-row">
+              <h3>Giftora UPI Payment Details</h3>
+              <label className="settings-label">Giftora UPI ID</label><input className="settings-input" value={paymentUpiId} onChange={e=>setPaymentUpiId(e.target.value)} placeholder="yourgiftora@upi" />
+              <label className="settings-label">Upload / Change UPI QR (PNG/JPG/WEBP · 2 MB)</label><input className="settings-input" type="file" accept="image/png,image/jpeg,image/webp" disabled={subscriptionBusy} onChange={e=>{const file=e.target.files?.[0];if(file)uploadPaymentQr(file);e.currentTarget.value="";}} />
+              {paymentQrUrl && <img src={paymentQrUrl} alt="Giftora UPI QR" style={{width:160,maxHeight:160,objectFit:"contain",display:"block",marginTop:12,border:"1px solid #eee",borderRadius:10,padding:8}} />}
+              <label className="settings-label">Payment Instructions</label><textarea className="settings-input module-textarea" value={paymentInstructions} onChange={e=>setPaymentInstructions(e.target.value)} placeholder="Pay using Giftora UPI QR and submit payment request." />
+              <button className="save-settings" disabled={subscriptionBusy} onClick={savePaymentSettings}>Save Payment Details</button>
+            </div>
+            <div className="module-row">
+              <div className="module-row-head"><h3>Payment Requests</h3><span className="count-pill">{paymentRequests.filter(x=>x.status==="pending").length} PENDING</span></div>
+              {paymentRequests.length===0 ? <div className="empty-state">Abhi koi payment request nahi aayi.</div> : paymentRequests.map(request=><article className="module-row" key={request.id}>
+                <div className="module-row-head"><b>{request.businesses?.business_name ?? "Business"}</b><span className={"status-badge "+(request.status==="approved"?"status-active":"status-suspended")}>{request.status}</span></div>
+                <p><b>Amount:</b> ₹{Number(request.amount_inr).toFixed(2)} · <b>Transaction ID:</b> {request.transaction_id || "Not provided"}</p>
+                {request.owner_note && <p>{request.owner_note}</p>}{request.screenshot_view_url && <a href={request.screenshot_view_url} target="_blank" rel="noreferrer">View payment screenshot (Private)</a>}
+                <small>{new Date(request.created_at).toLocaleString()}</small>
+                {request.status==="pending" && <div className="module-actions"><button disabled={subscriptionBusy} onClick={()=>reviewPaymentRequest(request,"approved")}>Approve Verified Payment</button><button disabled={subscriptionBusy} onClick={()=>reviewPaymentRequest(request,"rejected")}>Reject</button></div>}
+              </article>)}
+            </div>
+            {subscriptionMessage && <p className="module-note" role="status">{subscriptionMessage}</p>}
+          </section>}
 
           <footer className="footer"><span>© {new Date().getFullYear()} GIFTORA · Made For Smarter Rewards</span><span>Master Admin Workspace <b>•</b> Secure Access</span></footer>
         </div>
