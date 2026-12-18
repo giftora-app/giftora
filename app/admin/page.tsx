@@ -248,37 +248,17 @@ export default function Admin() {
   async function reviewPaymentRequest(request: any, nextStatus: "approved" | "rejected") {
     if (!supabase || subscriptionBusy) return;
     const confirmed = window.confirm(nextStatus === "approved"
-      ? "Payment verify kar liya hai? Approve karne se subscription activate hogi."
+      ? "Payment UPI/bank mein verify kar liya hai? Approve karne se subscription activate hogi."
       : "Is payment request ko reject karna hai?");
     if (!confirmed) return;
     setSubscriptionBusy(true);
-    const now = new Date();
-    const { error: requestError } = await supabase.from("subscription_payment_requests").update({
-      status: nextStatus, reviewed_at: now.toISOString(), reviewed_by: adminUser?.id ?? null
-    }).eq("id", request.id).eq("status", "pending");
-    if (requestError) { setSubscriptionBusy(false); setSubscriptionMessage("Payment request update nahi hui: " + requestError.message); return; }
-    if (nextStatus === "approved") {
-      const config = subscriptions.find(x => x.business_id === request.business_id);
-      const cycle = config?.billing_cycle ?? "monthly";
-      const duration = cycle === "monthly" ? 30 : cycle === "six_months" ? 182 : cycle === "yearly" ? 365 : cycle === "one_time" || cycle === "free" ? null : Number(config?.period_days ?? 30);
-      const end = duration === null ? null : new Date(now.getTime() + duration * 86400000).toISOString();
-      const { error: subError } = await supabase.from("business_subscriptions").upsert({
-        business_id: request.business_id, status: cycle === "free" ? "free" : "active",
-        price_inr: Number(request.amount_inr), billing_cycle: cycle, period_days: config?.period_days ?? null,
-        current_period_start: now.toISOString(), current_period_end: end, updated_at: now.toISOString()
-      }, { onConflict: "business_id" });
-      if (subError) {
-        setSubscriptionBusy(false);
-        setSubscriptionMessage("Payment request approve hui, lekin subscription update fail hua. Admin se turant check karwayein: " + subError.message);
-        await loadSubscriptionData(); return;
-      }
-      await supabase.from("business_payments").insert({
-        business_id: request.business_id, amount_inr: Number(request.amount_inr), payment_status: "successful",
-        provider: "manual_upi", provider_payment_id: request.transaction_id || null,
-        period_start: now.toISOString().slice(0,10), period_end: end ? end.slice(0,10) : null, paid_at: now.toISOString()
-      });
-    }
+    const { error } = await supabase.rpc("giftora_master_admin_review_payment_request", {
+      p_request_id: request.id,
+      p_status: nextStatus,
+      p_admin_note: null
+    });
     setSubscriptionBusy(false);
+    if (error) { setSubscriptionMessage("Payment review fail hua: " + error.message); return; }
     setSubscriptionMessage(nextStatus === "approved" ? "Payment approve aur subscription activate ho gayi." : "Payment request reject ho gayi.");
     await loadSubscriptionData();
   }
