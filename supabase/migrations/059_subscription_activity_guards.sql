@@ -38,7 +38,7 @@ SET search_path = public
 AS $$
 BEGIN
   INSERT INTO public.business_subscriptions(business_id, status, trial_days, price_inr, billing_cycle)
-  VALUES (NEW.id, 'not_started', 3, 499, 'monthly')
+  VALUES (NEW.id, 'not_started', 3, 0, 'monthly')
   ON CONFLICT (business_id) DO NOTHING;
   RETURN NEW;
 END;
