@@ -14,6 +14,7 @@ DECLARE
   request_row public.subscription_payment_requests%ROWTYPE;
   config_row public.business_subscriptions%ROWTYPE;
   cycle_days integer;
+  period_start timestamptz;
   period_end timestamptz;
   now_at timestamptz := now();
 BEGIN
@@ -51,6 +52,11 @@ BEGIN
     RETURNING * INTO config_row;
   END IF;
 
+  IF config_row.billing_cycle = 'free' OR config_row.price_inr <> request_row.amount_inr THEN
+    RAISE EXCEPTION 'Payment request no longer matches the configured subscription price';
+  END IF;
+
+  period_start := GREATEST(now_at, COALESCE(config_row.current_period_end, now_at));
   cycle_days := CASE config_row.billing_cycle
     WHEN 'monthly' THEN 30
     WHEN 'six_months' THEN 182
@@ -60,12 +66,12 @@ BEGIN
     WHEN 'custom' THEN COALESCE(config_row.period_days,30)
     ELSE 30
   END;
-  period_end := CASE WHEN cycle_days IS NULL THEN NULL ELSE now_at + make_interval(days => cycle_days) END;
+  period_end := CASE WHEN cycle_days IS NULL THEN NULL ELSE period_start + make_interval(days => cycle_days) END;
 
   UPDATE public.business_subscriptions
   SET status = CASE WHEN config_row.billing_cycle = 'free' THEN 'free' ELSE 'active' END,
       price_inr = request_row.amount_inr,
-      current_period_start = now_at,
+      current_period_start = period_start,
       current_period_end = period_end,
       updated_at = now_at
   WHERE business_id = request_row.business_id;
@@ -82,7 +88,7 @@ BEGIN
   VALUES (
     request_row.business_id, request_row.amount_inr, 'successful', 'manual_upi',
     NULLIF(request_row.transaction_id,''),
-    now_at::date, period_end::date, now_at
+    period_start::date, period_end::date, now_at
   );
 END;
 $$;
