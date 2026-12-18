@@ -87,7 +87,7 @@ BEGIN
   )
   VALUES (
     request_row.business_id, request_row.amount_inr, 'successful', 'manual_upi',
-    NULLIF(request_row.transaction_id,''),
+    'manual_upi:' || request_row.id::text,
     period_start::date, period_end::date, now_at
   );
 END;
