@@ -14,9 +14,9 @@ export default function Login() {
     e.preventDefault();
     if (!supabase) { setMessage("Supabase settings are not connected yet."); return; }
     setBusy(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setBusy(false);
-    if (error) { setMessage(error.message); return; }
+    if (error) { setMessage("Email ya password sahi nahi hai. Dobara check karke try karein."); return; }
     window.location.href = "/dashboard";
   }
 
