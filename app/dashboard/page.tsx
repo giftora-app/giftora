@@ -125,6 +125,13 @@ export default function Dashboard() {
   const [ownerNotifications, setOwnerNotifications] = useState<any[]>([]);
   const [ownerSupportTickets, setOwnerSupportTickets] = useState<any[]>([]);
   const [activeSection, setActiveSection] = useState("overview");
+  const [subscriptionInfo, setSubscriptionInfo] = useState<any>(null);
+  const [paymentInfo, setPaymentInfo] = useState<any>(null);
+  const [ownerPaymentRequests, setOwnerPaymentRequests] = useState<any[]>([]);
+  const [paymentTransactionId, setPaymentTransactionId] = useState("");
+  const [paymentOwnerNote, setPaymentOwnerNote] = useState("");
+  const [paymentSubmitting, setPaymentSubmitting] = useState(false);
+
 
 
   async function loadWorkspace(userId: string) {
@@ -148,6 +155,14 @@ export default function Dashboard() {
       return;
     }
     setBusiness(data);
+    const [subscriptionResult, paymentInfoResult, ownerRequestsResult] = await Promise.all([
+      supabase.from("business_subscriptions").select("*").eq("business_id", data.id).maybeSingle(),
+      supabase.from("giftora_payment_settings").select("*").eq("id", true).maybeSingle(),
+      supabase.from("subscription_payment_requests").select("id,amount_inr,transaction_id,status,created_at,admin_note").eq("business_id", data.id).order("created_at", { ascending: false })
+    ]);
+    if (!subscriptionResult.error) setSubscriptionInfo(subscriptionResult.data);
+    if (!paymentInfoResult.error) setPaymentInfo(paymentInfoResult.data);
+    if (!ownerRequestsResult.error) setOwnerPaymentRequests(ownerRequestsResult.data ?? []);
     setSettingsBusinessName(data.business_name ?? "");
     setOwnerName(data.owner_name ?? "");
     setOwnerPhone(data.owner_phone ?? "");
@@ -677,6 +692,27 @@ export default function Dashboard() {
     setMessage("Reward Successfully Redeem Ho Gaya. Customer Ke Next Reward Cycle Ki Counting Shuru Ho Gayi.");
   }
 
+
+  async function submitSubscriptionPayment() {
+    if (!supabase || !business || !subscriptionInfo || paymentSubmitting) return;
+    if (Number(subscriptionInfo.price_inr) <= 0) { setMessage("Master Admin se subscription amount confirm karein."); return; }
+    setPaymentSubmitting(true);
+    const { error } = await supabase.from("subscription_payment_requests").insert({
+      business_id: business.id,
+      amount_inr: Number(subscriptionInfo.price_inr),
+      transaction_id: paymentTransactionId.trim() || null,
+      owner_note: paymentOwnerNote.trim() || null,
+      status: "pending"
+    });
+    setPaymentSubmitting(false);
+    if (error) { setMessage("Payment request submit nahi hui: " + error.message); return; }
+    setPaymentTransactionId("");
+    setPaymentOwnerNote("");
+    const { data } = await supabase.from("subscription_payment_requests").select("id,amount_inr,transaction_id,status,created_at,admin_note").eq("business_id", business.id).order("created_at", { ascending: false });
+    setOwnerPaymentRequests(data ?? []);
+    setMessage("Payment request Giftora Master Admin ko bhej di gayi hai. Verification ke baad subscription activate hogi.");
+  }
+
   async function logout() {
     await supabase?.auth.signOut();
     window.location.href = "/login";
@@ -713,12 +749,36 @@ export default function Dashboard() {
               { id: "profile", icon: "▣", label: "Business Profile" },
               { id: "settings", icon: "⚙", label: "Settings" },
               { id: "qr", icon: "▦", label: "QR Code" },
-              { id: "support", icon: "◉", label: "Support & Updates" }
+              { id: "support", icon: "◉", label: "Support & Updates" },
+              { id: "subscription", icon: "₹", label: "Plans & Payments" }
             ].map(item => <button key={item.id} type="button" className={activeSection === item.id ? "owner-menu-item active" : "owner-menu-item"} onClick={() => setActiveSection(item.id)}><span className="owner-menu-icon">{item.icon}</span><span>{item.label}</span>{item.id === "customers" && pendingVisits.length > 0 && <small className="owner-menu-count">{pendingVisits.length}</small>}</button>)}
             <div className="owner-sidebar-foot"><span className="owner-online-dot"></span>Business Account Active</div>
           </aside>
           <div className="owner-content">
-            <div className="owner-section-heading"><div><span className="owner-section-kicker">GIFTORA BUSINESS</span><h2>{({ overview: "Dashboard Overview", customers: "Customer Management", rewards: "Reward Settings", profile: "Business Profile", settings: "Owner Settings", qr: "Your Business QR Code", support: "Support & Notifications" } as Record<string,string>)[activeSection]}</h2><p>{({ overview: "", customers: "Visit Requests, Customer PIN Aur Reward Redemption Manage Karein.", rewards: "Apne Customers Ke Liye Visit-Based Rewards Banayein Aur Manage Karein.", profile: "Business Ki Basic Information Aur Online Details Update Karein.", settings: "Business Aur Owner Ki Details Yahan Edit Karein.", qr: "Customer Is QR Ko Scan Karke Aapke Business Se Connect Honge.", support: "GIFTORA Team Se Help Aur Important Updates Yahan Milega." } as Record<string,string>)[activeSection]}</p></div></div>
+            <div className="owner-section-heading"><div><span className="owner-section-kicker">GIFTORA BUSINESS</span><h2>{({ overview: "Dashboard Overview", customers: "Customer Management", rewards: "Reward Settings", profile: "Business Profile", settings: "Owner Settings", qr: "Your Business QR Code", support: "Support & Notifications", subscription: "Plans & Payments" } as Record<string,string>)[activeSection]}</h2><p>{({ overview: "", customers: "Visit Requests, Customer PIN Aur Reward Redemption Manage Karein.", rewards: "Apne Customers Ke Liye Visit-Based Rewards Banayein Aur Manage Karein.", profile: "Business Ki Basic Information Aur Online Details Update Karein.", settings: "Business Aur Owner Ki Details Yahan Edit Karein.", qr: "Customer Is QR Ko Scan Karke Aapke Business Se Connect Honge.", support: "GIFTORA Team Se Help Aur Important Updates Yahan Milega.", subscription: "Apna Free Trial, Subscription Aur Payment Request Manage Karein." } as Record<string,string>)[activeSection]}</p></div></div>
+            {activeSection === "subscription" && <section className="panel dashboard-panel" style={{maxWidth:"none",marginTop:20}}>
+              <h2>Plans & Payments</h2>
+              {!subscriptionInfo ? <p>Abhi aapke business ke liye subscription plan assign nahi hua hai. Giftora Support se sampark karein.</p> : <>
+                <div className="stats dashboard-stats" style={{marginTop:12}}>
+                  <article><span>Subscription Status</span><strong style={{fontSize:18,textTransform:"capitalize"}}>{subscriptionInfo.status}</strong></article>
+                  <article><span>Plan Price</span><strong>₹{Number(subscriptionInfo.price_inr).toFixed(2)}</strong></article>
+                  <article><span>Trial Days</span><strong>{subscriptionInfo.trial_days}</strong></article>
+                  <article><span>Valid Until</span><strong style={{fontSize:15}}>{(subscriptionInfo.trial_ends_at || subscriptionInfo.current_period_end) ? new Date(subscriptionInfo.trial_ends_at || subscriptionInfo.current_period_end).toLocaleDateString() : (subscriptionInfo.status==="free" || subscriptionInfo.status==="active" ? "Lifetime" : "Not Started")}</strong></article>
+                </div>
+                {subscriptionInfo.status==="trial" && subscriptionInfo.trial_ends_at && new Date(subscriptionInfo.trial_ends_at)<=new Date() && <div className="privacy-callout"><b>Free Trial Expired</b><p>Aapka dashboard aur purana customer/visit/sales history available rahega. Naye visits aur reward redemption renew hone tak band rahenge.</p></div>}
+                {["expired","not_started"].includes(subscriptionInfo.status) && <div className="privacy-callout"><b>Subscription Required</b><p>Renewal ke baad business ke naye QR visits aur reward services dobara active ho jayenge. Purana data delete nahi hoga.</p></div>}
+                {paymentInfo?.qr_image_url && <div style={{margin:"18px 0"}}><h3>Giftora Payment QR</h3><img src={paymentInfo.qr_image_url} alt="Giftora UPI payment QR" style={{width:190,maxWidth:"100%",objectFit:"contain",border:"1px solid var(--line)",borderRadius:12,padding:8}} /></div>}
+                {paymentInfo?.upi_id && <p><b>Giftora UPI ID:</b> {paymentInfo.upi_id}</p>}
+                {paymentInfo?.instructions && <p>{paymentInfo.instructions}</p>}
+                {Number(subscriptionInfo.price_inr)>0 && <div style={{display:"grid",gap:10,maxWidth:520,marginTop:16}}>
+                  <h3>Payment Submit Karein · ₹{Number(subscriptionInfo.price_inr).toFixed(2)}</h3>
+                  <label>UPI Transaction ID (Optional)<input value={paymentTransactionId} onChange={e=>setPaymentTransactionId(e.target.value)} placeholder="Enter UPI transaction ID" /></label>
+                  <label>Note (Optional)<textarea value={paymentOwnerNote} onChange={e=>setPaymentOwnerNote(e.target.value)} placeholder="Payment date / any details" /></label>
+                  <button className="button" type="button" disabled={paymentSubmitting || ownerPaymentRequests.some(x=>x.status==="pending")} onClick={submitSubscriptionPayment}>{paymentSubmitting?"Submitting…":ownerPaymentRequests.some(x=>x.status==="pending")?"Payment Request Pending":"I've Paid — Submit Request"}</button>
+                </div>}
+                <div style={{marginTop:22}}><h3>Payment Request History</h3>{ownerPaymentRequests.length===0?<p>Abhi koi payment request nahi hai.</p>:ownerPaymentRequests.map(item=><article key={item.id} style={{padding:12,border:"1px solid var(--line)",borderRadius:10,marginTop:8}}><b>₹{Number(item.amount_inr).toFixed(2)}</b> · <span style={{textTransform:"capitalize"}}>{item.status}</span><small style={{display:"block",marginTop:5}}>{new Date(item.created_at).toLocaleString()}</small>{item.admin_note&&<p>{item.admin_note}</p>}</article>)}</div>
+              </>}
+            </section>}
             {activeSection === "overview" && <section className="stats dashboard-stats">
           <article><span>Total Customers</span><strong>{stats.customers}</strong></article>
           <article><span>Total Visits</span><strong>{stats.visits}</strong></article>
