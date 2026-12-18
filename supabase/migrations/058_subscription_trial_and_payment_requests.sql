@@ -73,8 +73,8 @@ CREATE POLICY "Owners submit own payment requests" ON public.subscription_paymen
     AND EXISTS (SELECT 1 FROM public.businesses b WHERE b.id = business_id AND b.owner_id = auth.uid())
     AND EXISTS (
       SELECT 1 FROM public.business_subscriptions s
-      WHERE s.business_id = business_id
-        AND s.price_inr = amount_inr
+      WHERE s.business_id = subscription_payment_requests.business_id
+        AND s.price_inr = subscription_payment_requests.amount_inr
         AND s.price_inr > 0
         AND s.billing_cycle <> 'free'
     )
