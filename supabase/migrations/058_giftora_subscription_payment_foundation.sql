@@ -193,6 +193,11 @@ BEGIN
   IF v_request.status <> 'pending' THEN RAISE EXCEPTION 'Payment request already reviewed'; END IF;
 
   IF p_approve THEN
+    UPDATE public.giftora_business_subscriptions
+    SET status = 'expired', updated_at = now()
+    WHERE business_id = v_request.business_id
+      AND status IN ('trial','active','free');
+
     INSERT INTO public.giftora_business_subscriptions (
       business_id, plan_id, status, starts_at, ends_at, is_lifetime, assigned_by, admin_note
     )
@@ -246,6 +251,11 @@ BEGIN
   IF p_is_lifetime IS NOT TRUE AND (p_duration_days IS NULL OR p_duration_days < 1) THEN
     RAISE EXCEPTION 'Duration must be at least one day';
   END IF;
+
+  UPDATE public.giftora_business_subscriptions
+  SET status = 'expired', updated_at = now()
+  WHERE business_id = p_business_id
+    AND status IN ('trial','active','free');
 
   INSERT INTO public.giftora_business_subscriptions (
     business_id, status, starts_at, ends_at, is_lifetime, assigned_by, admin_note
