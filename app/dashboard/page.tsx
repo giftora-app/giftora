@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import Link from "next/link";
 import QRCode from "qrcode";
 import { supabase } from "@/lib/supabase";
@@ -877,7 +877,7 @@ export default function Dashboard() {
                                   <>
                                     <div style={{ display: "grid", gap: 7, marginTop: 8 }}>
                                       {customer.billHistory.map((bill, index) => (
-                                        <React.Fragment key={customer.id + "-" + index}>
+                                        <Fragment key={customer.id + "-" + index}>
                                           <div className="customer-bill-row" style={{ display: "flex", justifyContent: "space-between", gap: 10, borderBottom: "1px solid #e8defa", paddingBottom: 6 }}>
                                             <span>{Number.isNaN(new Date(bill.visit_date.includes("T") ? bill.visit_date : bill.visit_date + "T00:00:00").getTime()) ? "Date Not Available" : new Date(bill.visit_date.includes("T") ? bill.visit_date : bill.visit_date + "T00:00:00").toLocaleDateString("en-IN")}</span>
                                             <b>₹{bill.bill_amount.toFixed(2)}</b>
@@ -888,7 +888,7 @@ export default function Dashboard() {
                                               <b>₹{dividerBills.reduce((sum, item) => sum + item.bill_amount, 0).toFixed(2)}</b>
                                             </div>
                                           )}
-                                        </React.Fragment>
+                                        </Fragment>
                                       ))}
                                     </div>
                                   </>
