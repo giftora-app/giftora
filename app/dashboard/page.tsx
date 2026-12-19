@@ -125,7 +125,43 @@ export default function Dashboard() {
   const [ownerNotifications, setOwnerNotifications] = useState<any[]>([]);
   const [ownerSupportTickets, setOwnerSupportTickets] = useState<any[]>([]);
   const [activeSection, setActiveSection] = useState("overview");
+  const [ownerPlans, setOwnerPlans] = useState<any[]>([]);
+  const [ownerSubscription, setOwnerSubscription] = useState<any>(null);
+  const [ownerPaymentRequests, setOwnerPaymentRequests] = useState<any[]>([]);
+  const [ownerPaymentSettings, setOwnerPaymentSettings] = useState<any>(null);
+  const [selectedPaymentPlan, setSelectedPaymentPlan] = useState("");
+  const [paymentReference, setPaymentReference] = useState("");
+  const [paymentNote, setPaymentNote] = useState("");
+  const [paymentProof, setPaymentProof] = useState<File | null>(null);
+  const [paymentBusy, setPaymentBusy] = useState(false);
+  const [paymentMessage, setPaymentMessage] = useState("");
 
+
+  
+  async function submitSubscriptionPayment() {
+    if (!supabase || !business || paymentBusy) return;
+    const plan = ownerPlans.find(p => p.id === selectedPaymentPlan);
+    if (!plan) { setPaymentMessage("Pehle plan select karein."); return; }
+    if (!paymentReference.trim()) { setPaymentMessage("UPI transaction ID / reference number daalein."); return; }
+    if (!paymentProof || !["image/png","image/jpeg","image/webp"].includes(paymentProof.type) || paymentProof.size > 3*1024*1024) {
+      setPaymentMessage("Payment screenshot/PDF select karein (maximum 3 MB)."); return;
+    }
+    setPaymentBusy(true); setPaymentMessage("");
+    const ext = paymentProof.type === "application/pdf" ? "pdf" : paymentProof.type === "image/png" ? "png" : paymentProof.type === "image/webp" ? "webp" : "jpg";
+    const proofPath = business.id + "/" + Date.now() + "-payment-proof." + ext;
+    const { error: uploadError } = await supabase.storage.from("subscription-payment-proofs").upload(proofPath,paymentProof,{upsert:false,contentType:paymentProof.type});
+    if (uploadError) { setPaymentBusy(false); setPaymentMessage("Proof upload nahi hua: "+uploadError.message); return; }
+    const { error } = await supabase.from("giftora_subscription_payment_requests").insert({
+      business_id:business.id,plan_id:plan.id,amount_inr:plan.price_inr,duration_days:plan.duration_days,
+      payment_method:"upi_manual",transaction_reference:paymentReference.trim(),proof_path:proofPath,owner_note:paymentNote.trim()||null
+    });
+    setPaymentBusy(false);
+    if (error) { await supabase.storage.from("subscription-payment-proofs").remove([proofPath]); setPaymentMessage("Payment request submit nahi hui: "+error.message); return; }
+    setPaymentReference(""); setPaymentNote(""); setPaymentProof(null);
+    setPaymentMessage("Payment request submit ho gayi. Master Admin verification ke baad subscription activate hoga.");
+    const { data: rows } = await supabase.from("giftora_subscription_payment_requests").select("id,amount_inr,status,transaction_reference,created_at,admin_note").eq("business_id",business.id).order("created_at",{ascending:false});
+    setOwnerPaymentRequests(rows ?? []);
+  }
 
   async function loadWorkspace(userId: string) {
     if (!supabase) return;
@@ -148,6 +184,16 @@ export default function Dashboard() {
       return;
     }
     setBusiness(data);
+    const [planResult, subscriptionResult, requestResult, instructionResult] = await Promise.all([
+      supabase.from("giftora_subscription_plans").select("id,plan_name,duration_days,price_inr,is_lifetime,business_category").eq("is_active", true).order("price_inr"),
+      supabase.from("giftora_business_subscriptions").select("status,starts_at,ends_at,is_lifetime,trial_ends_at").eq("business_id", data.id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+      supabase.from("giftora_subscription_payment_requests").select("id,amount_inr,status,transaction_reference,created_at,admin_note").eq("business_id", data.id).order("created_at", { ascending: false }),
+      supabase.from("giftora_platform_payment_settings").select("upi_id,payee_name,instructions,upi_qr_url").eq("id", true).maybeSingle()
+    ]);
+    if (!planResult.error) setOwnerPlans((planResult.data ?? []).filter((p:any)=>!p.is_lifetime));
+    if (!subscriptionResult.error) setOwnerSubscription(subscriptionResult.data);
+    if (!requestResult.error) setOwnerPaymentRequests(requestResult.data ?? []);
+    if (!instructionResult.error) setOwnerPaymentSettings(instructionResult.data);
     setSettingsBusinessName(data.business_name ?? "");
     setOwnerName(data.owner_name ?? "");
     setOwnerPhone(data.owner_phone ?? "");
@@ -713,12 +759,13 @@ export default function Dashboard() {
               { id: "profile", icon: "▣", label: "Business Profile" },
               { id: "settings", icon: "⚙", label: "Settings" },
               { id: "qr", icon: "▦", label: "QR Code" },
-              { id: "support", icon: "◉", label: "Support & Updates" }
+              { id: "support", icon: "◉", label: "Support & Updates" },
+              { id: "billing", icon: "₹", label: "Plans & Payments" }
             ].map(item => <button key={item.id} type="button" className={activeSection === item.id ? "owner-menu-item active" : "owner-menu-item"} onClick={() => setActiveSection(item.id)}><span className="owner-menu-icon">{item.icon}</span><span>{item.label}</span>{item.id === "customers" && pendingVisits.length > 0 && <small className="owner-menu-count">{pendingVisits.length}</small>}</button>)}
             <div className="owner-sidebar-foot"><span className="owner-online-dot"></span>Business Account Active</div>
           </aside>
           <div className="owner-content">
-            <div className="owner-section-heading"><div><span className="owner-section-kicker">GIFTORA BUSINESS</span><h2>{({ overview: "Dashboard Overview", customers: "Customer Management", rewards: "Reward Settings", profile: "Business Profile", settings: "Owner Settings", qr: "Your Business QR Code", support: "Support & Notifications" } as Record<string,string>)[activeSection]}</h2><p>{({ overview: "", customers: "Visit Requests, Customer PIN Aur Reward Redemption Manage Karein.", rewards: "Apne Customers Ke Liye Visit-Based Rewards Banayein Aur Manage Karein.", profile: "Business Ki Basic Information Aur Online Details Update Karein.", settings: "Business Aur Owner Ki Details Yahan Edit Karein.", qr: "Customer Is QR Ko Scan Karke Aapke Business Se Connect Honge.", support: "GIFTORA Team Se Help Aur Important Updates Yahan Milega." } as Record<string,string>)[activeSection]}</p></div></div>
+            <div className="owner-section-heading"><div><span className="owner-section-kicker">GIFTORA BUSINESS</span><h2>{({ overview: "Dashboard Overview", customers: "Customer Management", rewards: "Reward Settings", profile: "Business Profile", settings: "Owner Settings", qr: "Your Business QR Code", support: "Support & Notifications", billing: "Plans & Payments" } as Record<string,string>)[activeSection]}</h2><p>{({ overview: "", customers: "Visit Requests, Customer PIN Aur Reward Redemption Manage Karein.", rewards: "Apne Customers Ke Liye Visit-Based Rewards Banayein Aur Manage Karein.", profile: "Business Ki Basic Information Aur Online Details Update Karein.", settings: "Business Aur Owner Ki Details Yahan Edit Karein.", qr: "Customer Is QR Ko Scan Karke Aapke Business Se Connect Honge.", support: "GIFTORA Team Se Help Aur Important Updates Yahan Milega.", billing: "Subscription status, UPI payment aur renewal request yahan manage karein." } as Record<string,string>)[activeSection]}</p></div></div>
             {activeSection === "overview" && <section className="stats dashboard-stats">
           <article><span>Total Customers</span><strong>{stats.customers}</strong></article>
           <article><span>Total Visits</span><strong>{stats.visits}</strong></article>
@@ -821,6 +868,31 @@ export default function Dashboard() {
           </div>}
         </section>}
 
+        {activeSection === "billing" && <section className="panel dashboard-panel" style={{maxWidth:"none",marginTop:20}}>
+          <h2>Plans & Payments</h2>
+          <div style={{border:"1px solid #e9e3f2",borderRadius:12,padding:16,marginBottom:16}}>
+            <h3 style={{marginTop:0}}>Current Subscription</h3>
+            {ownerSubscription ? <p><b>Status:</b> {ownerSubscription.status} · <b>Valid Until:</b> {ownerSubscription.is_lifetime?"Lifetime":ownerSubscription.ends_at?new Date(ownerSubscription.ends_at).toLocaleDateString():"—"}</p> : <p>Subscription record abhi available nahi hai. Naye business ke liye 3-day trial start hoga.</p>}
+          </div>
+          <div style={{border:"1px solid #e9e3f2",borderRadius:12,padding:16,marginBottom:16}}>
+            <h3 style={{marginTop:0}}>UPI Payment</h3>
+            {ownerPaymentSettings?.upi_id ? <><p><b>UPI ID:</b> {ownerPaymentSettings.upi_id}</p><p><b>Payee:</b> {ownerPaymentSettings.payee_name||"GIFTORA"}</p>{ownerPaymentSettings.upi_qr_url&&<img src={ownerPaymentSettings.upi_qr_url} alt="GIFTORA UPI QR" style={{width:210,maxWidth:"100%",display:"block",margin:"12px 0"}} />}<p>{ownerPaymentSettings.instructions}</p></> : <p>Payment instructions abhi Master Admin ne set nahi ki hain.</p>}
+          </div>
+          <div style={{border:"1px solid #e9e3f2",borderRadius:12,padding:16}}>
+            <h3 style={{marginTop:0}}>Choose Plan & Submit Payment</h3>
+            <label style={{display:"grid",gap:6,marginBottom:12}}>Subscription Plan<select value={selectedPaymentPlan} onChange={e=>setSelectedPaymentPlan(e.target.value)} style={{padding:12,border:"1px solid #ddd",borderRadius:8}}><option value="">Select a plan</option>{ownerPlans.map(p=><option key={p.id} value={p.id}>{p.plan_name} · ₹{Number(p.price_inr).toLocaleString("en-IN")} · {p.duration_days} days</option>)}</select></label>
+            <label style={{display:"grid",gap:6,marginBottom:12}}>UPI Transaction ID / Reference<input value={paymentReference} onChange={e=>setPaymentReference(e.target.value)} placeholder="Enter UPI transaction reference" style={{padding:12,border:"1px solid #ddd",borderRadius:8}} /></label>
+            <label style={{display:"grid",gap:6,marginBottom:12}}>Payment Screenshot / PDF<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setPaymentProof(e.target.files?.[0]||null)} /></label>
+            <label style={{display:"grid",gap:6,marginBottom:12}}>Note (optional)<textarea value={paymentNote} onChange={e=>setPaymentNote(e.target.value)} style={{padding:12,border:"1px solid #ddd",borderRadius:8}} /></label>
+            <button className="button" type="button" disabled={paymentBusy||!ownerPlans.length||!ownerPaymentSettings?.upi_id} onClick={submitSubscriptionPayment}>{paymentBusy?"Submitting…":"I've Paid — Submit For Verification"}</button>
+            {paymentMessage&&<p role="status" style={{marginTop:10}}>{paymentMessage}</p>}
+            {!ownerPlans.length&&<p>No active paid plans available right now.</p>}
+          </div>
+          <div style={{border:"1px solid #e9e3f2",borderRadius:12,padding:16,marginTop:16}}>
+            <h3 style={{marginTop:0}}>Payment History</h3>
+            {ownerPaymentRequests.length===0?<p>No payment requests yet.</p>:ownerPaymentRequests.map(r=><article key={r.id} style={{padding:"10px 0",borderBottom:"1px solid #eee"}}><b>₹{Number(r.amount_inr).toLocaleString("en-IN")} · {r.status}</b><small style={{display:"block"}}>{new Date(r.created_at).toLocaleString()} · Ref: {r.transaction_reference}</small>{r.admin_note&&<small>Admin note: {r.admin_note}</small>}</article>)}
+          </div>
+        </section>}
         {activeSection === "settings" && <section className="panel dashboard-panel" style={{ maxWidth: "none", marginTop: 20 }}>
           <h2>⚙️ Owner Settings</h2>
           <p>Business ya owner ki details badalne ke liye edit karke Save Changes dabayein.</p>
