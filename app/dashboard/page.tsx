@@ -869,10 +869,9 @@ export default function Dashboard() {
                             <>
                               {(() => {
                                 const currentCycle = customer.billCycles.find(cycle => cycle.current);
-                                const currentCycleStart = currentCycle ? customer.billHistory.length - currentCycle.visits : customer.billHistory.length;
-                                const dividerCount = currentCycle ? Math.min(currentCycle.visits, Math.max(1, currentCycle.required - 1)) : 0;
-                                const dividerIndex = currentCycleStart + dividerCount;
-                                const dividerBills = customer.billHistory.slice(currentCycleStart, dividerIndex);
+                                const dividerCount = currentCycle ? Math.min(customer.billHistory.length, currentCycle.visits, Math.max(1, currentCycle.required - 1)) : 0;
+                                const dividerIndex = dividerCount;
+                                const dividerBills = customer.billHistory.slice(0, currentCycle?.visits || 0);
                                 return (
                                   <>
                                     <div style={{ display: "grid", gap: 7, marginTop: 8 }}>
@@ -884,8 +883,8 @@ export default function Dashboard() {
                                           </div>
                                           {currentCycle && index + 1 === dividerIndex && (
                                             <div className="customer-bill-cycle current" style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center", borderRadius: 8, padding: "8px 10px", marginTop: 8, marginBottom: 8 }}>
-                                              <span><b>{currentCycle.label}</b><small style={{ display: "block" }}>{dividerBills.length}/{currentCycle.required} Visits</small></span>
-                                              <b>₹{dividerBills.reduce((sum, item) => sum + item.bill_amount, 0).toFixed(2)}</b>
+                                              <span><b>{currentCycle.label}</b><small style={{ display: "block" }}>{currentCycle.visits}/{currentCycle.required} Visits</small></span>
+                                              <b>₹{currentCycle.total.toFixed(2)}</b>
                                             </div>
                                           )}
                                         </Fragment>
