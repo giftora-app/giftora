@@ -89,6 +89,7 @@ export default function Admin() {
   const [paymentQrBusy, setPaymentQrBusy] = useState(false);
   const [assignBusinessId, setAssignBusinessId] = useState("");
   const [assignDuration, setAssignDuration] = useState("30");
+  const [assignCustomPrice, setAssignCustomPrice] = useState("");
   const [assignLifetime, setAssignLifetime] = useState(false);
   const [assignStatus, setAssignStatus] = useState("free");
   const [planName, setPlanName] = useState("");
@@ -201,6 +202,7 @@ export default function Admin() {
     const { error } = await supabase.rpc("giftora_admin_assign_subscription", {
       p_business_id: assignBusinessId, p_duration_days: assignLifetime ? 0 : Number(assignDuration),
       p_is_lifetime: assignLifetime, p_status: assignStatus,
+      p_custom_price_inr: assignStatus === "active" ? Number(assignCustomPrice) : null,
       p_admin_note: "Assigned from Master Admin Plans & Payments"
     });
     setModuleBusy(false);
@@ -681,8 +683,9 @@ export default function Admin() {
               <label className="settings-label">Access Type</label>
               <select className="settings-input" value={assignStatus} onChange={e=>setAssignStatus(e.target.value)}><option value="free">Free Access</option><option value="active">Paid / Custom Active</option><option value="suspended">Suspend Subscription</option></select>
               <label style={{display:"flex",gap:8,alignItems:"center",margin:"12px 0"}}><input type="checkbox" checked={assignLifetime} onChange={e=>setAssignLifetime(e.target.checked)}/> Lifetime</label>
+              {assignStatus === "active" && <><label className="settings-label">Custom Price (₹)</label><input className="settings-input" type="number" min="0.01" step="0.01" value={assignCustomPrice} onChange={e=>setAssignCustomPrice(e.target.value)} placeholder="e.g. 500 or 5000" /></>}
               {!assignLifetime&&<><label className="settings-label">Duration (days)</label><input className="settings-input" type="number" min="1" value={assignDuration} onChange={e=>setAssignDuration(e.target.value)}/></>}
-              <button className="save-settings" disabled={moduleBusy||!assignBusinessId||(!assignLifetime&&Number(assignDuration)<1)} onClick={assignBusinessSubscription}>{moduleBusy?"Saving…":"Assign Subscription"}</button>
+              <button className="save-settings" disabled={moduleBusy||!assignBusinessId||(!assignLifetime&&Number(assignDuration)<1)||(assignStatus==="active"&&(!assignCustomPrice||Number(assignCustomPrice)<=0))} onClick={assignBusinessSubscription}>{moduleBusy?"Saving…":"Assign Subscription"}</button>
             </section>
             <section className="surface-card module-workspace">
               <div className="card-heading"><div><h3>Payment Requests</h3><p>Owner payment proof verify karke approve ya reject karein.</p></div><span className="count-pill">{paymentRequests.filter(r=>r.status==="pending").length} PENDING</span></div>
