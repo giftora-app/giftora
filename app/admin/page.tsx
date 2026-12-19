@@ -85,7 +85,12 @@ export default function Admin() {
   const [settingsMessage, setSettingsMessage] = useState("");
   const [paymentPlans, setPaymentPlans] = useState<any[]>([]);
   const [paymentRequests, setPaymentRequests] = useState<any[]>([]);
-  const [paymentSettings, setPaymentSettings] = useState({ upi_id: "", payee_name: "", instructions: "" });
+  const [paymentSettings, setPaymentSettings] = useState({ upi_id: "", payee_name: "", instructions: "", upi_qr_url: "" });
+  const [paymentQrBusy, setPaymentQrBusy] = useState(false);
+  const [assignBusinessId, setAssignBusinessId] = useState("");
+  const [assignDuration, setAssignDuration] = useState("30");
+  const [assignLifetime, setAssignLifetime] = useState(false);
+  const [assignStatus, setAssignStatus] = useState("free");
   const [planName, setPlanName] = useState("");
   const [planCategory, setPlanCategory] = useState("");
   const [planDuration, setPlanDuration] = useState("30");
@@ -143,11 +148,11 @@ export default function Admin() {
     const [plans, requests, settings] = await Promise.all([
       supabase.from("giftora_subscription_plans").select("*").order("created_at", { ascending: false }),
       supabase.from("giftora_subscription_payment_requests").select("id,business_id,plan_id,amount_inr,duration_days,payment_method,transaction_reference,proof_path,status,owner_note,admin_note,created_at,businesses(business_name,phone)").order("created_at", { ascending: false }),
-      supabase.from("giftora_platform_payment_settings").select("upi_id,payee_name,instructions").eq("id", true).maybeSingle()
+      supabase.from("giftora_platform_payment_settings").select("upi_id,payee_name,instructions,upi_qr_url").eq("id", true).maybeSingle()
     ]);
     if (!plans.error) setPaymentPlans(plans.data ?? []);
-    if (!requests.error) setPaymentRequests(requests.data ?? []);
-    if (settings.data) setPaymentSettings({ upi_id: settings.data.upi_id ?? "", payee_name: settings.data.payee_name ?? "", instructions: settings.data.instructions ?? "" });
+    if (!requests.error) { const rows = await Promise.all((requests.data ?? []).map(async (r:any) => { if (!r.proof_path) return r; const { data } = await supabase.storage.from("subscription-payment-proofs").createSignedUrl(r.proof_path, 3600); return { ...r, proof_url: data?.signedUrl ?? "" }; })); setPaymentRequests(rows); }
+    if (settings.data) setPaymentSettings({ upi_id: settings.data.upi_id ?? "", payee_name: settings.data.payee_name ?? "", instructions: settings.data.instructions ?? "", upi_qr_url: settings.data.upi_qr_url ?? "" });
     if (plans.error || requests.error || settings.error) setModuleMessage("Payment data load error: " + (plans.error?.message || requests.error?.message || settings.error?.message));
   }
 
@@ -173,7 +178,7 @@ export default function Admin() {
     setModuleMessage(error ? "Payment details save nahi hui: " + error.message : "UPI payment details save ho gayi.");
   }
 
-  async function reviewPaymentRequest(id: string, approve: boolean) {
+  async function uploadPaymentQr(file: File) {\n    if (!supabase || !adminUser) return;\n    if (!["image/png","image/jpeg","image/webp"].includes(file.type) || file.size > 2*1024*1024) { setModuleMessage("QR image PNG/JPG/WEBP aur 2 MB se kam honi chahiye."); return; }\n    setPaymentQrBusy(true);\n    const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";\n    const path=adminUser.id+"/master-admin/payment-qr-"+Date.now()+"."+ext;\n    const {error:uploadError}=await supabase.storage.from("business-logos").upload(path,file,{upsert:true,contentType:file.type});\n    if(uploadError){setPaymentQrBusy(false);setModuleMessage("QR upload nahi hua: "+uploadError.message);return;}\n    const {data}=supabase.storage.from("business-logos").getPublicUrl(path);\n    setPaymentSettings(v=>({...v,upi_qr_url:data.publicUrl}));\n    setPaymentQrBusy(false); setModuleMessage("QR upload ho gaya. Save UPI Details dabayein.");\n  }\n\n  async function assignBusinessSubscription() {\n    if(!supabase||moduleBusy||!assignBusinessId)return;\n    setModuleBusy(true);\n    const {error}=await supabase.rpc("giftora_admin_assign_subscription",{p_business_id:assignBusinessId,p_duration_days:assignLifetime?0:Number(assignDuration),p_is_lifetime:assignLifetime,p_status:assignStatus,p_admin_note:"Assigned from Master Admin Plans & Payments"});\n    setModuleBusy(false); setModuleMessage(error?"Subscription assign nahi hui: "+error.message:"Business subscription update ho gayi.");\n    if(!error)await loadPaymentModule();\n  }\n\n  async function reviewPaymentRequest(id: string, approve: boolean) {
     if (!supabase || moduleBusy) return;
     const note = window.prompt(approve ? "Optional approval note:" : "Rejection reason:") ?? "";
     if (!approve && !note.trim()) return;
@@ -626,7 +631,7 @@ export default function Admin() {
               <div className="card-heading"><div><h3>UPI Payment Instructions</h3><p>Ye details business owners ko payment karte waqt dikhenge.</p></div><span className="count-pill">PAYMENT SETUP</span></div>
               <label className="settings-label">UPI ID</label><input className="settings-input" value={paymentSettings.upi_id} onChange={e=>setPaymentSettings(v=>({...v,upi_id:e.target.value}))} placeholder="yourname@upi" />
               <label className="settings-label">Payee Name</label><input className="settings-input" value={paymentSettings.payee_name} onChange={e=>setPaymentSettings(v=>({...v,payee_name:e.target.value}))} placeholder="GIFTORA" />
-              <label className="settings-label">Payment Instructions</label><textarea className="settings-input module-textarea" value={paymentSettings.instructions} onChange={e=>setPaymentSettings(v=>({...v,instructions:e.target.value}))} placeholder="UPI payment karke transaction ID aur screenshot submit karein." />
+              {paymentSettings.upi_qr_url&&<img src={paymentSettings.upi_qr_url} alt="UPI QR" style={{width:180,maxWidth:"100%",display:"block",margin:"12px 0",borderRadius:10}} />}<label className="upload-button">{paymentQrBusy?"Uploading QR…":"Upload / Change UPI QR"}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={paymentQrBusy} onChange={e=>{const file=e.target.files?.[0];if(file)uploadPaymentQr(file);e.currentTarget.value="";}} /></label><label className="settings-label">Payment Instructions</label><textarea className="settings-input module-textarea" value={paymentSettings.instructions} onChange={e=>setPaymentSettings(v=>({...v,instructions:e.target.value}))} placeholder="UPI payment karke transaction ID aur screenshot submit karein." />
               <button className="save-settings" disabled={moduleBusy || !paymentSettings.upi_id.trim()} onClick={savePaymentInstructions}>{moduleBusy?"Saving…":"Save UPI Details"}</button>
             </section>
             <section className="surface-card module-workspace">
@@ -645,7 +650,7 @@ export default function Admin() {
                 <div className="module-row-head"><b>{(r.businesses as any)?.business_name||"Business"} · ₹{Number(r.amount_inr).toLocaleString("en-IN")}</b><span className="status-badge status-active">{r.status}</span></div>
                 <small>{r.duration_days} days · {r.payment_method} · {new Date(r.created_at).toLocaleString()}</small>
                 {r.transaction_reference&&<p>Transaction ID: {r.transaction_reference}</p>}{r.owner_note&&<p>Owner Note: {r.owner_note}</p>}
-                {r.proof_path&&<a href={supabase?.storage.from("subscription-payment-proofs").getPublicUrl(r.proof_path).data.publicUrl} target="_blank" rel="noreferrer">View payment proof</a>}
+                {r.proof_path&&{r.proof_url&&<a href={r.proof_url} target="_blank" rel="noreferrer">View payment proof (secure link)</a>}}
                 {r.status==="pending"&&<div className="module-actions"><button disabled={moduleBusy} onClick={()=>reviewPaymentRequest(r.id,true)}>Approve</button><button disabled={moduleBusy} onClick={()=>reviewPaymentRequest(r.id,false)}>Reject</button></div>}
               </article>)}
             </section>
