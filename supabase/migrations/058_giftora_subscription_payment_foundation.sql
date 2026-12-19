@@ -274,3 +274,56 @@ REVOKE ALL ON FUNCTION public.giftora_admin_review_subscription_payment(uuid, bo
 REVOKE ALL ON FUNCTION public.giftora_admin_assign_subscription(uuid, integer, boolean, text, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.giftora_admin_review_subscription_payment(uuid, boolean, text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.giftora_admin_assign_subscription(uuid, integer, boolean, text, text) TO authenticated;
+
+
+-- Prevent owners from editing request amount/duration to values outside an active admin-defined plan.
+CREATE OR REPLACE FUNCTION public.giftora_validate_subscription_payment_request()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_plan public.giftora_subscription_plans%ROWTYPE;
+  v_business_type text;
+BEGIN
+  IF NEW.plan_id IS NULL THEN
+    RAISE EXCEPTION 'Please select an active Giftora plan';
+  END IF;
+
+  SELECT * INTO v_plan
+  FROM public.giftora_subscription_plans
+  WHERE id = NEW.plan_id AND is_active = true;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Selected plan is not active';
+  END IF;
+
+  SELECT business_type INTO v_business_type
+  FROM public.businesses
+  WHERE id = NEW.business_id AND owner_id = auth.uid();
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Business access denied';
+  END IF;
+
+  IF v_plan.business_category IS NOT NULL
+     AND v_plan.business_category <> v_business_type THEN
+    RAISE EXCEPTION 'Selected plan is not available for this business category';
+  END IF;
+
+  IF v_plan.is_lifetime OR NEW.duration_days <> v_plan.duration_days
+     OR NEW.amount_inr <> v_plan.price_inr THEN
+    RAISE EXCEPTION 'Payment amount or duration does not match the selected plan';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS giftora_validate_payment_request ON public.giftora_subscription_payment_requests;
+CREATE TRIGGER giftora_validate_payment_request
+BEFORE INSERT ON public.giftora_subscription_payment_requests
+FOR EACH ROW EXECUTE FUNCTION public.giftora_validate_subscription_payment_request();
+
+REVOKE ALL ON FUNCTION public.giftora_validate_subscription_payment_request() FROM PUBLIC, anon, authenticated;
