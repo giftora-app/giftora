@@ -869,9 +869,7 @@ export default function Dashboard() {
                             <>
                               {(() => {
                                 const currentCycle = customer.billCycles.find(cycle => cycle.current);
-                                const dividerCount = currentCycle ? Math.min(customer.billHistory.length, currentCycle.visits, Math.max(1, currentCycle.required - 1)) : 0;
-                                const dividerIndex = dividerCount;
-                                const dividerBills = customer.billHistory.slice(0, currentCycle?.visits || 0);
+                                const dividerIndex = currentCycle ? customer.billHistory.length : 0;
                                 return (
                                   <>
                                     <div style={{ display: "grid", gap: 7, marginTop: 8 }}>
