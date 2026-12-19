@@ -163,3 +163,104 @@ AFTER INSERT ON public.businesses
 FOR EACH ROW EXECUTE FUNCTION public.giftora_start_business_trial();
 
 REVOKE ALL ON FUNCTION public.giftora_start_business_trial() FROM PUBLIC, anon, authenticated;
+
+
+-- Payment approval is the only path that activates a paid subscription.
+CREATE OR REPLACE FUNCTION public.giftora_admin_review_subscription_payment(
+  p_request_id uuid,
+  p_approve boolean,
+  p_admin_note text DEFAULT NULL
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_request public.giftora_subscription_payment_requests%ROWTYPE;
+  v_subscription_id uuid;
+BEGIN
+  IF NOT public.is_giftora_master_admin() THEN
+    RAISE EXCEPTION 'Master Admin access required';
+  END IF;
+
+  SELECT * INTO v_request
+  FROM public.giftora_subscription_payment_requests
+  WHERE id = p_request_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN RAISE EXCEPTION 'Payment request not found'; END IF;
+  IF v_request.status <> 'pending' THEN RAISE EXCEPTION 'Payment request already reviewed'; END IF;
+
+  IF p_approve THEN
+    INSERT INTO public.giftora_business_subscriptions (
+      business_id, plan_id, status, starts_at, ends_at, is_lifetime, assigned_by, admin_note
+    )
+    VALUES (
+      v_request.business_id, v_request.plan_id, 'active', now(),
+      now() + make_interval(days => v_request.duration_days), false, auth.uid(),
+      NULLIF(trim(coalesce(p_admin_note, '')), '')
+    )
+    RETURNING id INTO v_subscription_id;
+
+    UPDATE public.giftora_subscription_payment_requests
+    SET status = 'approved', admin_note = p_admin_note,
+        reviewed_by = auth.uid(), reviewed_at = now()
+    WHERE id = p_request_id;
+  ELSE
+    UPDATE public.giftora_subscription_payment_requests
+    SET status = 'rejected', admin_note = p_admin_note,
+        reviewed_by = auth.uid(), reviewed_at = now()
+    WHERE id = p_request_id;
+  END IF;
+
+  RETURN jsonb_build_object(
+    'success', true,
+    'status', CASE WHEN p_approve THEN 'approved' ELSE 'rejected' END,
+    'subscription_id', v_subscription_id
+  );
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.giftora_admin_assign_subscription(
+  p_business_id uuid,
+  p_duration_days integer,
+  p_is_lifetime boolean DEFAULT false,
+  p_status text DEFAULT 'active',
+  p_admin_note text DEFAULT NULL
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_id uuid;
+BEGIN
+  IF NOT public.is_giftora_master_admin() THEN
+    RAISE EXCEPTION 'Master Admin access required';
+  END IF;
+  IF p_status NOT IN ('active','free','suspended') THEN
+    RAISE EXCEPTION 'Invalid subscription status';
+  END IF;
+  IF p_is_lifetime IS NOT TRUE AND (p_duration_days IS NULL OR p_duration_days < 1) THEN
+    RAISE EXCEPTION 'Duration must be at least one day';
+  END IF;
+
+  INSERT INTO public.giftora_business_subscriptions (
+    business_id, status, starts_at, ends_at, is_lifetime, assigned_by, admin_note
+  )
+  VALUES (
+    p_business_id, p_status, now(),
+    CASE WHEN p_is_lifetime THEN NULL ELSE now() + make_interval(days => p_duration_days) END,
+    p_is_lifetime, auth.uid(), NULLIF(trim(coalesce(p_admin_note, '')), '')
+  )
+  RETURNING id INTO v_id;
+  RETURN v_id;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.giftora_admin_review_subscription_payment(uuid, boolean, text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.giftora_admin_assign_subscription(uuid, integer, boolean, text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.giftora_admin_review_subscription_payment(uuid, boolean, text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.giftora_admin_assign_subscription(uuid, integer, boolean, text, text) TO authenticated;
