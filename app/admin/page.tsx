@@ -178,7 +178,36 @@ export default function Admin() {
     setModuleMessage(error ? "Payment details save nahi hui: " + error.message : "UPI payment details save ho gayi.");
   }
 
-  async function uploadPaymentQr(file: File) {\n    if (!supabase || !adminUser) return;\n    if (!["image/png","image/jpeg","image/webp"].includes(file.type) || file.size > 2*1024*1024) { setModuleMessage("QR image PNG/JPG/WEBP aur 2 MB se kam honi chahiye."); return; }\n    setPaymentQrBusy(true);\n    const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";\n    const path=adminUser.id+"/master-admin/payment-qr-"+Date.now()+"."+ext;\n    const {error:uploadError}=await supabase.storage.from("business-logos").upload(path,file,{upsert:true,contentType:file.type});\n    if(uploadError){setPaymentQrBusy(false);setModuleMessage("QR upload nahi hua: "+uploadError.message);return;}\n    const {data}=supabase.storage.from("business-logos").getPublicUrl(path);\n    setPaymentSettings(v=>({...v,upi_qr_url:data.publicUrl}));\n    setPaymentQrBusy(false); setModuleMessage("QR upload ho gaya. Save UPI Details dabayein.");\n  }\n\n  async function assignBusinessSubscription() {\n    if(!supabase||moduleBusy||!assignBusinessId)return;\n    setModuleBusy(true);\n    const {error}=await supabase.rpc("giftora_admin_assign_subscription",{p_business_id:assignBusinessId,p_duration_days:assignLifetime?0:Number(assignDuration),p_is_lifetime:assignLifetime,p_status:assignStatus,p_admin_note:"Assigned from Master Admin Plans & Payments"});\n    setModuleBusy(false); setModuleMessage(error?"Subscription assign nahi hui: "+error.message:"Business subscription update ho gayi.");\n    if(!error)await loadPaymentModule();\n  }\n\n  async function reviewPaymentRequest(id: string, approve: boolean) {
+  async function uploadPaymentQr(file: File) {
+    if (!supabase || !adminUser) return;
+    if (!["image/png","image/jpeg","image/webp"].includes(file.type) || file.size > 2*1024*1024) {
+      setModuleMessage("QR image PNG/JPG/WEBP aur 2 MB se kam honi chahiye."); return;
+    }
+    setPaymentQrBusy(true);
+    const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+    const path = adminUser.id + "/master-admin/payment-qr-" + Date.now() + "." + ext;
+    const { error: uploadError } = await supabase.storage.from("business-logos").upload(path, file, { upsert: true, contentType: file.type });
+    if (uploadError) { setPaymentQrBusy(false); setModuleMessage("QR upload nahi hua: " + uploadError.message); return; }
+    const { data } = supabase.storage.from("business-logos").getPublicUrl(path);
+    setPaymentSettings(v => ({ ...v, upi_qr_url: data.publicUrl }));
+    setPaymentQrBusy(false);
+    setModuleMessage("QR upload ho gaya. Save UPI Details dabayein.");
+  }
+
+  async function assignBusinessSubscription() {
+    if (!supabase || moduleBusy || !assignBusinessId) return;
+    setModuleBusy(true);
+    const { error } = await supabase.rpc("giftora_admin_assign_subscription", {
+      p_business_id: assignBusinessId, p_duration_days: assignLifetime ? 0 : Number(assignDuration),
+      p_is_lifetime: assignLifetime, p_status: assignStatus,
+      p_admin_note: "Assigned from Master Admin Plans & Payments"
+    });
+    setModuleBusy(false);
+    setModuleMessage(error ? "Subscription assign nahi hui: " + error.message : "Business subscription update ho gayi.");
+    if (!error) await loadPaymentModule();
+  }
+
+  async function reviewPaymentRequest(id: string, approve: boolean) {
     if (!supabase || moduleBusy) return;
     const note = window.prompt(approve ? "Optional approval note:" : "Rejection reason:") ?? "";
     if (!approve && !note.trim()) return;
@@ -643,6 +672,16 @@ export default function Admin() {
               {!planLifetime && <><label className="settings-label">Duration (days)</label><input className="settings-input" type="number" min="1" value={planDuration} onChange={e=>setPlanDuration(e.target.value)} /></>}
               <button className="save-settings" disabled={moduleBusy || !planName.trim() || !planPrice || Number(planPrice)<0} onClick={createPaymentPlan}>{moduleBusy?"Saving…":"Add Plan"}</button>
               <div style={{display:"grid",gap:8,marginTop:16}}>{paymentPlans.map(p=><article className="module-row" key={p.id}><b>{p.plan_name}</b><span> ₹{Number(p.price_inr).toLocaleString("en-IN")} · {p.is_lifetime?"Lifetime":p.duration_days+" days"} · {p.is_active?"Active":"Inactive"}</span><small>{p.business_category||"All business categories"}</small></article>)}</div>
+            </section>
+            <section className="surface-card module-workspace">
+              <div className="card-heading"><div><h3>Assign Free / Custom / Lifetime Access</h3><p>Selected business ke liye manually subscription set karein.</p></div></div>
+              <label className="settings-label">Business</label>
+              <select className="settings-input" value={assignBusinessId} onChange={e=>setAssignBusinessId(e.target.value)}><option value="">Select business</option>{businesses.map(b=><option key={b.id} value={b.id}>{b.business_name}</option>)}</select>
+              <label className="settings-label">Access Type</label>
+              <select className="settings-input" value={assignStatus} onChange={e=>setAssignStatus(e.target.value)}><option value="free">Free Access</option><option value="active">Paid / Custom Active</option><option value="suspended">Suspend Subscription</option></select>
+              <label style={{display:"flex",gap:8,alignItems:"center",margin:"12px 0"}}><input type="checkbox" checked={assignLifetime} onChange={e=>setAssignLifetime(e.target.checked)}/> Lifetime</label>
+              {!assignLifetime&&<><label className="settings-label">Duration (days)</label><input className="settings-input" type="number" min="1" value={assignDuration} onChange={e=>setAssignDuration(e.target.value)}/></>}
+              <button className="save-settings" disabled={moduleBusy||!assignBusinessId||(!assignLifetime&&Number(assignDuration)<1)} onClick={assignBusinessSubscription}>{moduleBusy?"Saving…":"Assign Subscription"}</button>
             </section>
             <section className="surface-card module-workspace">
               <div className="card-heading"><div><h3>Payment Requests</h3><p>Owner payment proof verify karke approve ya reject karein.</p></div><span className="count-pill">{paymentRequests.filter(r=>r.status==="pending").length} PENDING</span></div>
