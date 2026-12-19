@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { supabase } from "@/lib/supabase";
 
 type Reward = { id:string; reward_name:string; description:string|null; photo_mode:string; photo_url:string|null; visits_required:number; progress:number; eligible:boolean; redeemed_count:number; unlocked_at:string|null; expires_at:string|null; expired:boolean|null };
 type BusinessData = { business_id:string; business_name:string; logo_url:string|null; total_visits:number; last_visit:string|null; visit_history:string[]; rewards:Reward[] };
@@ -24,126 +23,111 @@ export default function CustomerPinLogin() {
   const [loading,setLoading]=useState(false);
   const [clockNow,setClockNow]=useState(Date.now());
   const [sessionReady,setSessionReady]=useState(false);
-  const sessionKey = `giftora_customer_session_${businessId}`;
-  const awayKey = `${sessionKey}_away_at`;
+  const awayKey = `giftora_customer_away_${businessId}`;
   const SESSION_TIMEOUT_MS = 2 * 60 * 1000;
+  const sessionUrl = `/api/customer-session?businessId=${encodeURIComponent(businessId)}`;
+
+  async function logoutCustomer() {
+    try { await fetch(sessionUrl,{method:"DELETE",credentials:"same-origin"}); } catch {}
+    sessionStorage.removeItem(awayKey);
+    setData(null); setPin(""); setMessage(""); setRewardNotice("");
+  }
 
   useEffect(()=>{
-    try {
-      const saved = sessionStorage.getItem(sessionKey);
-      if (saved) {
-        const parsed = JSON.parse(saved) as { data: PortalData; phone: string; pin: string };
-        if (parsed?.data?.business) {
-          setData(parsed.data);
-          setPhone(parsed.phone || parsed.data.phone || "");
-          setPin(parsed.pin || "");
+    let cancelled=false;
+    const restore=async()=>{
+      const awayAt=Number(sessionStorage.getItem(awayKey)||0);
+      sessionStorage.removeItem(awayKey);
+      if(awayAt && Date.now()-awayAt>=SESSION_TIMEOUT_MS){
+        try { await fetch(sessionUrl,{method:"DELETE",credentials:"same-origin"}); } catch {}
+        if(!cancelled) setSessionReady(true);
+        return;
+      }
+      try {
+        const response=await fetch(sessionUrl,{credentials:"same-origin",cache:"no-store"});
+        const result=await response.json();
+        if(!cancelled && response.ok && result?.data?.business){
+          setData({...result.data,journey:result.journey} as PortalData);
+          setPhone(result.data.phone||"");
         }
-      }
-    } catch {
-      sessionStorage.removeItem(sessionKey);
-    } finally {
-      setSessionReady(true);
-    }
-  },[sessionKey]);
+      } catch {} finally { if(!cancelled) setSessionReady(true); }
+    };
+    restore();
+    return()=>{cancelled=true;};
+  },[sessionUrl,awayKey]);
 
   useEffect(()=>{
-    if (!sessionReady) return;
-    if (data) sessionStorage.setItem(sessionKey, JSON.stringify({data, phone, pin}));
-    else sessionStorage.removeItem(sessionKey);
-  },[data, phone, pin, sessionReady, sessionKey]);
-
-  useEffect(()=>{
-    const logoutCustomer = () => {
-      sessionStorage.removeItem(sessionKey);
-      sessionStorage.removeItem(awayKey);
-      setData(null);
-      setPin("");
-      setMessage("");
+    const checkAwayTime=()=>{
+      const awayAt=Number(sessionStorage.getItem(awayKey)||0);
+      if(awayAt && Date.now()-awayAt>=SESSION_TIMEOUT_MS) void logoutCustomer();
+      else sessionStorage.removeItem(awayKey);
     };
-    const checkAwayTime = () => {
-      const awayAt = Number(sessionStorage.getItem(awayKey) || 0);
-      if (awayAt && Date.now() - awayAt >= SESSION_TIMEOUT_MS) logoutCustomer();
-      sessionStorage.removeItem(awayKey);
+    const handleVisibility=()=>{
+      if(document.visibilityState==="hidden"){
+        if(!sessionStorage.getItem(awayKey)) sessionStorage.setItem(awayKey,String(Date.now()));
+      } else checkAwayTime();
     };
-    const handleVisibility = () => {
-      if (document.visibilityState === "hidden") {
-        if (!sessionStorage.getItem(awayKey)) sessionStorage.setItem(awayKey, String(Date.now()));
-      } else {
-        checkAwayTime();
-      }
+    const handlePageHide=()=>{
+      if(!sessionStorage.getItem(awayKey)) sessionStorage.setItem(awayKey,String(Date.now()));
     };
-    const handlePageHide = () => {
-      if (!sessionStorage.getItem(awayKey)) sessionStorage.setItem(awayKey, String(Date.now()));
+    document.addEventListener("visibilitychange",handleVisibility);
+    window.addEventListener("pagehide",handlePageHide);
+    window.addEventListener("pageshow",checkAwayTime);
+    return()=>{
+      document.removeEventListener("visibilitychange",handleVisibility);
+      window.removeEventListener("pagehide",handlePageHide);
+      window.removeEventListener("pageshow",checkAwayTime);
     };
-    document.addEventListener("visibilitychange", handleVisibility);
-    window.addEventListener("pagehide", handlePageHide);
-    window.addEventListener("pageshow", checkAwayTime);
-    return () => {
-      document.removeEventListener("visibilitychange", handleVisibility);
-      window.removeEventListener("pagehide", handlePageHide);
-      window.removeEventListener("pageshow", checkAwayTime);
-    };
-  },[sessionKey, awayKey]);
+  },[awayKey]);
 
   useEffect(()=>{const timer=window.setInterval(()=>setClockNow(Date.now()),1000);return()=>window.clearInterval(timer);},[]);
-  // Check for newly unlocked rewards only while the customer page is visible.
-  // Existing unlocked rewards at login do not trigger a duplicate notice.
+  // Refresh through the same-origin server. The PIN remains inside the encrypted HttpOnly session cookie.
   useEffect(()=>{
-    if(!data?.business || !pin) return;
+    if(!sessionReady || !data?.business) return;
     let busy=false;
     const refreshRewards=async()=>{
-      if(document.visibilityState!=="visible" || busy || !supabase) return;
+      if(document.visibilityState!=="visible" || busy) return;
       busy=true;
       try {
-        const {data:portal,error}=await supabase.rpc("giftora_customer_pin_login",{p_business_id:businessId,p_phone:phone.trim(),p_pin:pin});
-        if(error || !portal?.business) return;
-        const {data:journey,error:journeyError}=await supabase.rpc("giftora_customer_journey_status",{p_business_id:businessId,p_phone:phone.trim(),p_pin:pin});
-        if(journeyError) return;
+        const response=await fetch(sessionUrl,{credentials:"same-origin",cache:"no-store"});
+        if(!response.ok) {
+          if(response.status===401) await logoutCustomer();
+          return;
+        }
+        const result=await response.json();
+        if(!result?.data?.business) return;
         const previous=data.business?.rewards ?? [];
-        const latest=(portal.business.rewards ?? []) as Reward[];
-        const latestJourney=journey as JourneyData;
-        const latestJourneyVisits=latestJourney
-          ? Math.max(0,Number(portal.business.total_visits||0)-Number(latestJourney.visits_at_start||0))
-          : 0;
+        const latest=(result.data.business.rewards ?? []) as Reward[];
+        const latestJourney=result.journey as JourneyData;
+        const latestJourneyVisits=latestJourney ? Math.max(0,Number(result.data.business.total_visits||0)-Number(latestJourney.visits_at_start||0)) : 0;
         const progressReward=latest.find(r=>latestJourneyVisits>0 && latestJourneyVisits<Number(r.visits_required||0));
         const previousJourney=data.journey;
-        const previousJourneyVisits=previousJourney
-          ? Math.max(0,Number(data.business?.total_visits||0)-Number(previousJourney.visits_at_start||0))
-          : 0;
-        const newlyUnlocked=latest.find(r=>
-          Boolean(r.unlocked_at) &&
-          !r.expired &&
-          latestJourneyVisits>=Number(r.visits_required||0) &&
-          !previous.some(old=>old.id===r.id && Boolean(old.unlocked_at) && old.unlocked_at===r.unlocked_at)
-        );
-        if(newlyUnlocked){
-          setRewardNotice("🎉 Congratulations! "+(portal.business.business_name || "Aapke Business")+" mein aapka "+newlyUnlocked.reward_name+" reward unlock ho gaya hai!");
-        } else if(progressReward && latestJourneyVisits>previousJourneyVisits){
-          setRewardNotice("🎉 Congratulations! "+(portal.business.business_name || "Aapke Business")+" mein aapke "+progressReward.visits_required+" Boxes mein se "+latestJourneyVisits+" Boxes open ho gaye hain. 🎁");
-        }
-        setData({...portal,journey:latestJourney} as PortalData);
-      } finally { busy=false; }
+        const previousJourneyVisits=previousJourney ? Math.max(0,Number(data.business?.total_visits||0)-Number(previousJourney.visits_at_start||0)) : 0;
+        const newlyUnlocked=latest.find(r=>Boolean(r.unlocked_at)&&!r.expired&&latestJourneyVisits>=Number(r.visits_required||0)&&!previous.some(old=>old.id===r.id&&Boolean(old.unlocked_at)&&old.unlocked_at===r.unlocked_at));
+        if(newlyUnlocked) setRewardNotice("🎉 Congratulations! "+(result.data.business.business_name||"Aapke Business")+" mein aapka "+newlyUnlocked.reward_name+" reward unlock ho gaya hai!");
+        else if(progressReward && latestJourneyVisits>previousJourneyVisits) setRewardNotice("🎉 Congratulations! "+(result.data.business.business_name||"Aapke Business")+" mein aapke "+progressReward.visits_required+" Boxes mein se "+latestJourneyVisits+" Boxes open ho gaye hain. 🎁");
+        setData({...result.data,journey:latestJourney} as PortalData);
+      } catch {} finally { busy=false; }
     };
     const timer=window.setInterval(refreshRewards,12000);
     const onVisible=()=>{if(document.visibilityState==="visible") refreshRewards();};
     document.addEventListener("visibilitychange",onVisible);
     return()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",onVisible);};
-  },[data, businessId, phone, pin]);
-
+  },[data,businessId,sessionReady,sessionUrl]);
 
   async function login(e:React.FormEvent) {
     e.preventDefault();
-    if(!supabase) return;
     if(!/^[0-9]{4}$/.test(pin)){setMessage("Apna 4-Digit PIN Dalein.");return;}
     setLoading(true);setMessage("");
-    const {data:portal,error}=await supabase.rpc("giftora_customer_pin_login",{p_business_id:businessId,p_phone:phone.trim(),p_pin:pin});
-    setLoading(false);
-    if(error){setMessage(error.message);return;}
-    if(portal?.error){setMessage(portal.error);return;}
-    const {data:journey,error:journeyError}=await supabase.rpc("giftora_customer_journey_status",{p_business_id:businessId,p_phone:phone.trim(),p_pin:pin});
-    if(journeyError){setMessage("Journey Details Load Nahi Hue: "+journeyError.message);return;}
-    if(journey?.error){setMessage(journey.error);return;}
-    setData({...portal,journey:journey as JourneyData} as PortalData);
+    try {
+      const response=await fetch("/api/customer-session",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({businessId,phone:phone.trim(),pin})});
+      const result=await response.json();
+      if(!response.ok){setMessage(result?.error||"Login Nahi Hua. Dobara Try Karein.");return;}
+      setData({...result.data,journey:result.journey} as PortalData);
+      setPhone(result.data.phone||phone.trim());
+      setPin("");
+    } catch { setMessage("Network Error. Dobara Try Karein."); }
+    finally { setLoading(false); }
   }
 
   const business=data?.business;
@@ -185,7 +169,7 @@ export default function CustomerPinLogin() {
     `}</style>
     <header className="topbar">
       <div className="brand-wrap"><img className="brand-gift" src="/giftora-icon.svg" alt="GIFTORA"/><div><div className="brand">GIFTORA</div><div className="tagline">VISIT · COLLECT · WIN</div></div></div>
-      {data&&<><div className="profile"><span className="profile-icon">👤</span><span>{data.phone}</span></div><button className="logout" onClick={()=>{sessionStorage.removeItem(sessionKey);sessionStorage.removeItem(awayKey);setData(null);setPin("");setMessage("");}}>Logout</button></>}
+      {data&&<><div className="profile"><span className="profile-icon">👤</span><span>{data.phone}</span></div><button className="logout" onClick={()=>void logoutCustomer()}>Logout</button></>}
     </header>
     {!data ? <section className="login-card">
       <span className="pill">SECURE CUSTOMER LOGIN</span><h1>Customer Login</h1>
