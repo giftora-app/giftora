@@ -41,7 +41,13 @@ function cookieOptions(maxAge: number) {
 }
 function originAllowed(request: NextRequest) {
   const origin = request.headers.get("origin");
-  return !origin || origin === request.nextUrl.origin;
+  return origin !== null && origin === request.nextUrl.origin;
+}
+function secureJson(body: unknown, init?: ResponseInit) {
+  const response = NextResponse.json(body, init);
+  response.headers.set("Cache-Control", "private, no-store, no-cache, max-age=0, must-revalidate");
+  response.headers.set("Pragma", "no-cache");
+  return response;
 }
 async function loadPortal(admin: ReturnType<typeof getAdmin> & {}, businessId: string, phone: string, pin: string) {
   const { data: portal, error } = await admin.client.rpc("giftora_customer_pin_login", { p_business_id: businessId, p_phone: phone, p_pin: pin });
@@ -54,45 +60,45 @@ async function loadPortal(admin: ReturnType<typeof getAdmin> & {}, businessId: s
   return { portal, journey };
 }
 export async function POST(request: NextRequest) {
-  if (!originAllowed(request)) return NextResponse.json({ error: "Invalid Request Origin." }, { status: 403 });
+  if (!originAllowed(request)) return secureJson({ error: "Invalid Request Origin." }, { status: 403 });
   const admin = getAdmin();
-  if (!admin) return NextResponse.json({ error: "Secure Customer Login Is Not Configured." }, { status: 503 });
+  if (!admin) return secureJson({ error: "Secure Customer Login Is Not Configured." }, { status: 503 });
   let body: any;
-  try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid Request." }, { status: 400 }); }
+  try { body = await request.json(); } catch { return secureJson({ error: "Invalid Request." }, { status: 400 }); }
   const businessId = typeof body?.businessId === "string" ? body.businessId : "";
   const phone = typeof body?.phone === "string" ? body.phone.trim() : "";
   const pin = typeof body?.pin === "string" ? body.pin : "";
   if (!UUID_RE.test(businessId) || !PIN_RE.test(pin) || phone.replace(/\D/g, "").length < 10 || phone.replace(/\D/g, "").length > 15) {
-    return NextResponse.json({ error: "Valid Mobile Number Aur 4-Digit PIN Dalein." }, { status: 400 });
+    return secureJson({ error: "Valid Mobile Number Aur 4-Digit PIN Dalein." }, { status: 400 });
   }
   const result = await loadPortal(admin, businessId, phone, pin);
-  if ("error" in result) return NextResponse.json({ error: result.error }, { status: result.status });
+  if ("error" in result) return secureJson({ error: result.error }, { status: result.status });
   const token = seal({ businessId, phone, pin, exp: Date.now() + MAX_AGE * 1000 }, admin.key);
-  const response = NextResponse.json({ data: result.portal, journey: result.journey });
+  const response = secureJson({ data: result.portal, journey: result.journey });
   response.cookies.set(COOKIE_PREFIX + businessId, token, cookieOptions(MAX_AGE));
   return response;
 }
 export async function GET(request: NextRequest) {
   const businessId = request.nextUrl.searchParams.get("businessId") || "";
-  if (!UUID_RE.test(businessId)) return NextResponse.json({ error: "Invalid Business." }, { status: 400 });
+  if (!UUID_RE.test(businessId)) return secureJson({ error: "Invalid Business." }, { status: 400 });
   const admin = getAdmin();
-  if (!admin) return NextResponse.json({ error: "Secure Customer Login Is Not Configured." }, { status: 503 });
+  if (!admin) return secureJson({ error: "Secure Customer Login Is Not Configured." }, { status: 503 });
   const token = request.cookies.get(COOKIE_PREFIX + businessId)?.value;
   const session = token ? unseal(token, admin.key) : null;
-  if (!session || session.businessId !== businessId) return NextResponse.json({ error: "Session Expired. Dobara Login Karein." }, { status: 401 });
+  if (!session || session.businessId !== businessId) return secureJson({ error: "Session Expired. Dobara Login Karein." }, { status: 401 });
   const result = await loadPortal(admin, businessId, session.phone, session.pin);
   if ("error" in result) {
-    const response = NextResponse.json({ error: result.error }, { status: result.status });
+    const response = secureJson({ error: result.error }, { status: result.status });
     if (result.status === 401) response.cookies.set(COOKIE_PREFIX + businessId, "", cookieOptions(0));
     return response;
   }
-  return NextResponse.json({ data: result.portal, journey: result.journey });
+  return secureJson({ data: result.portal, journey: result.journey });
 }
 export async function DELETE(request: NextRequest) {
-  if (!originAllowed(request)) return NextResponse.json({ error: "Invalid Request Origin." }, { status: 403 });
+  if (!originAllowed(request)) return secureJson({ error: "Invalid Request Origin." }, { status: 403 });
   const businessId = request.nextUrl.searchParams.get("businessId") || "";
-  if (!UUID_RE.test(businessId)) return NextResponse.json({ error: "Invalid Business." }, { status: 400 });
-  const response = NextResponse.json({ success: true });
+  if (!UUID_RE.test(businessId)) return secureJson({ error: "Invalid Business." }, { status: 400 });
+  const response = secureJson({ success: true });
   response.cookies.set(COOKIE_PREFIX + businessId, "", cookieOptions(0));
   return response;
 }
