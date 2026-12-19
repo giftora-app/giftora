@@ -1,3 +1,8 @@
+-- Add an approval timestamp so future bill rows can be ordered reliably across reward cycles.
+-- Existing visit rows receive a timestamp at migration time; their original dates and amounts remain unchanged.
+ALTER TABLE public.visits
+  ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now();
+
 -- Allow an owner to approve a visit without entering a bill amount.
 -- Blank amounts are stored as ₹0; configured minimum applies only to positive amounts.
 CREATE OR REPLACE FUNCTION public.giftora_process_pending_visit(
