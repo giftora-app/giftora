@@ -869,7 +869,7 @@ export default function Dashboard() {
                             <>
                               {(() => {
                                 const currentCycle = customer.billCycles.find(cycle => cycle.current);
-                                const dividerIndex = currentCycle ? customer.billHistory.length : 0;
+                                const dividerIndex = currentCycle ? Math.max(0, customer.billHistory.length - currentCycle.visits) : 0;
                                 return (
                                   <>
                                     <div style={{ display: "grid", gap: 7, marginTop: 8 }}>
