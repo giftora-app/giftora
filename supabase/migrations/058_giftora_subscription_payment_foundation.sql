@@ -123,6 +123,11 @@ ON public.giftora_subscription_payment_requests FOR ALL TO authenticated
 USING (public.is_giftora_master_admin())
 WITH CHECK (public.is_giftora_master_admin());
 
+DROP POLICY IF EXISTS "Giftora owners view payment settings" ON public.giftora_platform_payment_settings;
+CREATE POLICY "Giftora owners view payment settings"
+ON public.giftora_platform_payment_settings FOR SELECT TO authenticated
+USING (true);
+
 DROP POLICY IF EXISTS "Giftora admin manages payment settings" ON public.giftora_platform_payment_settings;
 CREATE POLICY "Giftora admin manages payment settings"
 ON public.giftora_platform_payment_settings FOR ALL TO authenticated
