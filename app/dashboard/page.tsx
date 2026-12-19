@@ -35,9 +35,28 @@ type Business = {
   account_status: string | null;
 };
 type PendingVisit = { id: string; customer_name: string; customer_phone: string; created_at: string; };
-type CustomerBillEntry = { visit_date: string; bill_amount: number };
+type CustomerBillEntry = { id: string; visit_date: string; bill_amount: number };
 type CustomerBillCycle = { label: string; visits: number; required: number; total: number; current: boolean };
+type RewardRedemptionBoundary = { reward_id: string; visits_at_redemption: number };
 type Customer = { id: string; name: string; phone: string; totalBill: number; billHistory: CustomerBillEntry[]; billCycles: CustomerBillCycle[]; };
+
+function buildCustomerBillCycles(billHistory: CustomerBillEntry[], redemptions: RewardRedemptionBoundary[], rewards: Reward[], activeRequired: number): CustomerBillCycle[] {
+  const cycles: CustomerBillCycle[] = [];
+  let cursor = 0;
+  const boundaries = [...redemptions].sort((a, b) => Number(a.visits_at_redemption) - Number(b.visits_at_redemption));
+  boundaries.forEach((redemption, index) => {
+    const end = Math.min(billHistory.length, Math.max(cursor, Number(redemption.visits_at_redemption) || cursor));
+    if (end > cursor) {
+      const entries = billHistory.slice(cursor, end);
+      const oldReward = rewards.find(reward => reward.id === redemption.reward_id);
+      cycles.push({ label: `Completed Reward Cycle ${cycles.length + 1}`, visits: entries.length, required: Math.max(1, Number(oldReward?.visits_required || activeRequired)), total: entries.reduce((sum, item) => sum + item.bill_amount, 0), current: false });
+    }
+    cursor = end;
+  });
+  const currentEntries = billHistory.slice(cursor);
+  cycles.push({ label: "Current Reward Cycle", visits: currentEntries.length, required: activeRequired, total: currentEntries.reduce((sum, item) => sum + item.bill_amount, 0), current: true });
+  return cycles;
+}
 type Reward = {
   id: string;
   reward_name: string;
@@ -218,13 +237,14 @@ export default function Dashboard() {
     const visitUrl = window.location.origin + "/visit/" + data.id;
     try { setQrImage(await QRCode.toDataURL(visitUrl, { width: 280, margin: 2, errorCorrectionLevel: "H" })); } catch { setQrImage(""); }
     setNeedsSetup(false);
-    const [customers, visits, redeemed, rewardRows, pendingRows, customerRows] = await Promise.all([
+    const [customers, visits, redeemed, rewardRows, pendingRows, customerRows, redemptionRows] = await Promise.all([
       supabase.from("customers").select("id", { count: "exact", head: true }).eq("business_id", data.id),
       supabase.from("visits").select("id,customer_id,bill_amount,visit_date", { count: "exact" }).eq("business_id", data.id).order("visit_date", { ascending: true }).order("id", { ascending: true }),
       supabase.from("reward_redemptions").select("id", { count: "exact", head: true }).eq("business_id", data.id),
       supabase.from("rewards").select("id,reward_name,visits_required,description,category,validity_days,start_date,end_date,terms_conditions,photo_mode,photo_url,active").eq("business_id", data.id).order("visits_required", { ascending: true }),
       supabase.from("pending_visits").select("id,customer_name,customer_phone,created_at").eq("business_id", data.id).eq("status", "pending").order("created_at", { ascending: true }),
-      supabase.from("customers").select("id,name,phone").eq("business_id", data.id).order("created_at", { ascending: true })
+      supabase.from("customers").select("id,name,phone").eq("business_id", data.id).order("created_at", { ascending: true }),
+      supabase.from("reward_redemptions").select("customer_id,reward_id,visits_at_redemption").eq("business_id", data.id).order("visits_at_redemption", { ascending: true })
     ]);
     setStats({
       customers: customers.count ?? 0,
@@ -250,26 +270,15 @@ export default function Dashboard() {
       const billsByCustomer = new Map<string, CustomerBillEntry[]>();
       (visits.data ?? []).forEach((row: { customer_id: string; bill_amount: number | null; visit_date: string | null }) => {
         const entries = billsByCustomer.get(row.customer_id) ?? [];
-        entries.push({ visit_date: row.visit_date || "Date Not Available", bill_amount: Number(row.bill_amount ?? 0) });
+        entries.push({ id: row.id, visit_date: row.visit_date || "Date Not Available", bill_amount: Number(row.bill_amount ?? 0) });
         billsByCustomer.set(row.customer_id, entries);
       });
       setCustomersList((customerRows.data ?? []).map((customer: { id: string; name: string; phone: string }) => {
         const billHistory = billsByCustomer.get(customer.id) ?? [];
         const activeReward = (rewardRows.data ?? []).find((reward: Reward) => reward.active);
         const required = Math.max(1, Number(activeReward?.visits_required || 6));
-        const billCycles: CustomerBillCycle[] = [];
-        for (let start = 0; start < billHistory.length; start += required) {
-          const cycleBills = billHistory.slice(start, start + required);
-          const current = start + required >= billHistory.length && cycleBills.length < required;
-          billCycles.push({
-            label: current ? "Current Reward Cycle" : `Reward Cycle ${Math.floor(start / required) + 1}`,
-            visits: cycleBills.length,
-            required,
-            total: cycleBills.reduce((sum, item) => sum + item.bill_amount, 0),
-            current
-          });
-        }
-        if (billHistory.length === 0) billCycles.push({ label: "Current Reward Cycle", visits: 0, required, total: 0, current: true });
+        const customerRedemptions = (redemptionRows.data ?? []).filter((row: { customer_id: string }) => row.customer_id === customer.id);
+        const billCycles = buildCustomerBillCycles(billHistory, customerRedemptions, (rewardRows.data ?? []) as Reward[], required);
         return { ...customer, billHistory, billCycles, totalBill: billHistory.reduce((sum, item) => sum + item.bill_amount, 0) };
       }));
     }
@@ -684,10 +693,11 @@ export default function Dashboard() {
     }
     setPendingVisits(current => current.filter(item => item.id !== visitId));
     if (approve) {
-      const [customerCount, visitCount, customerRows] = await Promise.all([
+      const [customerCount, visitCount, customerRows, redemptionRows] = await Promise.all([
         supabase.from("customers").select("id", { count: "exact", head: true }).eq("business_id", business.id),
         supabase.from("visits").select("id,customer_id,bill_amount,visit_date", { count: "exact" }).eq("business_id", business.id).order("visit_date", { ascending: true }).order("id", { ascending: true }),
-        supabase.from("customers").select("id,name,phone").eq("business_id", business.id).order("created_at", { ascending: true })
+        supabase.from("customers").select("id,name,phone").eq("business_id", business.id).order("created_at", { ascending: true }),
+        supabase.from("reward_redemptions").select("customer_id,reward_id,visits_at_redemption").eq("business_id", business.id).order("visits_at_redemption", { ascending: true })
       ]);
       setStats(current => ({
         ...current,
@@ -699,20 +709,15 @@ export default function Dashboard() {
         const billsByCustomer = new Map<string, CustomerBillEntry[]>();
         (visitCount.data ?? []).forEach((row: { customer_id: string; bill_amount: number | null; visit_date: string | null }) => {
           const entries = billsByCustomer.get(row.customer_id) ?? [];
-          entries.push({ visit_date: row.visit_date || "Date Not Available", bill_amount: Number(row.bill_amount ?? 0) });
+          entries.push({ id: row.id, visit_date: row.visit_date || "Date Not Available", bill_amount: Number(row.bill_amount ?? 0) });
           billsByCustomer.set(row.customer_id, entries);
         });
         setCustomersList((customerRows.data ?? []).map((customer: { id: string; name: string; phone: string }) => {
           const billHistory = billsByCustomer.get(customer.id) ?? [];
           const activeReward = rewards.find(reward => reward.active);
           const required = Math.max(1, Number(activeReward?.visits_required || 6));
-          const billCycles: CustomerBillCycle[] = [];
-          for (let start = 0; start < billHistory.length; start += required) {
-            const cycleBills = billHistory.slice(start, start + required);
-            const current = start + required >= billHistory.length && cycleBills.length < required;
-            billCycles.push({ label: current ? "Current Reward Cycle" : `Reward Cycle ${Math.floor(start / required) + 1}`, visits: cycleBills.length, required, total: cycleBills.reduce((sum, item) => sum + item.bill_amount, 0), current });
-          }
-          if (billHistory.length === 0) billCycles.push({ label: "Current Reward Cycle", visits: 0, required, total: 0, current: true });
+          const customerRedemptions = (redemptionRows.data ?? []).filter((row: { customer_id: string }) => row.customer_id === customer.id);
+          const billCycles = buildCustomerBillCycles(billHistory, customerRedemptions, rewards, required);
           return { ...customer, billHistory, billCycles, totalBill: billHistory.reduce((sum, item) => sum + item.bill_amount, 0) };
         }));
       }
