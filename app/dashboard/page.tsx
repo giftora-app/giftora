@@ -220,7 +220,7 @@ export default function Dashboard() {
     setNeedsSetup(false);
     const [customers, visits, redeemed, rewardRows, pendingRows, customerRows] = await Promise.all([
       supabase.from("customers").select("id", { count: "exact", head: true }).eq("business_id", data.id),
-      supabase.from("visits").select("id,customer_id,bill_amount,visit_date", { count: "exact" }).eq("business_id", data.id),
+      supabase.from("visits").select("id,customer_id,bill_amount,visit_date", { count: "exact" }).eq("business_id", data.id).order("visit_date", { ascending: true }).order("id", { ascending: true }),
       supabase.from("reward_redemptions").select("id", { count: "exact", head: true }).eq("business_id", data.id),
       supabase.from("rewards").select("id,reward_name,visits_required,description,category,validity_days,start_date,end_date,terms_conditions,photo_mode,photo_url,active").eq("business_id", data.id).order("visits_required", { ascending: true }),
       supabase.from("pending_visits").select("id,customer_name,customer_phone,created_at").eq("business_id", data.id).eq("status", "pending").order("created_at", { ascending: true }),
@@ -255,7 +255,7 @@ export default function Dashboard() {
       });
       setCustomersList((customerRows.data ?? []).map((customer: { id: string; name: string; phone: string }) => {
         const billHistory = billsByCustomer.get(customer.id) ?? [];
-        const activeReward = rewards.find(reward => reward.active);
+        const activeReward = (rewardRows.data ?? []).find((reward: Reward) => reward.active);
         const required = Math.max(1, Number(activeReward?.visits_required || 6));
         const billCycles: CustomerBillCycle[] = [];
         for (let start = 0; start < billHistory.length; start += required) {
@@ -686,7 +686,7 @@ export default function Dashboard() {
     if (approve) {
       const [customerCount, visitCount, customerRows] = await Promise.all([
         supabase.from("customers").select("id", { count: "exact", head: true }).eq("business_id", business.id),
-        supabase.from("visits").select("id,customer_id,bill_amount,visit_date", { count: "exact" }).eq("business_id", business.id),
+        supabase.from("visits").select("id,customer_id,bill_amount,visit_date", { count: "exact" }).eq("business_id", business.id).order("visit_date", { ascending: true }).order("id", { ascending: true }),
         supabase.from("customers").select("id,name,phone").eq("business_id", business.id).order("created_at", { ascending: true })
       ]);
       setStats(current => ({
