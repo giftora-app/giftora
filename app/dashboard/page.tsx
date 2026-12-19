@@ -143,7 +143,7 @@ export default function Dashboard() {
     const plan = ownerPlans.find(p => p.id === selectedPaymentPlan);
     if (!plan) { setPaymentMessage("Pehle plan select karein."); return; }
     if (!paymentReference.trim()) { setPaymentMessage("UPI transaction ID / reference number daalein."); return; }
-    if (!paymentProof || !["image/png","image/jpeg","image/webp","application/pdf"].includes(paymentProof.type) || paymentProof.size > 3*1024*1024) {
+    if (!paymentProof || !["image/png","image/jpeg","image/webp"].includes(paymentProof.type) || paymentProof.size > 3*1024*1024) {
       setPaymentMessage("Payment screenshot/PDF select karein (maximum 3 MB)."); return;
     }
     setPaymentBusy(true); setPaymentMessage("");
@@ -156,7 +156,7 @@ export default function Dashboard() {
       payment_method:"upi_manual",transaction_reference:paymentReference.trim(),proof_path:proofPath,owner_note:paymentNote.trim()||null
     });
     setPaymentBusy(false);
-    if (error) { setPaymentMessage("Payment request submit nahi hui: "+error.message); return; }
+    if (error) { await supabase.storage.from("subscription-payment-proofs").remove([proofPath]); setPaymentMessage("Payment request submit nahi hui: "+error.message); return; }
     setPaymentReference(""); setPaymentNote(""); setPaymentProof(null);
     setPaymentMessage("Payment request submit ho gayi. Master Admin verification ke baad subscription activate hoga.");
     const { data: rows } = await supabase.from("giftora_subscription_payment_requests").select("id,amount_inr,status,transaction_reference,created_at,admin_note").eq("business_id",business.id).order("created_at",{ascending:false});
@@ -882,7 +882,7 @@ export default function Dashboard() {
             <h3 style={{marginTop:0}}>Choose Plan & Submit Payment</h3>
             <label style={{display:"grid",gap:6,marginBottom:12}}>Subscription Plan<select value={selectedPaymentPlan} onChange={e=>setSelectedPaymentPlan(e.target.value)} style={{padding:12,border:"1px solid #ddd",borderRadius:8}}><option value="">Select a plan</option>{ownerPlans.map(p=><option key={p.id} value={p.id}>{p.plan_name} · ₹{Number(p.price_inr).toLocaleString("en-IN")} · {p.duration_days} days</option>)}</select></label>
             <label style={{display:"grid",gap:6,marginBottom:12}}>UPI Transaction ID / Reference<input value={paymentReference} onChange={e=>setPaymentReference(e.target.value)} placeholder="Enter UPI transaction reference" style={{padding:12,border:"1px solid #ddd",borderRadius:8}} /></label>
-            <label style={{display:"grid",gap:6,marginBottom:12}}>Payment Screenshot / PDF<input type="file" accept="image/png,image/jpeg,image/webp,application/pdf" onChange={e=>setPaymentProof(e.target.files?.[0]||null)} /></label>
+            <label style={{display:"grid",gap:6,marginBottom:12}}>Payment Screenshot / PDF<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setPaymentProof(e.target.files?.[0]||null)} /></label>
             <label style={{display:"grid",gap:6,marginBottom:12}}>Note (optional)<textarea value={paymentNote} onChange={e=>setPaymentNote(e.target.value)} style={{padding:12,border:"1px solid #ddd",borderRadius:8}} /></label>
             <button className="button" type="button" disabled={paymentBusy||!ownerPlans.length||!ownerPaymentSettings?.upi_id} onClick={submitSubscriptionPayment}>{paymentBusy?"Submitting…":"I've Paid — Submit For Verification"}</button>
             {paymentMessage&&<p role="status" style={{marginTop:10}}>{paymentMessage}</p>}
