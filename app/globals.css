@@ -288,3 +288,67 @@ main.dashboard-shell .owner-content .dashboard-panel label{
   main.dashboard-shell .owner-content .panel button,
   main.dashboard-shell .owner-content .dashboard-panel button{font-size:12px}
 }
+
+
+/* Owner Dashboard appearance toggle - isolated from Master Admin and customer pages */
+.owner-appearance-card{display:grid;gap:14px;margin:18px 0 20px;padding:17px;border:1px solid #e8e1f7;border-radius:17px;background:#fff}
+.owner-appearance-card h3{margin:0 0 4px;color:#30215f;font-size:16px}
+.owner-appearance-card p{margin:0;color:#77718e;font-size:12px}
+.owner-theme-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.owner-theme-option{display:flex;align-items:center;gap:10px;min-width:0;padding:11px;border:1px solid #e7e0f2;border-radius:13px;background:#fbfaff;color:#40375c;text-align:left;cursor:pointer}
+.owner-theme-option.selected{border-color:#8d75e8;background:#f2edff;box-shadow:0 0 0 2px rgba(107,78,255,.08)}
+.owner-theme-option>span:nth-child(2){display:grid;gap:2px}
+.owner-theme-option strong{font-size:12px}
+.owner-theme-option small{font-size:10px;color:#77718e}
+.owner-theme-option> b{margin-left:auto;color:#6746cb}
+.owner-theme-swatch{width:32px;height:32px;display:grid;place-items:center;flex:0 0 32px;border-radius:10px;font-size:17px}
+.light-swatch{background:#fff;color:#7155c5;border:1px solid #e7e0f2}
+.dark-swatch{background:#252333;color:#fff}
+.dashboard-shell.owner-theme-dark{color:#eeeaf8;background:linear-gradient(180deg,#171522 0%,#1d1a2b 45%,#171923 100%)}
+.dashboard-shell.owner-theme-dark .dashboard-nav,
+.dashboard-shell.owner-theme-dark .owner-sidebar,
+.dashboard-shell.owner-theme-dark .dashboard-panel,
+.dashboard-shell.owner-theme-dark .owner-appearance-card,
+.dashboard-shell.owner-theme-dark .owner-content>.panel{background:#242132!important;border-color:#39344c!important;color:#eeeaf8}
+.dashboard-shell.owner-theme-dark .owner-sidebar-heading strong,
+.dashboard-shell.owner-theme-dark .owner-section-heading h2,
+.dashboard-shell.owner-theme-dark .dashboard-panel h2,
+.dashboard-shell.owner-theme-dark .dashboard-panel h3,
+.dashboard-shell.owner-theme-dark .owner-appearance-card h3{color:#f1edff}
+.dashboard-shell.owner-theme-dark .owner-section-heading,
+.dashboard-shell.owner-theme-dark .owner-sidebar-heading,
+.dashboard-shell.owner-theme-dark .owner-sidebar-foot{border-color:#3b354e}
+.dashboard-shell.owner-theme-dark .owner-section-heading p,
+.dashboard-shell.owner-theme-dark .dashboard-panel>p,
+.dashboard-shell.owner-theme-dark .owner-appearance-card p,
+.dashboard-shell.owner-theme-dark .owner-sidebar-foot,
+.dashboard-shell.owner-theme-dark .dashboard-panel small{color:#b8b1cc}
+.dashboard-shell.owner-theme-dark .owner-menu-item{color:#d0c9e2}
+.dashboard-shell.owner-theme-dark .owner-menu-item:hover,
+.dashboard-shell.owner-theme-dark .owner-menu-item.active{background:#332b49;border-color:#51436e;color:#fff}
+.dashboard-shell.owner-theme-dark .owner-menu-icon{background:#39314f;color:#d4c7ff}
+.dashboard-shell.owner-theme-dark .dashboard-stats article,
+.dashboard-shell.owner-theme-dark .dashboard-panel article,
+.dashboard-shell.owner-theme-dark .owner-content article{background:#2b273b!important;border-color:#403951!important;color:#eeeaf8}
+.dashboard-shell.owner-theme-dark .dashboard-stats span{color:#c1bad2}
+.dashboard-shell.owner-theme-dark .dashboard-stats strong{color:#e6ddff}
+.dashboard-shell.owner-theme-dark .dashboard-panel label{color:#ddd6ee}
+.dashboard-shell.owner-theme-dark .dashboard-panel input,
+.dashboard-shell.owner-theme-dark .dashboard-panel select,
+.dashboard-shell.owner-theme-dark .dashboard-panel textarea,
+.dashboard-shell.owner-theme-dark .owner-content input,
+.dashboard-shell.owner-theme-dark .owner-content select,
+.dashboard-shell.owner-theme-dark .owner-content textarea{background:#1d1a2b!important;border-color:#49415e!important;color:#f4f0ff!important}
+.dashboard-shell.owner-theme-dark .dashboard-panel input::placeholder,
+.dashboard-shell.owner-theme-dark .dashboard-panel textarea::placeholder{color:#938ba8}
+.dashboard-shell.owner-theme-dark .dashboard-panel .ghost,
+.dashboard-shell.owner-theme-dark .owner-content .ghost{background:#373149!important;border-color:#514765!important;color:#e8e0fb!important}
+.dashboard-shell.owner-theme-dark .owner-theme-option{background:#1d1a2b;border-color:#49415e;color:#eeeaf8}
+.dashboard-shell.owner-theme-dark .owner-theme-option.selected{background:#393052;border-color:#9b83f1}
+.dashboard-shell.owner-theme-dark .owner-theme-option small{color:#b8b1cc}
+.dashboard-shell.owner-theme-dark .owner-theme-option .light-swatch{background:#fff;color:#7155c5}
+.dashboard-shell.owner-theme-dark .owner-theme-option .dark-swatch{background:#111;color:#fff}
+.dashboard-shell.owner-theme-dark table th,
+.dashboard-shell.owner-theme-dark table td{border-color:#49415e;color:#eeeaf8}
+.dashboard-shell.owner-theme-dark hr{border-color:#49415e}
+@media(max-width:560px){.owner-theme-options{grid-template-columns:1fr}.owner-appearance-card{padding:14px}}
