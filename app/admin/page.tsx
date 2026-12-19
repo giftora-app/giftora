@@ -83,6 +83,14 @@ export default function Admin() {
   const [savingProfile, setSavingProfile] = useState(false);
   const [uploadingAsset, setUploadingAsset] = useState("");
   const [settingsMessage, setSettingsMessage] = useState("");
+  const [paymentPlans, setPaymentPlans] = useState<any[]>([]);
+  const [paymentRequests, setPaymentRequests] = useState<any[]>([]);
+  const [paymentSettings, setPaymentSettings] = useState({ upi_id: "", payee_name: "", instructions: "" });
+  const [planName, setPlanName] = useState("");
+  const [planCategory, setPlanCategory] = useState("");
+  const [planDuration, setPlanDuration] = useState("30");
+  const [planPrice, setPlanPrice] = useState("");
+  const [planLifetime, setPlanLifetime] = useState(false);
 
   async function loadBusinesses() {
     if (!supabase) return;
@@ -127,6 +135,53 @@ export default function Admin() {
       setStatus("Business list loaded. Privacy-protected platform totals need database migration 033.");
     }
     setLoading(false);
+  }
+
+  
+  async function loadPaymentModule() {
+    if (!supabase) return;
+    const [plans, requests, settings] = await Promise.all([
+      supabase.from("giftora_subscription_plans").select("*").order("created_at", { ascending: false }),
+      supabase.from("giftora_subscription_payment_requests").select("id,business_id,plan_id,amount_inr,duration_days,payment_method,transaction_reference,proof_path,status,owner_note,admin_note,created_at,businesses(business_name,phone)").order("created_at", { ascending: false }),
+      supabase.from("giftora_platform_payment_settings").select("upi_id,payee_name,instructions").eq("id", true).maybeSingle()
+    ]);
+    if (!plans.error) setPaymentPlans(plans.data ?? []);
+    if (!requests.error) setPaymentRequests(requests.data ?? []);
+    if (settings.data) setPaymentSettings({ upi_id: settings.data.upi_id ?? "", payee_name: settings.data.payee_name ?? "", instructions: settings.data.instructions ?? "" });
+    if (plans.error || requests.error || settings.error) setModuleMessage("Payment data load error: " + (plans.error?.message || requests.error?.message || settings.error?.message));
+  }
+
+  async function createPaymentPlan() {
+    if (!supabase || moduleBusy || !planName.trim() || !planPrice || (!planLifetime && Number(planDuration) < 1)) return;
+    setModuleBusy(true);
+    const { error } = await supabase.from("giftora_subscription_plans").insert({
+      plan_name: planName.trim(), business_category: planCategory || null,
+      duration_days: planLifetime ? 0 : Number(planDuration), price_inr: Number(planPrice),
+      is_lifetime: planLifetime, is_active: true
+    });
+    setModuleBusy(false);
+    if (error) { setModuleMessage("Plan save nahi hua: " + error.message); return; }
+    setPlanName(""); setPlanPrice(""); setPlanCategory(""); setPlanLifetime(false);
+    setModuleMessage("Plan add ho gaya."); await loadPaymentModule();
+  }
+
+  async function savePaymentInstructions() {
+    if (!supabase || moduleBusy) return;
+    setModuleBusy(true);
+    const { error } = await supabase.from("giftora_platform_payment_settings").upsert({ id: true, ...paymentSettings, updated_by: adminUser?.id, updated_at: new Date().toISOString() });
+    setModuleBusy(false);
+    setModuleMessage(error ? "Payment details save nahi hui: " + error.message : "UPI payment details save ho gayi.");
+  }
+
+  async function reviewPaymentRequest(id: string, approve: boolean) {
+    if (!supabase || moduleBusy) return;
+    const note = window.prompt(approve ? "Optional approval note:" : "Rejection reason:") ?? "";
+    if (!approve && !note.trim()) return;
+    setModuleBusy(true);
+    const { error } = await supabase.rpc("giftora_admin_review_subscription_payment", { p_request_id: id, p_approve: approve, p_admin_note: note });
+    setModuleBusy(false);
+    setModuleMessage(error ? "Payment update nahi hua: " + error.message : (approve ? "Payment approve ho gaya aur subscription activate ho gayi." : "Payment reject kar diya gaya."));
+    await loadPaymentModule(); await loadBusinesses();
   }
 
   async function loadAdminModules() {
@@ -222,6 +277,7 @@ export default function Admin() {
       setStatus("Master Admin access verified");
       await loadBusinesses();
       await loadAdminModules();
+      await loadPaymentModule();
     }
     load();
     return () => { active = false; };
@@ -565,7 +621,36 @@ export default function Admin() {
             {settingsMessage && <div className="settings-message" role="status">{settingsMessage}</div>}
           </div>}
 
-          {activeSection === "subscriptions" && <section className="surface-card payments-card"><span className="coming-icon">◇</span><span className="coming-label">PLANNED MODULE</span><h2>Subscriptions & Payments</h2><p>Payment collection, monthly plans, due dates, automatic renewals and revenue reports are not active yet. We will connect these only when the subscription rules and payment provider are ready.</p><div className="planned-grid"><article><b>Subscription Plans</b><small>Plan names, prices and durations</small></article><article><b>Payment Records</b><small>Successful, pending and failed payments</small></article><article><b>Revenue Reports</b><small>Verified monthly and yearly totals</small></article></div><span className="not-connected">Not Connected · No Payments Are Being Collected</span></section>}
+          {activeSection === "subscriptions" && <div style={{display:"grid",gap:18}}>
+            <section className="surface-card module-workspace">
+              <div className="card-heading"><div><h3>UPI Payment Instructions</h3><p>Ye details business owners ko payment karte waqt dikhenge.</p></div><span className="count-pill">PAYMENT SETUP</span></div>
+              <label className="settings-label">UPI ID</label><input className="settings-input" value={paymentSettings.upi_id} onChange={e=>setPaymentSettings(v=>({...v,upi_id:e.target.value}))} placeholder="yourname@upi" />
+              <label className="settings-label">Payee Name</label><input className="settings-input" value={paymentSettings.payee_name} onChange={e=>setPaymentSettings(v=>({...v,payee_name:e.target.value}))} placeholder="GIFTORA" />
+              <label className="settings-label">Payment Instructions</label><textarea className="settings-input module-textarea" value={paymentSettings.instructions} onChange={e=>setPaymentSettings(v=>({...v,instructions:e.target.value}))} placeholder="UPI payment karke transaction ID aur screenshot submit karein." />
+              <button className="save-settings" disabled={moduleBusy || !paymentSettings.upi_id.trim()} onClick={savePaymentInstructions}>{moduleBusy?"Saving…":"Save UPI Details"}</button>
+            </section>
+            <section className="surface-card module-workspace">
+              <div className="card-heading"><div><h3>Create Subscription Plan</h3><p>Custom pricing aur duration set karein.</p></div></div>
+              <label className="settings-label">Plan Name</label><input className="settings-input" value={planName} onChange={e=>setPlanName(e.target.value)} placeholder="Monthly Plan" />
+              <label className="settings-label">Business Category (optional)</label><select className="settings-input" value={planCategory} onChange={e=>setPlanCategory(e.target.value)}><option value="">All Categories</option><option value="cafe">Cafe / Restaurant</option><option value="salon">Salon</option><option value="retail">Retail / Shop</option><option value="other">Other</option></select>
+              <label className="settings-label">Price (₹)</label><input className="settings-input" type="number" min="0" step="0.01" value={planPrice} onChange={e=>setPlanPrice(e.target.value)} placeholder="5000" />
+              <label style={{display:"flex",gap:8,alignItems:"center",margin:"12px 0"}}><input type="checkbox" checked={planLifetime} onChange={e=>setPlanLifetime(e.target.checked)} /> Lifetime access</label>
+              {!planLifetime && <><label className="settings-label">Duration (days)</label><input className="settings-input" type="number" min="1" value={planDuration} onChange={e=>setPlanDuration(e.target.value)} /></>}
+              <button className="save-settings" disabled={moduleBusy || !planName.trim() || !planPrice || Number(planPrice)<0} onClick={createPaymentPlan}>{moduleBusy?"Saving…":"Add Plan"}</button>
+              <div style={{display:"grid",gap:8,marginTop:16}}>{paymentPlans.map(p=><article className="module-row" key={p.id}><b>{p.plan_name}</b><span> ₹{Number(p.price_inr).toLocaleString("en-IN")} · {p.is_lifetime?"Lifetime":p.duration_days+" days"} · {p.is_active?"Active":"Inactive"}</span><small>{p.business_category||"All business categories"}</small></article>)}</div>
+            </section>
+            <section className="surface-card module-workspace">
+              <div className="card-heading"><div><h3>Payment Requests</h3><p>Owner payment proof verify karke approve ya reject karein.</p></div><span className="count-pill">{paymentRequests.filter(r=>r.status==="pending").length} PENDING</span></div>
+              {paymentRequests.length===0?<div className="empty-state">Abhi koi payment request nahi hai.</div>:paymentRequests.map(r=><article className="module-row" key={r.id}>
+                <div className="module-row-head"><b>{(r.businesses as any)?.business_name||"Business"} · ₹{Number(r.amount_inr).toLocaleString("en-IN")}</b><span className="status-badge status-active">{r.status}</span></div>
+                <small>{r.duration_days} days · {r.payment_method} · {new Date(r.created_at).toLocaleString()}</small>
+                {r.transaction_reference&&<p>Transaction ID: {r.transaction_reference}</p>}{r.owner_note&&<p>Owner Note: {r.owner_note}</p>}
+                {r.proof_path&&<a href={supabase?.storage.from("subscription-payment-proofs").getPublicUrl(r.proof_path).data.publicUrl} target="_blank" rel="noreferrer">View payment proof</a>}
+                {r.status==="pending"&&<div className="module-actions"><button disabled={moduleBusy} onClick={()=>reviewPaymentRequest(r.id,true)}>Approve</button><button disabled={moduleBusy} onClick={()=>reviewPaymentRequest(r.id,false)}>Reject</button></div>}
+              </article>)}
+            </section>
+            {moduleMessage&&<p className="module-note" role="status">{moduleMessage}</p>}
+          </div>}
 
           <footer className="footer"><span>© {new Date().getFullYear()} GIFTORA · Made For Smarter Rewards</span><span>Master Admin Workspace <b>•</b> Secure Access</span></footer>
         </div>
