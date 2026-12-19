@@ -171,7 +171,7 @@ export default function CustomerPinLogin() {
       <div className="brand-wrap"><img className="brand-gift" src="/giftora-icon.svg" alt="GIFTORA"/><div><div className="brand">GIFTORA</div><div className="tagline">VISIT · COLLECT · WIN</div></div></div>
       {data&&<><div className="profile"><span className="profile-icon">👤</span><span>{data.phone}</span></div><button className="logout" onClick={()=>void logoutCustomer()}>Logout</button></>}
     </header>
-    {!data ? <section className="login-card">
+    {!data && !sessionReady ? <section className="login-card"><span className="pill">SECURE CUSTOMER LOGIN</span><h1>Customer Login</h1><p>Customer Session Check Ho Raha Hai...</p></section> : !data ? <section className="login-card">
       <span className="pill">SECURE CUSTOMER LOGIN</span><h1>Customer Login</h1>
       <p>Apna Mobile Number Aur Staff Se Mila 4-Digit PIN Dalein.</p>
       <form onSubmit={login} style={{display:"grid",gap:14}}>
