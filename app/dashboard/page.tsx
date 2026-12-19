@@ -125,6 +125,10 @@ export default function Dashboard() {
   const [ownerNotifications, setOwnerNotifications] = useState<any[]>([]);
   const [ownerSupportTickets, setOwnerSupportTickets] = useState<any[]>([]);
   const [activeSection, setActiveSection] = useState("overview");
+  function selectOwnerSection(section: string) {
+    setActiveSection(section);
+    window.localStorage.setItem("giftora-owner-active-section", section);
+  }
   const [ownerTheme, setOwnerTheme] = useState<"light" | "dark">("light");
   const [ownerPlans, setOwnerPlans] = useState<any[]>([]);
   const [ownerSubscription, setOwnerSubscription] = useState<any>(null);
@@ -260,6 +264,9 @@ export default function Dashboard() {
   }
 
   useEffect(() => {
+    const savedSection = window.localStorage.getItem("giftora-owner-active-section");
+    const validSections = ["overview", "customers", "rewards", "profile", "settings", "qr", "support", "billing"];
+    if (savedSection && validSections.includes(savedSection)) setActiveSection(savedSection);
     const savedTheme = window.localStorage.getItem("giftora-owner-theme");
     if (savedTheme === "dark" || savedTheme === "light") setOwnerTheme(savedTheme);
   }, []);
@@ -772,7 +779,7 @@ export default function Dashboard() {
               { id: "qr", icon: "▦", label: "QR Code" },
               { id: "support", icon: "◉", label: "Support & Updates" },
               { id: "billing", icon: "₹", label: "Plans & Payments" }
-            ].map(item => <button key={item.id} type="button" className={activeSection === item.id ? "owner-menu-item active" : "owner-menu-item"} onClick={() => setActiveSection(item.id)}><span className="owner-menu-icon">{item.icon}</span><span>{item.label}</span>{item.id === "customers" && pendingVisits.length > 0 && <small className="owner-menu-count">{pendingVisits.length}</small>}</button>)}
+            ].map(item => <button key={item.id} type="button" className={activeSection === item.id ? "owner-menu-item active" : "owner-menu-item"} onClick={() => selectOwnerSection(item.id)}><span className="owner-menu-icon">{item.icon}</span><span>{item.label}</span>{item.id === "customers" && pendingVisits.length > 0 && <small className="owner-menu-count">{pendingVisits.length}</small>}</button>)}
             <div className="owner-sidebar-foot"><span className="owner-online-dot"></span>Business Account Active</div>
           </aside>
           <div className="owner-content">
