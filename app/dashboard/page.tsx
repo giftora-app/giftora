@@ -875,16 +875,16 @@ export default function Dashboard() {
                                   </div>
                                 ))}
                               </div>
-                              <div style={{ display: "flex", justifyContent: "space-between", marginTop: 10 }}>
-                                <b>Total ({customer.billHistory.length} Visits)</b>
-                                <b>₹{customer.totalBill.toFixed(2)}</b>
-                              </div>
                               {customer.billCycles.filter(cycle => cycle.current).map((cycle, index) => (
                                 <div key={customer.id + "-current-cycle-" + index} className="customer-bill-cycle current" style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center", borderRadius: 8, padding: "8px 10px", marginTop: 8 }}>
                                   <span><b>{cycle.label}</b><small style={{ display: "block" }}>{cycle.visits}/{cycle.required} Visits</small></span>
                                   <b>₹{cycle.total.toFixed(2)}</b>
                                 </div>
                               ))}
+                              <div style={{ display: "flex", justifyContent: "space-between", marginTop: 10 }}>
+                                <b>Total ({customer.billHistory.length} Visits)</b>
+                                <b>₹{customer.totalBill.toFixed(2)}</b>
+                              </div>
                             </>
                           )}
                         </div>
