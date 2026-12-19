@@ -188,7 +188,7 @@ export default function Dashboard() {
       supabase.from("giftora_subscription_plans").select("id,plan_name,duration_days,price_inr,is_lifetime,business_category").eq("is_active", true).order("price_inr"),
       supabase.from("giftora_business_subscriptions").select("status,starts_at,ends_at,is_lifetime,trial_ends_at").eq("business_id", data.id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
       supabase.from("giftora_subscription_payment_requests").select("id,amount_inr,status,transaction_reference,created_at,admin_note").eq("business_id", data.id).order("created_at", { ascending: false }),
-      supabase.from("giftora_platform_payment_settings").select("upi_id,payee_name,instructions").eq("id", true).maybeSingle()
+      supabase.from("giftora_platform_payment_settings").select("upi_id,payee_name,instructions,upi_qr_url").eq("id", true).maybeSingle()
     ]);
     if (!planResult.error) setOwnerPlans((planResult.data ?? []).filter((p:any)=>!p.is_lifetime));
     if (!subscriptionResult.error) setOwnerSubscription(subscriptionResult.data);
@@ -876,7 +876,7 @@ export default function Dashboard() {
           </div>
           <div style={{border:"1px solid #e9e3f2",borderRadius:12,padding:16,marginBottom:16}}>
             <h3 style={{marginTop:0}}>UPI Payment</h3>
-            {ownerPaymentSettings?.upi_id ? <><p><b>UPI ID:</b> {ownerPaymentSettings.upi_id}</p><p><b>Payee:</b> {ownerPaymentSettings.payee_name||"GIFTORA"}</p><p>{ownerPaymentSettings.instructions}</p></> : <p>Payment instructions abhi Master Admin ne set nahi ki hain.</p>}
+            {ownerPaymentSettings?.upi_id ? <><p><b>UPI ID:</b> {ownerPaymentSettings.upi_id}</p><p><b>Payee:</b> {ownerPaymentSettings.payee_name||"GIFTORA"}</p>{ownerPaymentSettings.upi_qr_url&&<img src={ownerPaymentSettings.upi_qr_url} alt="GIFTORA UPI QR" style={{width:210,maxWidth:"100%",display:"block",margin:"12px 0"}} />}<p>{ownerPaymentSettings.instructions}</p></> : <p>Payment instructions abhi Master Admin ne set nahi ki hain.</p>}
           </div>
           <div style={{border:"1px solid #e9e3f2",borderRadius:12,padding:16}}>
             <h3 style={{marginTop:0}}>Choose Plan & Submit Payment</h3>
