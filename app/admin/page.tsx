@@ -67,6 +67,11 @@ export default function Admin() {
   const [pendingStatusBusiness, setPendingStatusBusiness] = useState<Business | null>(null);
   const [search, setSearch] = useState("");
   const [activeSection, setActiveSection] = useState("overview");
+
+  function selectAdminSection(section: string) {
+    setActiveSection(section);
+    window.localStorage.setItem("giftora-admin-active-section", section);
+  }
   const [counts, setCounts] = useState({ customers: 0, visits: 0, redemptions: 0 });
   const [ownerCounts, setOwnerCounts] = useState({ total: 0, active: 0, multiple: 0, inactive: 0 });
   const [rewardCounts, setRewardCounts] = useState({ total: 0, active: 0, redeemed: 0 });
@@ -315,6 +320,9 @@ export default function Admin() {
   }
 
   useEffect(() => {
+    const savedSection = window.localStorage.getItem("giftora-admin-active-section");
+    const validSections = ["overview","businesses","analytics","customers","owners","rewards","support","notifications","reports","activity","application","settings","subscriptions"];
+    if (savedSection && validSections.includes(savedSection)) setActiveSection(savedSection);
     const savedTheme = window.localStorage.getItem("giftora-admin-theme");
     if (savedTheme === "dark" || savedTheme === "light") setTheme(savedTheme);
     let active = true;
@@ -514,9 +522,9 @@ export default function Admin() {
           <span><b>GIFTORA</b><small>PLATFORM CONTROL</small></span>
         </Link>
         <div className="side-label">WORKSPACE</div>
-        <button className={activeSection === "overview" ? "side-link active" : "side-link"} onClick={() => setActiveSection("overview")}><span>▦</span> Overview</button>
-        <button className={activeSection === "businesses" ? "side-link active" : "side-link"} onClick={() => setActiveSection("businesses")}><span>▣</span> Business Management <i>{businesses.length}</i></button>
-        <button className={activeSection === "analytics" ? "side-link active" : "side-link"} onClick={() => setActiveSection("analytics")}><span>◷</span> Platform Analytics</button>
+        <button className={activeSection === "overview" ? "side-link active" : "side-link"} onClick={() => selectAdminSection("overview")}><span>▦</span> Overview</button>
+        <button className={activeSection === "businesses" ? "side-link active" : "side-link"} onClick={() => selectAdminSection("businesses")}><span>▣</span> Business Management <i>{businesses.length}</i></button>
+        <button className={activeSection === "analytics" ? "side-link active" : "side-link"} onClick={() => selectAdminSection("analytics")}><span>◷</span> Platform Analytics</button>
         <div className="side-label tools-label">MANAGEMENT</div>
         {[
           ["customers","Customer Management","♙"],
@@ -527,10 +535,10 @@ export default function Admin() {
           ["reports","Reports & Downloads","▤"],
           ["activity","Activity Log","◷"],
           ["application","Application Control","⚙"],
-        ].map(([key,label,icon]) => <button key={key} className={activeSection === key ? "side-link active" : "side-link"} onClick={() => setActiveSection(key)}><span>{icon}</span> {label}</button>)}
-        <button className={activeSection === "settings" ? "side-link active" : "side-link"} onClick={() => setActiveSection("settings")}><span>⚙</span> Platform Settings</button>
+        ].map(([key,label,icon]) => <button key={key} className={activeSection === key ? "side-link active" : "side-link"} onClick={() => selectAdminSection(key)}><span>{icon}</span> {label}</button>)}
+        <button className={activeSection === "settings" ? "side-link active" : "side-link"} onClick={() => selectAdminSection("settings")}><span>⚙</span> Platform Settings</button>
         <div className="side-label tools-label">PLATFORM</div>
-        <button className={activeSection === "subscriptions" ? "side-link active" : "side-link"} onClick={() => setActiveSection("subscriptions")}><span>◇</span> Plans & Payments</button>
+        <button className={activeSection === "subscriptions" ? "side-link active" : "side-link"} onClick={() => selectAdminSection("subscriptions")}><span>◇</span> Plans & Payments</button>
         <div className="sidebar-bottom">
           <div className="secure-note"><span>✦</span><div><b>Secure workspace</b><small>Master Admin access</small></div></div>
           <button className="logout-button" onClick={logout}>↪ <span>Sign out</span></button>
@@ -540,7 +548,7 @@ export default function Admin() {
       <section className="main-area">
         <header className="topbar">
           <div><span className="crumb">GIFTORA <b>/</b> MASTER ADMIN</span><h1>{({overview:"Overview",businesses:"Business Management",analytics:"Platform Analytics",customers:"Customer Management",owners:"Owner Management",rewards:"Rewards Management",support:"Support & Complaints",notifications:"Notifications",reports:"Reports & Downloads",activity:"Activity Log",application:"Application Control",settings:"Platform Settings",subscriptions:"Plans & Payments"} as Record<string,string>)[activeSection] || "Master Admin"}</h1></div>
-          <button className="admin-profile" onClick={() => setActiveSection("settings")} aria-label="Open Profile and Settings"><span className="online-dot" />{adminUser?.user_metadata?.admin_avatar_url ? <img className="profile-avatar-image" src={adminUser.user_metadata.admin_avatar_url} alt="Admin profile" /> : <span className="profile-avatar">{(adminName || "G").slice(0,1).toUpperCase()}</span>}<span className="profile-text"><b>{adminName || "Master Admin"}</b><small>Platform Owner · Profile & Settings</small></span></button>
+          <button className="admin-profile" onClick={() => selectAdminSection("settings")} aria-label="Open Profile and Settings"><span className="online-dot" />{adminUser?.user_metadata?.admin_avatar_url ? <img className="profile-avatar-image" src={adminUser.user_metadata.admin_avatar_url} alt="Admin profile" /> : <span className="profile-avatar">{(adminName || "G").slice(0,1).toUpperCase()}</span>}<span className="profile-text"><b>{adminName || "Master Admin"}</b><small>Platform Owner · Profile & Settings</small></span></button>
         </header>
 
         <div className="content">
@@ -560,7 +568,7 @@ export default function Admin() {
           {activeSection === "overview" && <>
             <div className="two-column">
               <section className="surface-card">
-                <div className="card-heading"><div><h3>Business Activity</h3><p>Current business account status</p></div><button className="text-button" onClick={() => setActiveSection("businesses")}>View All →</button></div>
+                <div className="card-heading"><div><h3>Business Activity</h3><p>Current business account status</p></div><button className="text-button" onClick={() => selectAdminSection("businesses")}>View All →</button></div>
                 <div className="activity-list">
                   <div className="activity-row"><span className="activity-icon active-icon">✓</span><div><b>Active Businesses</b><small>Businesses currently able to receive visits</small></div><strong>{activeBusinesses}</strong></div>
                   <div className="activity-row"><span className="activity-icon paused-icon">Ⅱ</span><div><b>Suspended Businesses</b><small>Temporarily paused accounts</small></div><strong>{suspendedBusinesses}</strong></div>
@@ -570,14 +578,14 @@ export default function Admin() {
               <section className="surface-card">
                 <div className="card-heading"><div><h3>Quick Actions</h3><p>Common platform controls</p></div></div>
                 <div className="quick-actions">
-                  <button onClick={() => setActiveSection("businesses")}><span>▣</span><b>Manage Businesses</b><small>Search, suspend or reactivate</small></button>
-                  <button onClick={() => setActiveSection("analytics")}><span>▥</span><b>View Analytics</b><small>See platform totals</small></button>
-                  <button onClick={() => setActiveSection("subscriptions")}><span>◇</span><b>Plans & Payments</b><small>View future billing setup</small></button>
+                  <button onClick={() => selectAdminSection("businesses")}><span>▣</span><b>Manage Businesses</b><small>Search, suspend or reactivate</small></button>
+                  <button onClick={() => selectAdminSection("analytics")}><span>▥</span><b>View Analytics</b><small>See platform totals</small></button>
+                  <button onClick={() => selectAdminSection("subscriptions")}><span>◇</span><b>Plans & Payments</b><small>View future billing setup</small></button>
                 </div>
               </section>
             </div>
             <section className="surface-card recent-card">
-              <div className="card-heading"><div><h3>Recently Registered Businesses</h3><p>Latest business profiles added to GIFTORA</p></div><button className="text-button" onClick={() => setActiveSection("businesses")}>Manage Businesses →</button></div>
+              <div className="card-heading"><div><h3>Recently Registered Businesses</h3><p>Latest business profiles added to GIFTORA</p></div><button className="text-button" onClick={() => selectAdminSection("businesses")}>Manage Businesses →</button></div>
               <BusinessTable businesses={businesses.slice(0, 5)} loading={loading} deletingId={deletingId} onToggle={toggleBusinessStatus} pendingStatusBusinessId={pendingStatusBusiness?.id ?? null} onConfirmToggle={confirmBusinessStatusChange} onCancelToggle={() => setPendingStatusBusiness(null)} onDelete={deleteBusiness} />
             </section>
           </>}
