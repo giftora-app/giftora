@@ -352,3 +352,14 @@ main.dashboard-shell .owner-content .dashboard-panel label{
 .dashboard-shell.owner-theme-dark table td{border-color:#49415e;color:#eeeaf8}
 .dashboard-shell.owner-theme-dark hr{border-color:#49415e}
 @media(max-width:560px){.owner-theme-options{grid-template-columns:1fr}.owner-appearance-card{padding:14px}}
+
+
+/* Owner customer bill history respects both appearance modes. */
+.dashboard-shell .customer-bill-history{background:#f8f5ff;color:#30215f}
+.dashboard-shell .customer-bill-history .customer-bill-cycle{background:#fff;color:#30215f}
+.dashboard-shell .customer-bill-history .customer-bill-cycle.current{background:#efe6ff;color:#30215f}
+.dashboard-shell .customer-bill-history .customer-bill-row{color:#30215f;border-bottom-color:#e8defa!important}
+.dashboard-shell.owner-theme-dark .customer-bill-history{background:#1d1a2b!important;color:#f1edff!important;border:1px solid #49415e}
+.dashboard-shell.owner-theme-dark .customer-bill-history .customer-bill-cycle{background:#302b40!important;color:#f1edff!important}
+.dashboard-shell.owner-theme-dark .customer-bill-history .customer-bill-cycle.current{background:#40365c!important;color:#fff!important}
+.dashboard-shell.owner-theme-dark .customer-bill-history .customer-bill-row{color:#eeeaf8!important;border-bottom-color:#49415e!important}
