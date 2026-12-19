@@ -169,6 +169,18 @@ export default function Admin() {
     setModuleMessage("Plan edit mode: details change karke Update Plan dabayein.");
   }
 
+  async function togglePaymentPlanStatus(plan: any) {
+    if (!supabase || moduleBusy) return;
+    const action = plan.is_active ? "deactivate" : "activate";
+    if (!window.confirm(`Are you sure you want to ${action} the ${plan.plan_name} plan?`)) return;
+    setModuleBusy(true);
+    const { error } = await supabase.from("giftora_subscription_plans").update({ is_active: !plan.is_active }).eq("id", plan.id);
+    setModuleBusy(false);
+    if (error) { setModuleMessage("Plan status change nahi hua: " + error.message); return; }
+    setModuleMessage(plan.is_active ? "Plan deactivate ho gaya. Business owners ko ab ye plan nahi dikhega." : "Plan dobara active ho gaya.");
+    await loadPaymentModule();
+  }
+
   function resetPaymentPlanForm() {
     setEditingPlanId(null); setPlanName(""); setPlanPrice(""); setPlanCategory("");
     setPlanDuration("30"); setPlanLifetime(false);
@@ -694,7 +706,7 @@ export default function Admin() {
               <label style={{display:"flex",gap:8,alignItems:"center",margin:"12px 0"}}><input type="checkbox" checked={planLifetime} onChange={e=>setPlanLifetime(e.target.checked)} /> Lifetime access</label>
               {!planLifetime && <><label className="settings-label">Duration (days)</label><input className="settings-input" type="number" min="1" value={planDuration} onChange={e=>setPlanDuration(e.target.value)} /></>}
               <button className="save-settings" disabled={moduleBusy || !planName.trim() || !planPrice || Number(planPrice)<0} onClick={createPaymentPlan}>{moduleBusy?"Saving…":editingPlanId?"Update Plan":"Add Plan"}</button>{editingPlanId&&<button className="module-actions" style={{marginLeft:8}} disabled={moduleBusy} onClick={resetPaymentPlanForm}>Cancel Edit</button>}
-              <div style={{display:"grid",gap:8,marginTop:16}}>{paymentPlans.map(p=><article className="module-row" key={p.id}><b>{p.plan_name}</b><span> ₹{Number(p.price_inr).toLocaleString("en-IN")} · {p.is_lifetime?"Lifetime":p.duration_days+" days"} · {p.is_active?"Active":"Inactive"}</span><small>{p.business_category||"All business categories"}</small><div className="module-actions"><button disabled={moduleBusy} onClick={()=>startEditPaymentPlan(p)}>Edit Plan</button></div></article>)}</div>
+              <div style={{display:"grid",gap:8,marginTop:16}}>{paymentPlans.map(p=><article className="module-row" key={p.id}><b>{p.plan_name}</b><span> ₹{Number(p.price_inr).toLocaleString("en-IN")} · {p.is_lifetime?"Lifetime":p.duration_days+" days"} · {p.is_active?"Active":"Inactive"}</span><small>{p.business_category||"All business categories"}</small><div className="module-actions"><button disabled={moduleBusy} onClick={()=>startEditPaymentPlan(p)}>Edit Plan</button><button disabled={moduleBusy} onClick={()=>togglePaymentPlanStatus(p)}>{p.is_active?"Deactivate Plan":"Activate Plan"}</button></div></article>)}</div>
             </section>
             <section className="surface-card module-workspace">
               <div className="card-heading"><div><h3>Assign Free / Custom / Lifetime Access</h3><p>Selected business ke liye manually subscription set karein.</p></div></div>
