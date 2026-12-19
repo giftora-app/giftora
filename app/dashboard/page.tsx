@@ -125,6 +125,7 @@ export default function Dashboard() {
   const [ownerNotifications, setOwnerNotifications] = useState<any[]>([]);
   const [ownerSupportTickets, setOwnerSupportTickets] = useState<any[]>([]);
   const [activeSection, setActiveSection] = useState("overview");
+  const [ownerTheme, setOwnerTheme] = useState<"light" | "dark">("light");
   const [ownerPlans, setOwnerPlans] = useState<any[]>([]);
   const [ownerSubscription, setOwnerSubscription] = useState<any>(null);
   const [ownerPaymentRequests, setOwnerPaymentRequests] = useState<any[]>([]);
@@ -256,6 +257,16 @@ export default function Dashboard() {
     }
     const { data: readyRows, error: readyError } = await supabase.rpc("giftora_owner_reward_ready_customers", { p_business_id: data.id });
     if (!readyError) setReadyRewardCustomers((readyRows ?? []) as ReadyRewardCustomer[]);
+  }
+
+  useEffect(() => {
+    const savedTheme = window.localStorage.getItem("giftora-owner-theme");
+    if (savedTheme === "dark" || savedTheme === "light") setOwnerTheme(savedTheme);
+  }, []);
+
+  function changeOwnerTheme(nextTheme: "light" | "dark") {
+    setOwnerTheme(nextTheme);
+    window.localStorage.setItem("giftora-owner-theme", nextTheme);
   }
 
   useEffect(() => {
@@ -729,7 +740,7 @@ export default function Dashboard() {
   }
 
   return (
-    <main className="shell dashboard-shell">
+    <main className={ownerTheme === "dark" ? "shell dashboard-shell owner-theme-dark" : "shell dashboard-shell"}>
       <nav className="nav dashboard-nav"><div className="business-brand-wrap"><label className="business-avatar-edit" title="Change Logo" style={{width:44,height:44,minWidth:44,maxWidth:44,flex:"0 0 44px",overflow:"hidden",borderRadius:12,position:"relative",display:"block"}}>{business?.logo_url ? <img src={business.logo_url} alt={business.business_name + " Logo"} style={{display:"block",width:44,height:44,minWidth:44,maxWidth:44,minHeight:44,maxHeight:44,objectFit:"cover",borderRadius:12}} /> : <span className="brand-placeholder" style={{width:44,height:44,minWidth:44,maxWidth:44,borderRadius:12}}>{(business?.business_name || "G").slice(0,1).toUpperCase()}</span>}<span className="avatar-camera">✎</span><input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Change Logo" onChange={e => { const file = e.target.files?.[0]; if (file) uploadLogo(file); e.currentTarget.value = ""; }} /></label><span className="business-brand-text"><strong>{business?.business_name || "GIFTORA"}</strong><small>{business ? "Business Dashboard" : "Loyalty Platform"}</small></span></div><button className="ghost" onClick={logout}>Logout</button></nav>
       <div className="dashhead dashboard-hero">
         <span className="tag">BUSINESS DASHBOARD</span>
@@ -896,6 +907,13 @@ export default function Dashboard() {
         {activeSection === "settings" && <section className="panel dashboard-panel" style={{ maxWidth: "none", marginTop: 20 }}>
           <h2>⚙️ Owner Settings</h2>
           <p>Business ya owner ki details badalne ke liye edit karke Save Changes dabayein.</p>
+          <div className="owner-appearance-card">
+            <div><h3>Appearance</h3><p>Owner Dashboard ka background apni pasand se chunein.</p></div>
+            <div className="owner-theme-options">
+              <button type="button" className={ownerTheme === "light" ? "owner-theme-option selected" : "owner-theme-option"} aria-pressed={ownerTheme === "light"} onClick={() => changeOwnerTheme("light")}><span className="owner-theme-swatch light-swatch">☀</span><span><strong>White Mode</strong><small>Light Background</small></span>{ownerTheme === "light" && <b>✓</b>}</button>
+              <button type="button" className={ownerTheme === "dark" ? "owner-theme-option selected" : "owner-theme-option"} aria-pressed={ownerTheme === "dark"} onClick={() => changeOwnerTheme("dark")}><span className="owner-theme-swatch dark-swatch">☾</span><span><strong>Black Mode</strong><small>Dark Background</small></span>{ownerTheme === "dark" && <b>✓</b>}</button>
+            </div>
+          </div>
           <form onSubmit={saveOwnerSettings} style={{ display: "grid", gap: 12, maxWidth: 600, marginTop: 16 }}>
             <h3 style={{ margin: "8px 0 0" }}>Business Details</h3>
             <label>Business Name<input required minLength={2} value={settingsBusinessName} onChange={e => setSettingsBusinessName(e.target.value)} placeholder="Cafe / Restaurant / Salon Name" /></label>
