@@ -867,20 +867,33 @@ export default function Dashboard() {
                             <p style={{ margin: "8px 0 0" }}>Abhi Koi Approved Bill Record Nahi Hai.</p>
                           ) : (
                             <>
-                              <div style={{ display: "grid", gap: 7, marginTop: 8 }}>
-                                {customer.billHistory.map((bill, index) => (
-                                  <div key={customer.id + "-" + index} className="customer-bill-row" style={{ display: "flex", justifyContent: "space-between", gap: 10, borderBottom: "1px solid #e8defa", paddingBottom: 6 }}>
-                                    <span>{Number.isNaN(new Date(bill.visit_date.includes("T") ? bill.visit_date : bill.visit_date + "T00:00:00").getTime()) ? "Date Not Available" : new Date(bill.visit_date.includes("T") ? bill.visit_date : bill.visit_date + "T00:00:00").toLocaleDateString("en-IN")}</span>
-                                    <b>₹{bill.bill_amount.toFixed(2)}</b>
-                                  </div>
-                                ))}
-                              </div>
-                              {customer.billCycles.filter(cycle => cycle.current).map((cycle, index) => (
-                                <div key={customer.id + "-current-cycle-" + index} className="customer-bill-cycle current" style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center", borderRadius: 8, padding: "8px 10px", marginTop: 8 }}>
-                                  <span><b>{cycle.label}</b><small style={{ display: "block" }}>{cycle.visits}/{cycle.required} Visits</small></span>
-                                  <b>₹{cycle.total.toFixed(2)}</b>
-                                </div>
-                              ))}
+                              {(() => {
+                                const currentCycle = customer.billCycles.find(cycle => cycle.current);
+                                const currentCycleStart = currentCycle ? customer.billHistory.length - currentCycle.visits : customer.billHistory.length;
+                                const dividerCount = currentCycle ? Math.min(currentCycle.visits, Math.max(1, currentCycle.required - 1)) : 0;
+                                const dividerIndex = currentCycleStart + dividerCount;
+                                const dividerBills = customer.billHistory.slice(currentCycleStart, dividerIndex);
+                                return (
+                                  <>
+                                    <div style={{ display: "grid", gap: 7, marginTop: 8 }}>
+                                      {customer.billHistory.map((bill, index) => (
+                                        <React.Fragment key={customer.id + "-" + index}>
+                                          <div className="customer-bill-row" style={{ display: "flex", justifyContent: "space-between", gap: 10, borderBottom: "1px solid #e8defa", paddingBottom: 6 }}>
+                                            <span>{Number.isNaN(new Date(bill.visit_date.includes("T") ? bill.visit_date : bill.visit_date + "T00:00:00").getTime()) ? "Date Not Available" : new Date(bill.visit_date.includes("T") ? bill.visit_date : bill.visit_date + "T00:00:00").toLocaleDateString("en-IN")}</span>
+                                            <b>₹{bill.bill_amount.toFixed(2)}</b>
+                                          </div>
+                                          {currentCycle && index + 1 === dividerIndex && (
+                                            <div className="customer-bill-cycle current" style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center", borderRadius: 8, padding: "8px 10px", marginTop: 8, marginBottom: 8 }}>
+                                              <span><b>{currentCycle.label}</b><small style={{ display: "block" }}>{dividerBills.length}/{currentCycle.required} Visits</small></span>
+                                              <b>₹{dividerBills.reduce((sum, item) => sum + item.bill_amount, 0).toFixed(2)}</b>
+                                            </div>
+                                          )}
+                                        </React.Fragment>
+                                      ))}
+                                    </div>
+                                  </>
+                                );
+                              })()}
                               <div style={{ display: "flex", justifyContent: "space-between", marginTop: 10 }}>
                                 <b>Total ({customer.billHistory.length} Visits)</b>
                                 <b>₹{customer.totalBill.toFixed(2)}</b>
