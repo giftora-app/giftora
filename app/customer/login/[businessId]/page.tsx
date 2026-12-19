@@ -159,7 +159,7 @@ export default function CustomerPinLogin() {
       .gift-box.done{background:linear-gradient(145deg,#eadcff,#fff7e7);border-color:#c6a8ff;color:#4a168e;box-shadow:0 4px 11px #6840a21a}
       .box-icon{display:block;font-size:clamp(27px,5vw,38px);line-height:1.25}.box-number{display:block;font-size:13px;font-weight:900;margin-top:5px}
       .progress-label{display:flex;justify-content:space-between;align-items:center;margin:4px 0 8px;font-weight:900;color:#35106f}.progress-row{display:flex;align-items:center;gap:12px}.track{height:12px;background:#e9dcf8;border-radius:20px;overflow:hidden;flex:1}.fill{height:100%;background:linear-gradient(90deg,#6500c7,#a34bff);border-radius:20px}.progress-number{font-weight:950;color:#42118a;white-space:nowrap}
-      .hint{background:#f0e4ff;color:#4a168e;border-radius:15px;padding:12px 13px;text-align:center;font-weight:800;margin:14px 0 0;font-size:14px}
+      .hint{background:#f0e4ff;color:#4a168e;border-radius:15px;padding:12px 13px;text-align:center;font-weight:800;margin:14px 0 0;font-size:14px}.hint.ready{background:linear-gradient(135deg,#e8fff0,#d6fbe2);color:#126333;border:1px solid #8bd5a3;box-shadow:0 5px 16px #16803a16;font-size:15px;padding:15px 14px}
       .countdown{margin:15px 0;background:#fff;border:1px solid #e4d4fa;border-radius:18px;padding:13px 16px;text-align:center;color:#4d2388;box-shadow:0 4px 14px #4b198b0b}.countdown strong{font-size:12px;letter-spacing:.7px}.countdown-number{font-size:23px;font-weight:950;margin:5px 0}
       .history-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #eee5f8}.check{width:33px;height:33px;border-radius:50%;background:#6a12bf;color:white;display:grid;place-items:center;font-size:19px;font-weight:900;flex:0 0 auto}.visit-name{font-weight:850;color:#321265}.visit-date{margin-left:auto;color:#6f5a8e;font-size:13px}
       .footer{text-align:center;color:#816da0;font-size:12px;padding:22px}.footer b{color:#5411a2}
@@ -189,7 +189,7 @@ export default function CustomerPinLogin() {
         <div>Started: {prettyDate(journey.started_at)} · Expires: {prettyDate(journey.expires_at)}</div>
       </section>}
       <section className="stats">
-        <article className="stat"><span className="stat-icon">📊</span><div><span>Total Visits</span><strong>{journeyVisits}</strong></div></article>
+        <article className="stat"><span className="stat-icon">📊</span><div><span>Current Cycle Visits</span><strong>{journeyVisits}</strong></div></article>
         <article className="stat"><span className="stat-icon">🗓️</span><div><span>Last Visit</span><strong className="date">{prettyDate(currentCycleHistory[0]||null)}</strong></div></article>
         <article className="stat"><span className="stat-icon">🏆</span><div><span>Rewards Ready</span><strong>{business.rewards.filter(r=>Boolean(r.unlocked_at) && !r.expired && journeyVisits>=r.visits_required).length}</strong></div></article>
       </section>
@@ -219,7 +219,7 @@ export default function CustomerPinLogin() {
             {rewardVisual&&<><img className="reward-photo" src={rewardVisual.src} alt={rewardVisual.label} loading="lazy"/><span className="reward-photo-label">{rewardVisual.label}</span></>}
             <div className="box-grid">{Array.from({length:total},(_,i)=><div className={`gift-box ${i<progress?"done":""}`} key={i}><span className="box-icon">{i<progress?"🎁":"🔒"}</span><span className="box-number">{i<progress?"Done":"Visit "+(i+1)}</span></div>)}</div>
             <div className="progress-label"><span>Reward Progress</span><span>{progress}/{total} Visits</span></div><div className="progress-row"><div className="track"><div className="fill" style={{width:(progress/total*100)+"%"}}/></div></div>
-            <p className="hint">{rewardClaimed ? "🎉 Aapka Reward Mil Gaya Hai! Dhanyavaad." : challengeExpired ? "⏰ Aapka Gift Challenge Expire Ho Gaya Hai." : progress>=total ? "🎉 Congratulations! Your Reward Is Ready!" : "Bas "+(total-progress)+" Aur Visit, Phir Gift Unlock Hoga!"}</p>
+            <p className={`hint ${progress>=total&&!rewardClaimed&&!challengeExpired?"ready":""}`}>{rewardClaimed ? "🎉 Aapka Reward Mil Gaya Hai! Dhanyavaad." : challengeExpired ? "⏰ Aapka Gift Challenge Expire Ho Gaya Hai." : progress>=total ? "🎉 Congratulations! Your Reward Is Ready!" : "Bas "+(total-progress)+" Aur Visit, Phir Gift Unlock Hoga!"}</p>
             {journey && !rewardClaimed && <p className="description">Challenge Expiry: {prettyDate(journey.expires_at)}</p>}
           </article>;
         })}
