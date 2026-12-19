@@ -704,7 +704,16 @@ export default function Dashboard() {
         });
         setCustomersList((customerRows.data ?? []).map((customer: { id: string; name: string; phone: string }) => {
           const billHistory = billsByCustomer.get(customer.id) ?? [];
-          return { ...customer, billHistory, totalBill: billHistory.reduce((sum, item) => sum + item.bill_amount, 0) };
+          const activeReward = rewards.find(reward => reward.active);
+          const required = Math.max(1, Number(activeReward?.visits_required || 6));
+          const billCycles: CustomerBillCycle[] = [];
+          for (let start = 0; start < billHistory.length; start += required) {
+            const cycleBills = billHistory.slice(start, start + required);
+            const current = start + required >= billHistory.length && cycleBills.length < required;
+            billCycles.push({ label: current ? "Current Reward Cycle" : `Reward Cycle ${Math.floor(start / required) + 1}`, visits: cycleBills.length, required, total: cycleBills.reduce((sum, item) => sum + item.bill_amount, 0), current });
+          }
+          if (billHistory.length === 0) billCycles.push({ label: "Current Reward Cycle", visits: 0, required, total: 0, current: true });
+          return { ...customer, billHistory, billCycles, totalBill: billHistory.reduce((sum, item) => sum + item.bill_amount, 0) };
         }));
       }
     }
