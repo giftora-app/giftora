@@ -145,13 +145,14 @@ export default function Admin() {
   
   async function loadPaymentModule() {
     if (!supabase) return;
+    const client = supabase;
     const [plans, requests, settings] = await Promise.all([
       supabase.from("giftora_subscription_plans").select("*").order("created_at", { ascending: false }),
       supabase.from("giftora_subscription_payment_requests").select("id,business_id,plan_id,amount_inr,duration_days,payment_method,transaction_reference,proof_path,status,owner_note,admin_note,created_at,businesses(business_name,phone)").order("created_at", { ascending: false }),
       supabase.from("giftora_platform_payment_settings").select("upi_id,payee_name,instructions,upi_qr_url").eq("id", true).maybeSingle()
     ]);
     if (!plans.error) setPaymentPlans(plans.data ?? []);
-    if (!requests.error) { const rows = await Promise.all((requests.data ?? []).map(async (r:any) => { if (!r.proof_path) return r; const { data } = await supabase.storage.from("subscription-payment-proofs").createSignedUrl(r.proof_path, 3600); return { ...r, proof_url: data?.signedUrl ?? "" }; })); setPaymentRequests(rows); }
+    if (!requests.error) { const rows = await Promise.all((requests.data ?? []).map(async (r:any) => { if (!r.proof_path) return r; const { data } = await client.storage.from("subscription-payment-proofs").createSignedUrl(r.proof_path, 3600); return { ...r, proof_url: data?.signedUrl ?? "" }; })); setPaymentRequests(rows); }
     if (settings.data) setPaymentSettings({ upi_id: settings.data.upi_id ?? "", payee_name: settings.data.payee_name ?? "", instructions: settings.data.instructions ?? "", upi_qr_url: settings.data.upi_qr_url ?? "" });
     if (plans.error || requests.error || settings.error) setModuleMessage("Payment data load error: " + (plans.error?.message || requests.error?.message || settings.error?.message));
   }
