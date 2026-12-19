@@ -239,7 +239,7 @@ export default function Dashboard() {
     setNeedsSetup(false);
     const [customers, visits, redeemed, rewardRows, pendingRows, customerRows, redemptionRows] = await Promise.all([
       supabase.from("customers").select("id", { count: "exact", head: true }).eq("business_id", data.id),
-      supabase.from("visits").select("id,customer_id,bill_amount,visit_date,created_at", { count: "exact" }).eq("business_id", data.id).order("created_at", { ascending: true }).order("id", { ascending: true }),
+      supabase.from("visits").select("id,customer_id,bill_amount,visit_date", { count: "exact" }).eq("business_id", data.id).order("visit_date", { ascending: true }).order("id", { ascending: true }),
       supabase.from("reward_redemptions").select("id", { count: "exact", head: true }).eq("business_id", data.id),
       supabase.from("rewards").select("id,reward_name,visits_required,description,category,validity_days,start_date,end_date,terms_conditions,photo_mode,photo_url,active").eq("business_id", data.id).order("visits_required", { ascending: true }),
       supabase.from("pending_visits").select("id,customer_name,customer_phone,created_at").eq("business_id", data.id).eq("status", "pending").order("created_at", { ascending: true }),
@@ -268,9 +268,9 @@ export default function Dashboard() {
     else setMessage("Visit Requests Load Nahi Hui: " + pendingRows.error.message);
     if (!customerRows.error) {
       const billsByCustomer = new Map<string, CustomerBillEntry[]>();
-      (visits.data ?? []).forEach((row: { id: string; customer_id: string; bill_amount: number | null; visit_date: string | null; created_at: string }) => {
+      (visits.data ?? []).forEach((row: { id: string; customer_id: string; bill_amount: number | null; visit_date: string | null; created_at?: string | null }) => {
         const entries = billsByCustomer.get(row.customer_id) ?? [];
-        entries.push({ id: row.id, visit_date: row.visit_date || "Date Not Available", created_at: row.created_at, bill_amount: Number(row.bill_amount ?? 0) });
+        entries.push({ id: row.id, visit_date: row.visit_date || "Date Not Available", created_at: row.created_at || row.visit_date || "", bill_amount: Number(row.bill_amount ?? 0) });
         billsByCustomer.set(row.customer_id, entries);
       });
       setCustomersList((customerRows.data ?? []).map((customer: { id: string; name: string; phone: string }) => {
@@ -695,7 +695,7 @@ export default function Dashboard() {
     if (approve) {
       const [customerCount, visitCount, customerRows, redemptionRows] = await Promise.all([
         supabase.from("customers").select("id", { count: "exact", head: true }).eq("business_id", business.id),
-        supabase.from("visits").select("id,customer_id,bill_amount,visit_date,created_at", { count: "exact" }).eq("business_id", business.id).order("created_at", { ascending: true }).order("id", { ascending: true }),
+        supabase.from("visits").select("id,customer_id,bill_amount,visit_date", { count: "exact" }).eq("business_id", business.id).order("visit_date", { ascending: true }).order("id", { ascending: true }),
         supabase.from("customers").select("id,name,phone").eq("business_id", business.id).order("created_at", { ascending: true }),
         supabase.from("reward_redemptions").select("customer_id,reward_id,visits_at_redemption").eq("business_id", business.id).order("visits_at_redemption", { ascending: true })
       ]);
@@ -707,9 +707,9 @@ export default function Dashboard() {
       }));
       if (!customerRows.error) {
         const billsByCustomer = new Map<string, CustomerBillEntry[]>();
-        (visitCount.data ?? []).forEach((row: { id: string; customer_id: string; bill_amount: number | null; visit_date: string | null; created_at: string }) => {
+        (visitCount.data ?? []).forEach((row: { id: string; customer_id: string; bill_amount: number | null; visit_date: string | null; created_at?: string | null }) => {
           const entries = billsByCustomer.get(row.customer_id) ?? [];
-          entries.push({ id: row.id, visit_date: row.visit_date || "Date Not Available", created_at: row.created_at, bill_amount: Number(row.bill_amount ?? 0) });
+          entries.push({ id: row.id, visit_date: row.visit_date || "Date Not Available", created_at: row.created_at || row.visit_date || "", bill_amount: Number(row.bill_amount ?? 0) });
           billsByCustomer.set(row.customer_id, entries);
         });
         setCustomersList((customerRows.data ?? []).map((customer: { id: string; name: string; phone: string }) => {
