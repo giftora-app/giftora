@@ -689,7 +689,7 @@ export default function Admin() {
                 <div className="module-row-head"><b>{(r.businesses as any)?.business_name||"Business"} · ₹{Number(r.amount_inr).toLocaleString("en-IN")}</b><span className="status-badge status-active">{r.status}</span></div>
                 <small>{r.duration_days} days · {r.payment_method} · {new Date(r.created_at).toLocaleString()}</small>
                 {r.transaction_reference&&<p>Transaction ID: {r.transaction_reference}</p>}{r.owner_note&&<p>Owner Note: {r.owner_note}</p>}
-                {r.proof_path&&{r.proof_url&&<a href={r.proof_url} target="_blank" rel="noreferrer">View payment proof (secure link)</a>}}
+                {r.proof_url&&<a href={r.proof_url} target="_blank" rel="noreferrer">View payment proof (secure link)</a>}
                 {r.status==="pending"&&<div className="module-actions"><button disabled={moduleBusy} onClick={()=>reviewPaymentRequest(r.id,true)}>Approve</button><button disabled={moduleBusy} onClick={()=>reviewPaymentRequest(r.id,false)}>Reject</button></div>}
               </article>)}
             </section>
