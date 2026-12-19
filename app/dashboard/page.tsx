@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import Link from "next/link";
 import QRCode from "qrcode";
 import { supabase } from "@/lib/supabase";
@@ -35,8 +35,28 @@ type Business = {
   account_status: string | null;
 };
 type PendingVisit = { id: string; customer_name: string; customer_phone: string; created_at: string; };
-type CustomerBillEntry = { visit_date: string; bill_amount: number };
-type Customer = { id: string; name: string; phone: string; totalBill: number; billHistory: CustomerBillEntry[]; };
+type CustomerBillEntry = { id: string; visit_date: string; created_at: string; bill_amount: number };
+type CustomerBillCycle = { label: string; visits: number; required: number; total: number; current: boolean };
+type RewardRedemptionBoundary = { reward_id: string; visits_at_redemption: number };
+type Customer = { id: string; name: string; phone: string; totalBill: number; billHistory: CustomerBillEntry[]; billCycles: CustomerBillCycle[]; };
+
+function buildCustomerBillCycles(billHistory: CustomerBillEntry[], redemptions: RewardRedemptionBoundary[], rewards: Reward[], activeRequired: number): CustomerBillCycle[] {
+  const cycles: CustomerBillCycle[] = [];
+  let cursor = 0;
+  const boundaries = [...redemptions].sort((a, b) => Number(a.visits_at_redemption) - Number(b.visits_at_redemption));
+  boundaries.forEach((redemption, index) => {
+    const end = Math.min(billHistory.length, Math.max(cursor, Number(redemption.visits_at_redemption) || cursor));
+    if (end > cursor) {
+      const entries = billHistory.slice(cursor, end);
+      const oldReward = rewards.find(reward => reward.id === redemption.reward_id);
+      cycles.push({ label: `Completed Reward Cycle ${cycles.length + 1}`, visits: entries.length, required: Math.max(1, Number(oldReward?.visits_required || activeRequired)), total: entries.reduce((sum, item) => sum + item.bill_amount, 0), current: false });
+    }
+    cursor = end;
+  });
+  const currentEntries = billHistory.slice(cursor);
+  cycles.push({ label: "Current Reward Cycle", visits: currentEntries.length, required: activeRequired, total: currentEntries.reduce((sum, item) => sum + item.bill_amount, 0), current: true });
+  return cycles;
+}
 type Reward = {
   id: string;
   reward_name: string;
@@ -217,13 +237,14 @@ export default function Dashboard() {
     const visitUrl = window.location.origin + "/visit/" + data.id;
     try { setQrImage(await QRCode.toDataURL(visitUrl, { width: 280, margin: 2, errorCorrectionLevel: "H" })); } catch { setQrImage(""); }
     setNeedsSetup(false);
-    const [customers, visits, redeemed, rewardRows, pendingRows, customerRows] = await Promise.all([
+    const [customers, visits, redeemed, rewardRows, pendingRows, customerRows, redemptionRows] = await Promise.all([
       supabase.from("customers").select("id", { count: "exact", head: true }).eq("business_id", data.id),
-      supabase.from("visits").select("id,customer_id,bill_amount,visit_date", { count: "exact" }).eq("business_id", data.id),
+      supabase.from("visits").select("id,customer_id,bill_amount,visit_date", { count: "exact" }).eq("business_id", data.id).order("visit_date", { ascending: true }).order("id", { ascending: true }),
       supabase.from("reward_redemptions").select("id", { count: "exact", head: true }).eq("business_id", data.id),
       supabase.from("rewards").select("id,reward_name,visits_required,description,category,validity_days,start_date,end_date,terms_conditions,photo_mode,photo_url,active").eq("business_id", data.id).order("visits_required", { ascending: true }),
       supabase.from("pending_visits").select("id,customer_name,customer_phone,created_at").eq("business_id", data.id).eq("status", "pending").order("created_at", { ascending: true }),
-      supabase.from("customers").select("id,name,phone").eq("business_id", data.id).order("created_at", { ascending: true })
+      supabase.from("customers").select("id,name,phone").eq("business_id", data.id).order("created_at", { ascending: true }),
+      supabase.from("reward_redemptions").select("customer_id,reward_id,visits_at_redemption").eq("business_id", data.id).order("visits_at_redemption", { ascending: true })
     ]);
     setStats({
       customers: customers.count ?? 0,
@@ -247,14 +268,18 @@ export default function Dashboard() {
     else setMessage("Visit Requests Load Nahi Hui: " + pendingRows.error.message);
     if (!customerRows.error) {
       const billsByCustomer = new Map<string, CustomerBillEntry[]>();
-      (visits.data ?? []).forEach((row: { customer_id: string; bill_amount: number | null; visit_date: string | null }) => {
+      (visits.data ?? []).forEach((row: { id: string; customer_id: string; bill_amount: number | null; visit_date: string | null; created_at?: string | null }) => {
         const entries = billsByCustomer.get(row.customer_id) ?? [];
-        entries.push({ visit_date: row.visit_date || "Date Not Available", bill_amount: Number(row.bill_amount ?? 0) });
+        entries.push({ id: row.id, visit_date: row.visit_date || "Date Not Available", created_at: row.created_at || row.visit_date || "", bill_amount: Number(row.bill_amount ?? 0) });
         billsByCustomer.set(row.customer_id, entries);
       });
       setCustomersList((customerRows.data ?? []).map((customer: { id: string; name: string; phone: string }) => {
         const billHistory = billsByCustomer.get(customer.id) ?? [];
-        return { ...customer, billHistory, totalBill: billHistory.reduce((sum, item) => sum + item.bill_amount, 0) };
+        const activeReward = (rewardRows.data ?? []).find((reward: Reward) => reward.active);
+        const required = Math.max(1, Number(activeReward?.visits_required || 6));
+        const customerRedemptions = (redemptionRows.data ?? []).filter((row: { customer_id: string }) => row.customer_id === customer.id);
+        const billCycles = buildCustomerBillCycles(billHistory, customerRedemptions, (rewardRows.data ?? []) as Reward[], required);
+        return { ...customer, billHistory, billCycles, totalBill: billHistory.reduce((sum, item) => sum + item.bill_amount, 0) };
       }));
     }
     const { data: readyRows, error: readyError } = await supabase.rpc("giftora_owner_reward_ready_customers", { p_business_id: data.id });
@@ -650,11 +675,11 @@ export default function Dashboard() {
     if (!supabase || !business) return;
     let billAmount: number | null = null;
     if (approve) {
-      const entered = window.prompt("Is Visit Ka Bill Amount ₹ Mein Dalein. Minimum Bill: ₹" + Number(business.minimum_bill_amount || 0).toFixed(2));
+      const entered = window.prompt("Is Visit Ka Bill Amount ₹ Mein Dalein. Amount Nahi Dalenge To ₹0 Save Hoga. Minimum Bill: ₹" + Number(business.minimum_bill_amount || 0).toFixed(2));
       if (entered === null) return;
-      billAmount = Number(entered);
+      billAmount = entered.trim() === "" ? 0 : Number(entered);
       if (!Number.isFinite(billAmount) || billAmount < 0) { setMessage("Valid Bill Amount Dalein."); return; }
-      if (billAmount < Number(business.minimum_bill_amount || 0)) {
+      if (billAmount > 0 && billAmount < Number(business.minimum_bill_amount || 0)) {
         setMessage("Bill Minimum ₹" + Number(business.minimum_bill_amount).toFixed(2) + " Hona Chahiye.");
         return;
       }
@@ -668,10 +693,11 @@ export default function Dashboard() {
     }
     setPendingVisits(current => current.filter(item => item.id !== visitId));
     if (approve) {
-      const [customerCount, visitCount, customerRows] = await Promise.all([
+      const [customerCount, visitCount, customerRows, redemptionRows] = await Promise.all([
         supabase.from("customers").select("id", { count: "exact", head: true }).eq("business_id", business.id),
-        supabase.from("visits").select("id,customer_id,bill_amount,visit_date", { count: "exact" }).eq("business_id", business.id),
-        supabase.from("customers").select("id,name,phone").eq("business_id", business.id).order("created_at", { ascending: true })
+        supabase.from("visits").select("id,customer_id,bill_amount,visit_date", { count: "exact" }).eq("business_id", business.id).order("visit_date", { ascending: true }).order("id", { ascending: true }),
+        supabase.from("customers").select("id,name,phone").eq("business_id", business.id).order("created_at", { ascending: true }),
+        supabase.from("reward_redemptions").select("customer_id,reward_id,visits_at_redemption").eq("business_id", business.id).order("visits_at_redemption", { ascending: true })
       ]);
       setStats(current => ({
         ...current,
@@ -681,14 +707,18 @@ export default function Dashboard() {
       }));
       if (!customerRows.error) {
         const billsByCustomer = new Map<string, CustomerBillEntry[]>();
-        (visitCount.data ?? []).forEach((row: { customer_id: string; bill_amount: number | null; visit_date: string | null }) => {
+        (visitCount.data ?? []).forEach((row: { id: string; customer_id: string; bill_amount: number | null; visit_date: string | null; created_at?: string | null }) => {
           const entries = billsByCustomer.get(row.customer_id) ?? [];
-          entries.push({ visit_date: row.visit_date || "Date Not Available", bill_amount: Number(row.bill_amount ?? 0) });
+          entries.push({ id: row.id, visit_date: row.visit_date || "Date Not Available", created_at: row.created_at || row.visit_date || "", bill_amount: Number(row.bill_amount ?? 0) });
           billsByCustomer.set(row.customer_id, entries);
         });
         setCustomersList((customerRows.data ?? []).map((customer: { id: string; name: string; phone: string }) => {
           const billHistory = billsByCustomer.get(customer.id) ?? [];
-          return { ...customer, billHistory, totalBill: billHistory.reduce((sum, item) => sum + item.bill_amount, 0) };
+          const activeReward = rewards.find(reward => reward.active);
+          const required = Math.max(1, Number(activeReward?.visits_required || 6));
+          const customerRedemptions = (redemptionRows.data ?? []).filter((row: { customer_id: string }) => row.customer_id === customer.id);
+          const billCycles = buildCustomerBillCycles(billHistory, customerRedemptions, rewards, required);
+          return { ...customer, billHistory, billCycles, totalBill: billHistory.reduce((sum, item) => sum + item.bill_amount, 0) };
         }));
       }
     }
@@ -791,7 +821,92 @@ export default function Dashboard() {
         <section className="panel" style={{ maxWidth: "none", marginTop: 20 }}>
           <h2>Customer PIN Setup</h2>
           <p>Visit Approve Hone Ke Baad Customer Ka 4-Digit PIN Set Karein.</p>
-          {customersList.length === 0 ? <p>Abhi Koi Customer Nahi Hai.</p> : <><div style={{position:"relative",maxWidth:420,marginBottom:12}}><span style={{position:"absolute",left:13,top:12,fontSize:18,color:"#777"}}>⌕</span><input aria-label="Search customers by mobile number or name" value={customerSearch} onChange={e => setCustomerSearch(e.target.value)} placeholder="Search By Mobile Number Or Name..." style={{width:"100%",padding:"12px 14px 12px 42px",border:"1px solid var(--line)",borderRadius:12}} /></div><div style={{display:"grid",gap:10}}>{customersList.filter(customer => (customer.phone + " " + customer.name).toLowerCase().includes(customerSearch.trim().toLowerCase())).map(customer => <article key={customer.id} style={{border:"1px solid var(--line)",borderRadius:12,padding:12,display:"grid",gap:10}}><div style={{display:"flex",justifyContent:"space-between",gap:10,alignItems:"center",flexWrap:"wrap"}}><div><b>{customer.name}</b><p style={{margin:"4px 0"}}>{customer.phone}</p></div><div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}><button className="ghost" type="button" onClick={()=>setExpandedCustomerBillId(current=>current===customer.id?null:customer.id)} aria-expanded={expandedCustomerBillId===customer.id}>Total Bill: ₹{customer.totalBill.toFixed(2)} {expandedCustomerBillId===customer.id?"▲":"▼"}</button><button className="button" type="button" onClick={()=>setCustomerPin(customer)}>Set / Reset PIN</button></div></div>{expandedCustomerBillId===customer.id && <div style={{background:"#f8f5ff",borderRadius:10,padding:12}}><b>Customer Bill History</b>{customer.billHistory.length===0?<p style={{margin:"8px 0 0"}}>Abhi Koi Approved Bill Record Nahi Hai.</p>:<><div style={{display:"grid",gap:7,marginTop:8}}>{customer.billHistory.map((bill,index)=><div key={customer.id+"-"+index} style={{display:"flex",justifyContent:"space-between",gap:10,borderBottom:"1px solid #e8defa",paddingBottom:6}}><span>{Number.isNaN(new Date(bill.visit_date.includes("T") ? bill.visit_date : bill.visit_date+"T00:00:00").getTime()) ? "Date Not Available" : new Date(bill.visit_date.includes("T") ? bill.visit_date : bill.visit_date+"T00:00:00").toLocaleDateString("en-IN")}</span><b>₹{bill.bill_amount.toFixed(2)}</b></div>)}</div><div style={{display:"flex",justifyContent:"space-between",marginTop:10}}><b>Total ({customer.billHistory.length} Visits)</b><b>₹{customer.totalBill.toFixed(2)}</b></div></>}</div>}</article>)}</div>{customersList.filter(customer => (customer.phone + " " + customer.name).toLowerCase().includes(customerSearch.trim().toLowerCase())).length === 0 && <p>Koi Customer Match Nahi Hua.</p>}</>}
+          {customersList.length === 0 ? (
+            <p>Abhi Koi Customer Nahi Hai.</p>
+          ) : (
+            <>
+              <div style={{ position: "relative", maxWidth: 420, marginBottom: 12 }}>
+                <span style={{ position: "absolute", left: 13, top: 12, fontSize: 18, color: "#777" }}>⌕</span>
+                <input
+                  aria-label="Search customers by mobile number or name"
+                  value={customerSearch}
+                  onChange={e => setCustomerSearch(e.target.value)}
+                  placeholder="Search By Mobile Number Or Name..."
+                  style={{ width: "100%", padding: "12px 14px 12px 42px", border: "1px solid var(--line)", borderRadius: 12 }}
+                />
+              </div>
+              <div style={{ display: "grid", gap: 10 }}>
+                {customersList
+                  .filter(customer => (customer.phone + " " + customer.name).toLowerCase().includes(customerSearch.trim().toLowerCase()))
+                  .map(customer => (
+                    <article key={customer.id} style={{ border: "1px solid var(--line)", borderRadius: 12, padding: 12, display: "grid", gap: 10 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+                        <div>
+                          <b>{customer.name}</b>
+                          <p style={{ margin: "4px 0" }}>{customer.phone}</p>
+                        </div>
+                        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                          <button className="ghost" type="button" onClick={() => setExpandedCustomerBillId(current => current === customer.id ? null : customer.id)} aria-expanded={expandedCustomerBillId === customer.id}>
+                            Total Bill: ₹{customer.totalBill.toFixed(2)} {expandedCustomerBillId === customer.id ? "▲" : "▼"}
+                          </button>
+                          <button className="button" type="button" onClick={() => setCustomerPin(customer)}>Set / Reset PIN</button>
+                        </div>
+                      </div>
+                      {expandedCustomerBillId === customer.id && (
+                        <div className="customer-bill-history" style={{ borderRadius: 10, padding: 12 }}>
+                          <b>Customer Bill History</b>
+                          <div style={{ display: "grid", gap: 7, marginTop: 8 }}>
+                            {customer.billCycles.filter(cycle => !cycle.current).map((cycle, index) => (
+                              <div key={customer.id + "-cycle-" + index} className="customer-bill-cycle" style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center", borderRadius: 8, padding: "8px 10px" }}>
+                                <span><b>{cycle.label}</b><small style={{ display: "block" }}>{cycle.visits} Visits</small></span>
+                                <b>₹{cycle.total.toFixed(2)}</b>
+                              </div>
+                            ))}
+                          </div>
+                          {customer.billHistory.length === 0 ? (
+                            <p style={{ margin: "8px 0 0" }}>Abhi Koi Approved Bill Record Nahi Hai.</p>
+                          ) : (
+                            <>
+                              {(() => {
+                                const currentCycle = customer.billCycles.find(cycle => cycle.current);
+                                const dividerIndex = currentCycle ? Math.max(0, customer.billHistory.length - currentCycle.visits) : 0;
+                                return (
+                                  <>
+                                    <div style={{ display: "grid", gap: 7, marginTop: 8 }}>
+                                      {customer.billHistory.map((bill, index) => (
+                                        <Fragment key={customer.id + "-" + index}>
+                                          <div className="customer-bill-row" style={{ display: "flex", justifyContent: "space-between", gap: 10, borderBottom: "1px solid #e8defa", paddingBottom: 6 }}>
+                                            <span>{Number.isNaN(new Date(bill.visit_date.includes("T") ? bill.visit_date : bill.visit_date + "T00:00:00").getTime()) ? "Date Not Available" : new Date(bill.visit_date.includes("T") ? bill.visit_date : bill.visit_date + "T00:00:00").toLocaleDateString("en-IN")}</span>
+                                            <b>₹{bill.bill_amount.toFixed(2)}</b>
+                                          </div>
+                                          {currentCycle && index + 1 === dividerIndex && (
+                                            <div className="customer-bill-cycle current" style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center", borderRadius: 8, padding: "8px 10px", marginTop: 8, marginBottom: 8 }}>
+                                              <span><b>{currentCycle.label}</b><small style={{ display: "block" }}>{currentCycle.visits}/{currentCycle.required} Visits</small></span>
+                                              <b>₹{currentCycle.total.toFixed(2)}</b>
+                                            </div>
+                                          )}
+                                        </Fragment>
+                                      ))}
+                                    </div>
+                                  </>
+                                );
+                              })()}
+                              <div style={{ display: "flex", justifyContent: "space-between", marginTop: 10 }}>
+                                <b>Total ({customer.billHistory.length} Visits)</b>
+                                <b>₹{customer.totalBill.toFixed(2)}</b>
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      )}
+                    </article>
+                  ))}
+              </div>
+              {customersList.filter(customer => (customer.phone + " " + customer.name).toLowerCase().includes(customerSearch.trim().toLowerCase())).length === 0 && (
+                <p>Koi Customer Match Nahi Hua.</p>
+              )}
+            </>
+          )}
           <h2>Rewards Ready For Redemption</h2>
           
           {readyRewardCustomers.length === 0 ? <p>Abhi Koi Customer Reward Redemption Ke Liye Ready Nahi Hai.</p> : <div style={{ display: "grid", gap: 10 }}>
