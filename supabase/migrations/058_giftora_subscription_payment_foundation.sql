@@ -64,6 +64,7 @@ CREATE INDEX IF NOT EXISTS giftora_payment_requests_business_idx
 CREATE TABLE IF NOT EXISTS public.giftora_platform_payment_settings (
   id boolean PRIMARY KEY DEFAULT true CHECK (id = true),
   upi_id text,
+  upi_qr_url text,
   payee_name text,
   instructions text,
   updated_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
