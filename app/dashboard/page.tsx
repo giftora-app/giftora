@@ -861,23 +861,21 @@ export default function Dashboard() {
                             <>
                               {(() => {
                                 const currentCycle = customer.billCycles.find(cycle => cycle.current);
-                                const dividerIndex = currentCycle ? Math.max(0, customer.billHistory.length - currentCycle.visits) : 0;
+                                const newestFirstBills = [...customer.billHistory].reverse();
                                 return (
                                   <>
+                                    {currentCycle && (
+                                      <div className="customer-bill-cycle current" style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center", borderRadius: 8, padding: "8px 10px", marginTop: 8, marginBottom: 8 }}>
+                                        <span><b>{currentCycle.label}</b><small style={{ display: "block" }}>{currentCycle.visits}/{currentCycle.required} Visits</small></span>
+                                        <b>₹{currentCycle.total.toFixed(2)}</b>
+                                      </div>
+                                    )}
                                     <div style={{ display: "grid", gap: 7, marginTop: 8 }}>
-                                      {customer.billHistory.map((bill, index) => (
-                                        <Fragment key={customer.id + "-" + index}>
-                                          <div className="customer-bill-row" style={{ display: "flex", justifyContent: "space-between", gap: 10, borderBottom: "1px solid #e8defa", paddingBottom: 6 }}>
-                                            <span>{Number.isNaN(new Date(bill.visit_date.includes("T") ? bill.visit_date : bill.visit_date + "T00:00:00").getTime()) ? "Date Not Available" : new Date(bill.visit_date.includes("T") ? bill.visit_date : bill.visit_date + "T00:00:00").toLocaleDateString("en-IN")}</span>
-                                            <b>₹{bill.bill_amount.toFixed(2)}</b>
-                                          </div>
-                                          {currentCycle && index + 1 === dividerIndex && (
-                                            <div className="customer-bill-cycle current" style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center", borderRadius: 8, padding: "8px 10px", marginTop: 8, marginBottom: 8 }}>
-                                              <span><b>{currentCycle.label}</b><small style={{ display: "block" }}>{currentCycle.visits}/{currentCycle.required} Visits</small></span>
-                                              <b>₹{currentCycle.total.toFixed(2)}</b>
-                                            </div>
-                                          )}
-                                        </Fragment>
+                                      {newestFirstBills.map((bill, index) => (
+                                        <div className="customer-bill-row" key={customer.id + "-" + bill.id + "-" + index} style={{ display: "flex", justifyContent: "space-between", gap: 10, borderBottom: "1px solid #e8defa", paddingBottom: 6 }}>
+                                          <span>{Number.isNaN(new Date(bill.visit_date.includes("T") ? bill.visit_date : bill.visit_date + "T00:00:00").getTime()) ? "Date Not Available" : new Date(bill.visit_date.includes("T") ? bill.visit_date : bill.visit_date + "T00:00:00").toLocaleDateString("en-IN")}</span>
+                                          <b>₹{bill.bill_amount.toFixed(2)}</b>
+                                        </div>
                                       ))}
                                     </div>
                                   </>
