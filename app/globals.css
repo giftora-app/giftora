@@ -363,3 +363,13 @@ main.dashboard-shell .owner-content .dashboard-panel label{
 .dashboard-shell.owner-theme-dark .customer-bill-history .customer-bill-cycle{background:#302b40!important;color:#f1edff!important}
 .dashboard-shell.owner-theme-dark .customer-bill-history .customer-bill-cycle.current{background:#40365c!important;color:#fff!important}
 .dashboard-shell.owner-theme-dark .customer-bill-history .customer-bill-row{color:#eeeaf8!important;border-bottom-color:#49415e!important}
+
+
+/* Homepage theme toggle, matching the customer portal control. */
+.home-theme-toggle{flex:0 0 auto;width:38px;height:38px;border:1px solid #d8c4f5;border-radius:50%;background:#fff;color:#4c159a;font-size:17px;display:grid;place-items:center;cursor:pointer;box-shadow:0 3px 10px #42118a12;padding:0}
+.giftora-home-dark{background:#171522;color:#eeeaf8}
+.giftora-home-dark .nav a,.giftora-home-dark .ghost{color:#eeeaf8}
+.giftora-home-dark .cards article{background:#242132;border-color:#49415e;color:#eeeaf8}
+.giftora-home-dark .cards article p,.giftora-home-dark footer{color:#b8b1cc}
+.giftora-home-dark .home-theme-toggle{background:#242132;border-color:#49415e;color:#eeeaf8}
+@media(max-width:650px){.home-theme-toggle{width:34px;height:34px;font-size:15px}.nav{gap:8px}.nav>div{gap:8px!important}.nav a{font-size:12px}}
