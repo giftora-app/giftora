@@ -981,11 +981,12 @@ export default function Dashboard() {
 
         {activeSection === "billing" && <section className="panel dashboard-panel" style={{maxWidth:"none",marginTop:20}}>
           <h2>Plans & Payments</h2>
-          <div style={{border:"1px solid #e9e3f2",borderRadius:12,padding:16,marginBottom:16}}>
+          <div style={{border:"1px solid #514765",borderRadius:16,padding:18,background:"rgba(255,255,255,.025)"}}>
+          <div style={{padding:"0 0 18px",marginBottom:18,borderBottom:"1px solid rgba(180,165,205,.22)"}}>
             <h3 style={{marginTop:0}}>Current Subscription</h3>
             {ownerSubscription ? <p><b>Status:</b> {ownerSubscription.status} · <b>Valid Until:</b> {ownerSubscription.is_lifetime?"Lifetime":ownerSubscription.ends_at?new Date(ownerSubscription.ends_at).toLocaleDateString():"—"}</p> : <p>Subscription record abhi available nahi hai. Naye business ke liye 3-day trial start hoga.</p>}
           </div>
-          <div style={{border:"1px solid #e9e3f2",borderRadius:12,padding:16,marginBottom:16}}>
+          <div style={{padding:"0 0 18px",marginBottom:18,borderBottom:"1px solid rgba(180,165,205,.22)"}}>
             <h3 style={{marginTop:0}}>Choose Your Giftora Plan</h3>
             <p style={{margin:"0 0 14px",color:"#766b86",fontSize:13}}>Admin ke set kiye hue plans yahan available hain. Apna plan select karein.</p>
             {ownerPlans.length ? <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:12}}>
@@ -997,11 +998,11 @@ export default function Dashboard() {
               </button>)}
             </div> : <p style={{color:"#766b86"}}>Abhi koi active paid plan available nahi hai.</p>}
           </div>
-          <div style={{border:"1px solid #e9e3f2",borderRadius:12,padding:16,marginBottom:16}}>
+          <div style={{padding:"0 0 18px",marginBottom:18,borderBottom:"1px solid rgba(180,165,205,.22)"}}>
             <h3 style={{marginTop:0}}>UPI Payment Details</h3>
             {ownerPaymentSettings?.upi_id ? <><p><b>UPI ID:</b> {ownerPaymentSettings.upi_id}</p><p><b>Payee:</b> {ownerPaymentSettings.payee_name||"GIFTORA"}</p>{ownerPaymentSettings.upi_qr_url&&<img src={ownerPaymentSettings.upi_qr_url} alt="GIFTORA UPI QR" style={{width:210,maxWidth:"100%",display:"block",margin:"12px 0"}} />}<p>{ownerPaymentSettings.instructions}</p></> : <p>Payment instructions abhi Master Admin ne set nahi ki hain.</p>}
           </div>
-          <div style={{border:"1px solid #e9e3f2",borderRadius:12,padding:16}}>
+          <div style={{padding:"0 0 18px",marginBottom:18,borderBottom:"1px solid rgba(180,165,205,.22)"}}>
             <h3 style={{marginTop:0}}>Submit Payment</h3>
             <p style={{fontSize:13,color:"#766b86"}}>Selected Plan: <b>{ownerPlans.find(p=>p.id===selectedPaymentPlan)?.plan_name||"Please select a plan"}</b></p>
             <label style={{display:"grid",gap:6,marginBottom:12}}>UPI Transaction ID / Reference<input value={paymentReference} onChange={e=>setPaymentReference(e.target.value)} placeholder="Enter UPI transaction reference" style={{padding:12,border:"1px solid #ddd",borderRadius:8}} /></label>
@@ -1011,9 +1012,10 @@ export default function Dashboard() {
             {paymentMessage&&<p role="status" style={{marginTop:10}}>{paymentMessage}</p>}
             {!ownerPlans.length&&<p>No active paid plans available right now.</p>}
           </div>
-          <div style={{border:"1px solid #e9e3f2",borderRadius:12,padding:16,marginTop:16}}>
+          <div style={{padding:"0"}}>
             <h3 style={{marginTop:0}}>Payment History</h3>
             {ownerPaymentRequests.length===0?<p>No payment requests yet.</p>:ownerPaymentRequests.map(r=><article key={r.id} style={{padding:"10px 0",borderBottom:"1px solid #eee"}}><b>₹{Number(r.amount_inr).toLocaleString("en-IN")} · {r.status}</b><small style={{display:"block"}}>{new Date(r.created_at).toLocaleString()} · Ref: {r.transaction_reference}</small>{r.admin_note&&<small>Admin note: {r.admin_note}</small>}</article>)}
+          </div>
           </div>
         </section>}
         {activeSection === "settings" && <section className="panel dashboard-panel" style={{ maxWidth: "none", marginTop: 20 }}>
