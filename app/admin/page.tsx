@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import QRCode from "qrcode";
 import { supabase } from "@/lib/supabase";
 
 function formatMessageTime(value?: string | null) {
@@ -67,6 +68,42 @@ export default function Admin() {
   const [pendingStatusBusiness, setPendingStatusBusiness] = useState<Business | null>(null);
   const [search, setSearch] = useState("");
   const [activeSection, setActiveSection] = useState("overview");
+
+  async function downloadMasterAdminInstallPoster() {
+    const qrDataUrl = await QRCode.toDataURL("https://giftora-azure.vercel.app", {
+      width: 690, margin: 2, errorCorrectionLevel: "H",
+      color: { dark: "#000000", light: "#FFFFFF" },
+    });
+    const canvas = document.createElement("canvas");
+    canvas.width = 1000; canvas.height = 1400;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const bg = ctx.createLinearGradient(0, 0, 1000, 1400);
+    bg.addColorStop(0, "#5427B8"); bg.addColorStop(0.52, "#1769C2"); bg.addColorStop(1, "#0B9B91");
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, 1000, 1400);
+    ctx.fillStyle = "rgba(255,255,255,0.13)";
+    ctx.beginPath(); ctx.arc(930, 115, 210, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(65, 1290, 190, 0, Math.PI * 2); ctx.fill();
+    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#FFFFFF";
+    ctx.font = "bold 86px Arial, sans-serif"; ctx.fillText("GIFTORA", 500, 145);
+    ctx.font = "bold 43px Arial, sans-serif"; ctx.fillText("SCAN TO INSTALL APP", 500, 235);
+    ctx.font = "28px Arial, sans-serif"; ctx.fillText("Install Giftora and explore rewards", 500, 292);
+    const qr = new Image();
+    qr.onload = () => {
+      ctx.shadowColor = "rgba(0,0,0,0.20)"; ctx.shadowBlur = 30; ctx.shadowOffsetY = 12;
+      ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.roundRect(105, 355, 790, 790, 38); ctx.fill();
+      ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+      ctx.drawImage(qr, 155, 405, 690, 690);
+      ctx.fillStyle = "#FFFFFF"; ctx.font = "bold 35px Arial, sans-serif"; ctx.fillText("POWERED BY GIFTORA", 500, 1225);
+      ctx.font = "27px Arial, sans-serif"; ctx.fillText("giftora-azure.vercel.app", 500, 1280);
+      const link = document.createElement("a");
+      link.href = canvas.toDataURL("image/png");
+      link.download = "giftora-master-admin-install-poster.png";
+      link.click();
+    };
+    qr.onerror = () => setStatus("Giftora install QR poster could not be created. Please try again.");
+    qr.src = qrDataUrl;
+  }
 
   function selectAdminSection(section: string) {
     setActiveSection(section);
@@ -556,6 +593,11 @@ export default function Admin() {
             <div className="welcome-copy"><span className="welcome-kicker">YOUR PLATFORM AT A GLANCE</span><h2>Welcome To GIFTORA <span>✦</span></h2><p>Manage Your Business Network, Track Growth And Keep Everything Running Smoothly.</p></div>
             <div className="banner-art" aria-hidden="true"><div className="banner-orbit orbit-one" /><div className="banner-orbit orbit-two" /><div className="banner-gift">🎁</div><span className="spark spark-a">✦</span><span className="spark spark-b">✧</span></div>
           </div>
+
+          {activeSection === "overview" && <section className="surface-card" style={{ marginBottom: 22, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 18, flexWrap: "wrap" }}>
+            <div><h3 style={{ margin: 0 }}>Giftora Application QR</h3><p style={{ margin: "6px 0 0", color: palette.muted }}>Download a colourful poster. Scanning its QR opens the Giftora install page.</p></div>
+            <button className="primary-button" type="button" onClick={downloadMasterAdminInstallPoster}>Download Install QR Poster</button>
+          </section>}
 
           <div className="section-heading"><div><h2>Platform Overview</h2><p>Your GIFTORA network in real time</p></div><span className="verified-pill"><i /> {status}</span></div>
           <div className="metrics-grid">
