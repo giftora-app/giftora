@@ -855,14 +855,6 @@ export default function Dashboard() {
                       {expandedCustomerBillId === customer.id && (
                         <div className="customer-bill-history" style={{ borderRadius: 10, padding: 12 }}>
                           <b>Customer Bill History</b>
-                          <div style={{ display: "grid", gap: 7, marginTop: 8 }}>
-                            {customer.billCycles.filter(cycle => !cycle.current).map((cycle, index) => (
-                              <div key={customer.id + "-cycle-" + index} className="customer-bill-cycle" style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center", borderRadius: 8, padding: "8px 10px" }}>
-                                <span><b>{cycle.label}</b><small style={{ display: "block" }}>{cycle.visits} Visits</small></span>
-                                <b>₹{cycle.total.toFixed(2)}</b>
-                              </div>
-                            ))}
-                          </div>
                           {customer.billHistory.length === 0 ? (
                             <p style={{ margin: "8px 0 0" }}>Abhi Koi Approved Bill Record Nahi Hai.</p>
                           ) : (
