@@ -864,6 +864,10 @@ export default function Dashboard() {
                                 const newestFirstBills = [...customer.billHistory].reverse();
                                 return (
                                   <>
+                                    <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8, marginBottom: 10 }}>
+                                      <b>Total ({customer.billHistory.length} Visits)</b>
+                                      <b>₹{customer.totalBill.toFixed(2)}</b>
+                                    </div>
                                     <div style={{ display: "grid", gap: 7, marginTop: 8 }}>
                                       {newestFirstBills.map((bill, index) => (
                                         <Fragment key={customer.id + "-" + bill.id + "-" + index}>
@@ -883,10 +887,6 @@ export default function Dashboard() {
                                   </>
                                 );
                               })()}
-                              <div style={{ display: "flex", justifyContent: "space-between", marginTop: 10 }}>
-                                <b>Total ({customer.billHistory.length} Visits)</b>
-                                <b>₹{customer.totalBill.toFixed(2)}</b>
-                              </div>
                             </>
                           )}
                         </div>
