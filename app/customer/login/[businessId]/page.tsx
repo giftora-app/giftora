@@ -166,6 +166,31 @@ export default function CustomerPinLogin() {
       .login-card{max-width:460px;margin:55px auto;background:white;padding:25px;border:1px solid #e2d2ff;border-radius:24px;box-shadow:0 10px 30px #4b198b18}.login-card h1{color:#35106f}.login-card label{display:grid;gap:7px;color:#4c3472;font-weight:700;font-size:14px}.login-card input{width:100%;box-sizing:border-box;padding:13px;border:1px solid #d8c8ed;border-radius:12px;font-size:16px}.login-button{border:0;background:linear-gradient(90deg,#4c00a0,#8500d6);color:white;border-radius:13px;padding:14px;font-weight:800;font-size:16px}
       @media(max-width:600px){.topbar{padding:14px 13px}.brand-gift{width:32px;height:32px}.brand{font-size:25px}.tagline{font-size:9px}.profile{font-size:10px;gap:6px}.profile-icon{width:29px;height:29px}.logout{padding:8px 11px;font-size:12px}.content{padding:0 12px}.hero{padding:19px 15px;gap:12px;border-radius:22px}.hero-icon{width:70px;height:70px;flex-basis:70px;font-size:37px}.hero:after{display:none}.hero-copy{padding-right:0}.hero-kicker{font-size:10px}.business-name{font-size:clamp(21px,5.8vw,26px)!important;line-height:1.3!important;letter-spacing:0.015em!important;}.hero p,.hero-phone{font-size:12px}.stats{gap:7px}.stat{padding:11px 7px;gap:6px;border-radius:15px;display:block;text-align:center}.stat-icon{font-size:22px}.stat span{font-size:10px}.stat strong{font-size:17px}.stat .date{font-size:11px}.reward-panel,.history{padding:15px;border-radius:21px}.reward-head h2,.history h2{font-size:21px}.reward-head p,.history>p{font-size:12px}.reward-count{font-size:10px;padding:8px}.reward-card{padding:13px}.reward-photo{height:145px}.reward-title h3{font-size:23px}.reward-emoji{font-size:16px!important;width:30px;height:30px;flex-basis:30px}.gift-box{padding:9px 2px 8px;border-radius:13px}.box-number{font-size:11px}.visit-date{font-size:11px}.countdown-number{font-size:20px}}
       @media(max-width:370px){.profile{display:none}.hero-icon{width:58px;height:58px;flex-basis:58px}.hero h1{font-size:19px}.box-grid{gap:5px}}
+
+      /* Fixed Black Mode preview: visual-only, scoped to the customer portal. */
+      .giftora-page{background:linear-gradient(180deg,#171522 0%,#1d1a2b 45%,#171923 100%);color:#eeeaf8}
+      .brand{color:#d5c6ff}.tagline,.profile{color:#b8b1cc}
+      .profile-icon{background:#39324d}
+      .logout{background:#242132;border-color:#49415e;color:#eeeaf8;box-shadow:none}
+      .stat,.reward-panel,.history,.login-card{background:#242132;border-color:#39344c;color:#eeeaf8;box-shadow:0 8px 24px #00000025}
+      .stat span,.reward-head p,.history>p,.description,.visit-date{color:#b8b1cc}
+      .stat strong,.reward-head h2,.history h2,.reward-title h3,.progress-label,.progress-number,.visit-name,.login-card h1{color:#f1edff}
+      .reward-count,.pill{background:#39324d;color:#d9caff}
+      .reward-card{background:linear-gradient(135deg,#2b273b 0%,#302941 65%,#292638 100%);border-color:#49415e}
+      .gift-box{background:linear-gradient(145deg,#302c3e,#252233);border-color:#49415e;color:#c4bdd2}
+      .gift-box.done{background:linear-gradient(145deg,#45345f,#342c43);border-color:#8e6ac7;color:#f0e6ff;box-shadow:0 4px 11px #00000025}
+      .track{background:#49415e}
+      .hint{background:#39304d;color:#e2d5ff}
+      .countdown{background:#242132;border-color:#49415e;color:#e2d5ff;box-shadow:none}
+      .history-row{border-top-color:#403951}
+      .check{background:#7c42c5;color:#fff}
+      .login-card p{color:#c4bdd2}
+      .login-card label{color:#d6cdec}
+      .login-card input{background:#1d1a2b;border-color:#49415e;color:#f4f0ff}
+      .login-card input::placeholder{color:#9289a7}
+      .login-button{background:linear-gradient(90deg,#6333a7,#8652c7)}
+      .footer{color:#a69bbd}.footer b{color:#d5c6ff}
+      @media(max-width:600px){.stat,.reward-panel,.history,.login-card{background:#242132;border-color:#39344c}}
     `}</style>
     <header className="topbar">
       <div className="brand-wrap"><img className="brand-gift" src="/giftora-icon.svg" alt="GIFTORA"/><div><div className="brand">GIFTORA</div><div className="tagline">VISIT · COLLECT · WIN</div></div></div>
