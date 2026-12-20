@@ -16,7 +16,11 @@ export default function Login() {
     setBusy(true);
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setBusy(false);
-    if (error) { setMessage("Email ya password sahi nahi hai. Dobara check karke try karein."); return; }
+    if (error) {
+      console.error("Giftora sign-in error:", error);
+      setMessage(`Login failed (${error.status ?? "unknown"}): ${error.message}`);
+      return;
+    }
     window.location.href = "/dashboard";
   }
 
