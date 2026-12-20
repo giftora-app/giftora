@@ -68,6 +68,7 @@ export default function VisitPage() {
       {business?.logo_url && <div style={{ width: 76, height: 76, margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", borderRadius: 16, background: "#fff" }}><img src={business.logo_url} alt="Business Logo" style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }} /></div>}
     </div>
     <h1 style={{ marginTop: 8 }}>{business?.business_name ?? "Business Check-in"}</h1>
+    {business && <p style={{ margin: "6px 0 14px", textAlign: "center", color: "#6b568c", fontSize: 15, lineHeight: 1.6, fontWeight: 600 }}>❤️ Aapka apne {business.business_name} family mein dil se swagat hai!</p>}
     {business && <div style={{ display: "grid", gap: 8, textAlign: "left", background: "#f8f5ff", border: "1px solid #e8defa", borderRadius: 14, padding: 14, margin: "12px 0 18px" }}>
       {business.address && <p style={{ margin: 0 }}>📍 {business.address}</p>}
       {business.phone && <p style={{ margin: 0 }}>📞 <a href={"tel:" + business.phone}>{business.phone}</a></p>}
