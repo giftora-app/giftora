@@ -986,12 +986,24 @@ export default function Dashboard() {
             {ownerSubscription ? <p><b>Status:</b> {ownerSubscription.status} · <b>Valid Until:</b> {ownerSubscription.is_lifetime?"Lifetime":ownerSubscription.ends_at?new Date(ownerSubscription.ends_at).toLocaleDateString():"—"}</p> : <p>Subscription record abhi available nahi hai. Naye business ke liye 3-day trial start hoga.</p>}
           </div>
           <div style={{border:"1px solid #e9e3f2",borderRadius:12,padding:16,marginBottom:16}}>
-            <h3 style={{marginTop:0}}>UPI Payment</h3>
+            <h3 style={{marginTop:0}}>Choose Your Giftora Plan</h3>
+            <p style={{margin:"0 0 14px",color:"#766b86",fontSize:13}}>Admin ke set kiye hue plans yahan available hain. Apna plan select karein.</p>
+            {ownerPlans.length ? <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:12}}>
+              {ownerPlans.map(p=><button key={p.id} type="button" onClick={()=>setSelectedPaymentPlan(p.id)} aria-pressed={selectedPaymentPlan===p.id} style={{textAlign:"left",padding:16,border:selectedPaymentPlan===p.id?"2px solid #7040bd":"1px solid #e5deef",borderRadius:13,background:selectedPaymentPlan===p.id?"#f5efff":"#fff",color:"#281b3d",cursor:"pointer",boxShadow:selectedPaymentPlan===p.id?"0 0 0 3px #7040bd18":"none"}}>
+                <span style={{display:"block",fontSize:13,fontWeight:800,marginBottom:8}}>{p.plan_name}</span>
+                <strong style={{display:"block",fontSize:26,color:"#6032a0"}}>₹{Number(p.price_inr).toLocaleString("en-IN")}</strong>
+                <span style={{display:"block",fontSize:12,color:"#766b86",marginTop:5}}>{p.is_lifetime?"Lifetime Access":p.duration_days+" Days"}</span>
+                <span style={{display:"inline-block",marginTop:12,fontSize:11,fontWeight:800,color:selectedPaymentPlan===p.id?"#fff":"#7040bd",background:selectedPaymentPlan===p.id?"#7040bd":"#f1eaff",padding:"7px 10px",borderRadius:8}}>{selectedPaymentPlan===p.id?"Selected ✓":"Select Plan"}</span>
+              </button>)}
+            </div> : <p style={{color:"#766b86"}}>Abhi koi active paid plan available nahi hai.</p>}
+          </div>
+          <div style={{border:"1px solid #e9e3f2",borderRadius:12,padding:16,marginBottom:16}}>
+            <h3 style={{marginTop:0}}>UPI Payment Details</h3>
             {ownerPaymentSettings?.upi_id ? <><p><b>UPI ID:</b> {ownerPaymentSettings.upi_id}</p><p><b>Payee:</b> {ownerPaymentSettings.payee_name||"GIFTORA"}</p>{ownerPaymentSettings.upi_qr_url&&<img src={ownerPaymentSettings.upi_qr_url} alt="GIFTORA UPI QR" style={{width:210,maxWidth:"100%",display:"block",margin:"12px 0"}} />}<p>{ownerPaymentSettings.instructions}</p></> : <p>Payment instructions abhi Master Admin ne set nahi ki hain.</p>}
           </div>
           <div style={{border:"1px solid #e9e3f2",borderRadius:12,padding:16}}>
-            <h3 style={{marginTop:0}}>Choose Plan & Submit Payment</h3>
-            <label style={{display:"grid",gap:6,marginBottom:12}}>Subscription Plan<select value={selectedPaymentPlan} onChange={e=>setSelectedPaymentPlan(e.target.value)} style={{padding:12,border:"1px solid #ddd",borderRadius:8}}><option value="">Select a plan</option>{ownerPlans.map(p=><option key={p.id} value={p.id}>{p.plan_name} · ₹{Number(p.price_inr).toLocaleString("en-IN")} · {p.duration_days} days</option>)}</select></label>
+            <h3 style={{marginTop:0}}>Submit Payment</h3>
+            <p style={{fontSize:13,color:"#766b86"}}>Selected Plan: <b>{ownerPlans.find(p=>p.id===selectedPaymentPlan)?.plan_name||"Please select a plan"}</b></p>
             <label style={{display:"grid",gap:6,marginBottom:12}}>UPI Transaction ID / Reference<input value={paymentReference} onChange={e=>setPaymentReference(e.target.value)} placeholder="Enter UPI transaction reference" style={{padding:12,border:"1px solid #ddd",borderRadius:8}} /></label>
             <label style={{display:"grid",gap:6,marginBottom:12}}>Payment Screenshot / PDF<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setPaymentProof(e.target.files?.[0]||null)} /></label>
             <label style={{display:"grid",gap:6,marginBottom:12}}>Note (optional)<textarea value={paymentNote} onChange={e=>setPaymentNote(e.target.value)} style={{padding:12,border:"1px solid #ddd",borderRadius:8}} /></label>
