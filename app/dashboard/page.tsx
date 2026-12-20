@@ -169,25 +169,54 @@ export default function Dashboard() {
     canvas.height = 1400;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = "#000000";
+
+    // Colorful Giftora poster; keep the QR itself pure black on white for easy scanning.
+    const bg = ctx.createLinearGradient(0, 0, 1000, 1400);
+    bg.addColorStop(0, "#5427B8");
+    bg.addColorStop(0.52, "#1769C2");
+    bg.addColorStop(1, "#0B9B91");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 1000, 1400);
+
+    ctx.fillStyle = "rgba(255,255,255,0.13)";
+    ctx.beginPath(); ctx.arc(930, 115, 210, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(65, 1290, 190, 0, Math.PI * 2); ctx.fill();
+
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
+    ctx.fillStyle = "#FFFFFF";
     let titleSize = 76;
     ctx.font = `bold ${titleSize}px Arial, sans-serif`;
     while (ctx.measureText(business.business_name || "BUSINESS").width > 900 && titleSize > 38) {
       titleSize -= 2;
       ctx.font = `bold ${titleSize}px Arial, sans-serif`;
     }
-    ctx.fillText((business.business_name || "BUSINESS").toUpperCase(), 500, 115, 900);
-    ctx.font = "42px Arial, sans-serif";
-    ctx.fillText("SCAN TO OPEN & JOIN", 500, 205);
+    ctx.fillText((business.business_name || "BUSINESS").toUpperCase(), 500, 145, 900);
+    ctx.font = "bold 43px Arial, sans-serif";
+    ctx.fillText("SCAN TO OPEN & JOIN", 500, 235);
+    ctx.font = "28px Arial, sans-serif";
+    ctx.fillText("Discover rewards with every visit", 500, 292);
+
     const qr = new Image();
     qr.onload = () => {
-      ctx.drawImage(qr, 145, 330, 710, 710);
-      ctx.font = "36px Arial, sans-serif";
-      ctx.fillText("giftora-azure.vercel.app", 500, 1215);
+      ctx.shadowColor = "rgba(0,0,0,0.20)";
+      ctx.shadowBlur = 30;
+      ctx.shadowOffsetY = 12;
+      ctx.fillStyle = "#FFFFFF";
+      ctx.beginPath();
+      ctx.roundRect(105, 355, 790, 790, 38);
+      ctx.fill();
+      ctx.shadowColor = "transparent";
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+      ctx.drawImage(qr, 155, 405, 690, 690);
+
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "bold 35px Arial, sans-serif";
+      ctx.fillText("POWERED BY GIFTORA", 500, 1225);
+      ctx.font = "27px Arial, sans-serif";
+      ctx.fillText("giftora-azure.vercel.app", 500, 1280);
+
       const link = document.createElement("a");
       link.href = canvas.toDataURL("image/png");
       link.download = (business.business_name || "business").replace(/[^a-z0-9]+/gi, "-").toLowerCase() + "-giftora-qr-poster.png";
