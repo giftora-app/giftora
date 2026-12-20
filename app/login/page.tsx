@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 
@@ -9,6 +9,23 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    async function checkExistingSession() {
+      if (!supabase) { setCheckingSession(false); return; }
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!active) return;
+      if (session) {
+        window.location.replace("/dashboard");
+        return;
+      }
+      setCheckingSession(false);
+    }
+    checkExistingSession();
+    return () => { active = false; };
+  }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
