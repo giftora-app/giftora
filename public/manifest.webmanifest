@@ -1,12 +1,12 @@
 {
   "id": "/",
-  "name": "GIFTORA",
+  "name": "GIFTORA - Rewards & Loyalty",
   "short_name": "GIFTORA",
-  "description": "Rewards and loyalty for local businesses",
+  "description": "Rewards and loyalty for cafes, restaurants, salons and local businesses.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#f8f7fc",
+  "background_color": "#24183f",
   "theme_color": "#24183f",
   "icons": [
     {
