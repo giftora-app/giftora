@@ -140,6 +140,10 @@ export default function CustomerPinLogin() {
   const challengeExpired=!!journey && remainingMs<=0;
   const journeyVisits=business && journey ? Math.max(0,Number(business.total_visits||0)-Number(journey.visits_at_start||0)) : 0;
   const currentCycleHistory=business && journey ? business.visit_history.slice(0,journeyVisits) : [];
+  const visibleRewards = business?.rewards.filter(r => {
+    const activeUnlock = Boolean(r.unlocked_at) && !r.expired && journeyVisits >= Number(r.visits_required || 0);
+    return !(Number(r.redeemed_count || 0) > 0 && journeyVisits === 0 && !activeUnlock);
+  }) ?? [];
   return <main className={`giftora-page ${darkMode?"customer-dark":""}`}>
     <style jsx>{`
       .giftora-page{min-height:100vh;background:radial-gradient(ellipse at 15% 0%,#e8d7ff 0%,transparent 38%),linear-gradient(180deg,#f5efff 0%,#fff 48%,#f4edff 100%);color:#211044;padding-bottom:30px}
@@ -218,13 +222,12 @@ export default function CustomerPinLogin() {
       </section>
       <section className="reward-panel">
         <div className="reward-head"><div><h2>🎁 Your Gift Boxes</h2><p>Har Visit Ke Saath Gift Ke Kareeb Pahunchein.</p></div><span className="reward-count">🎁 {business.rewards[0]?.visits_required||0} Boxes</span></div>
-        {business.rewards.length===0?<div className="hint">Is Business Ne Abhi Koi Active Reward Add Nahi Kiya Hai.</div>:business.rewards.map(r=>{
+        {business.rewards.length===0?<div className="hint">Is Business Ne Abhi Koi Active Reward Add Nahi Kiya Hai.</div>:visibleRewards.length===0?<div className="hint">🎉 Aapka Reward Redeem Ho Chuka Hai. Agli Approved Visit Ke Baad Naya Challenge Shuru Hoga!</div>:visibleRewards.map(r=>{
           const total=Math.max(1,r.visits_required);
           // The active journey is the source of truth for the customer's new cycle.
           // Ignore any stale reward progress/unlock state left from a redeemed cycle.
           const activeUnlock=Boolean(r.unlocked_at)&&!r.expired&&journeyVisits>=total;
           const progress=activeUnlock?total:Math.min(total,journeyVisits);
-          const rewardClaimed=r.redeemed_count>0&&journeyVisits===0&&!activeUnlock;
           const rewardText=(r.reward_name+" "+(r.description||"")).toLowerCase();
            const giftoraVisual=
              /coffee|cappuccino|latte|espresso|chai|tea/.test(rewardText)?{src:"https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=1200&q=85",label:"☕ GIFTORA DRINK REWARD"}:
@@ -237,13 +240,13 @@ export default function CustomerPinLogin() {
             ? {src:r.photo_url,label:"📷 BUSINESS PHOTO"}
             : r.photo_mode === "giftora" ? giftoraVisual : null;
           return <article className="reward-card" key={r.id}>
-            <div className="reward-title"><div><span className="pill">{r.expired?"REWARD EXPIRED":activeUnlock?"REWARD UNLOCKED":rewardClaimed?"REWARD REDEEMED":"YOUR NEXT GIFT"}</span><h3>{r.reward_name}</h3></div><span className="reward-emoji">{activeUnlock?"🏆":rewardClaimed?"🎉":"🎁"}</span></div>
+            <div className="reward-title"><div><span className="pill">{r.expired?"REWARD EXPIRED":activeUnlock?"REWARD UNLOCKED":"YOUR NEXT GIFT"}</span><h3>{r.reward_name}</h3></div><span className="reward-emoji">{activeUnlock?"🏆":"🎁"}</span></div>
             {r.description&&<p className="description">{r.description}</p>}
             {rewardVisual&&<><img className="reward-photo" src={rewardVisual.src} alt={rewardVisual.label} loading="lazy"/><span className="reward-photo-label">{rewardVisual.label}</span></>}
             <div className="box-grid">{Array.from({length:total},(_,i)=><div className={`gift-box ${i<progress?"done":""}`} key={i}><span className="box-icon">{i<progress?"🎁":"🔒"}</span><span className="box-number">{i<progress?"Done":"Visit "+(i+1)}</span></div>)}</div>
             <div className="progress-label"><span>Reward Progress</span><span>{progress}/{total} Visits</span></div><div className="progress-row"><div className="track"><div className="fill" style={{width:(progress/total*100)+"%"}}/></div></div>
-            <p className="hint">{rewardClaimed ? "🎉 Aapka Reward Mil Gaya Hai! Dhanyavaad." : challengeExpired ? "⏰ Aapka Gift Challenge Expire Ho Gaya Hai." : progress>=total ? "🎉 Congratulations! Your Reward Is Ready!" : "Bas "+(total-progress)+" Aur Visit, Phir Gift Unlock Hoga!"}</p>
-            {journey && !rewardClaimed && <p className="description">Challenge Expiry: {prettyDate(journey.expires_at)}</p>}
+            <p className="hint">{challengeExpired ? "⏰ Aapka Gift Challenge Expire Ho Gaya Hai." : progress>=total ? "🎉 Congratulations! Your Reward Is Ready!" : "Bas "+(total-progress)+" Aur Visit, Phir Gift Unlock Hoga!"}</p>
+            {journey && <p className="description">Challenge Expiry: {prettyDate(journey.expires_at)}</p>}
           </article>;
         })}
       </section>
