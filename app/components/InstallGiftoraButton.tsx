@@ -12,6 +12,10 @@ export default function InstallGiftoraButton() {
   const [isInstalled, setIsInstalled] = useState(false);
 
   useEffect(() => {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+
     const standalone = window.matchMedia("(display-mode: standalone)").matches
       || (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
     setIsInstalled(standalone);
