@@ -162,6 +162,40 @@ export default function Dashboard() {
 
 
   
+  async function downloadBusinessQrPoster() {
+    if (!business || !qrImage) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = 1000;
+    canvas.height = 1400;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#000000";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    let titleSize = 76;
+    ctx.font = `bold ${titleSize}px Arial, sans-serif`;
+    while (ctx.measureText(business.business_name || "BUSINESS").width > 900 && titleSize > 38) {
+      titleSize -= 2;
+      ctx.font = `bold ${titleSize}px Arial, sans-serif`;
+    }
+    ctx.fillText((business.business_name || "BUSINESS").toUpperCase(), 500, 115, 900);
+    ctx.font = "42px Arial, sans-serif";
+    ctx.fillText("SCAN TO OPEN & JOIN", 500, 205);
+    const qr = new Image();
+    qr.onload = () => {
+      ctx.drawImage(qr, 145, 330, 710, 710);
+      ctx.font = "36px Arial, sans-serif";
+      ctx.fillText("giftora-azure.vercel.app", 500, 1215);
+      const link = document.createElement("a");
+      link.href = canvas.toDataURL("image/png");
+      link.download = (business.business_name || "business").replace(/[^a-z0-9]+/gi, "-").toLowerCase() + "-giftora-qr-poster.png";
+      link.click();
+    };
+    qr.src = qrImage;
+  }
+
   async function submitSubscriptionPayment() {
     if (!supabase || !business || paymentBusy) return;
     const plan = ownerPlans.find(p => p.id === selectedPaymentPlan);
@@ -1118,7 +1152,7 @@ export default function Dashboard() {
         </section>}
 
         {activeSection === "qr" && <section className="panel dashboard-panel" style={{ maxWidth: "none", marginTop: 20 }}>
-          <h2>Your Business QR Code</h2>{qrImage ? <div style={{ display: "grid", justifyItems: "start", gap: 10 }}><img src={qrImage} alt="Business QR code" style={{ width: 240, height: 240, border: "1px solid #ececf2", borderRadius: 12, padding: 8, background: "white" }} /><a className="button" href={qrImage} download={(business.business_name || "business").replace(/[^a-z0-9]+/gi, "-").toLowerCase() + "-giftora-qr.png"}>Download QR Code</a></div> : <p>QR code tayyar nahi ho paya. Page refresh karke dekhein.</p>}
+          <h2>Your Business QR Code</h2>{qrImage ? <div style={{ display: "grid", justifyItems: "start", gap: 10 }}><img src={qrImage} alt="Business QR code" style={{ width: 240, height: 240, border: "1px solid #ececf2", borderRadius: 12, padding: 8, background: "white" }} /><button className="button" type="button" onClick={downloadBusinessQrPoster}>Download QR Poster</button></div> : <p>QR code tayyar nahi ho paya. Page refresh karke dekhein.</p>}
         </section>}
           </div>
         </div>
