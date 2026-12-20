@@ -84,7 +84,6 @@ export default function VisitPage() {
       <p>Apni Visits Aur Rewards Dekhne Ke Liye Staff Se 4-Digit PIN Le Kar Customer Login Karein.</p>
       <Link className="button" href={"/customer/login/" + businessId}>Customer Login</Link>
     </> : <form onSubmit={submit} style={{ display: "grid", gap: 12 }}>
-      <p style={{ background: "#f1edff", color: "#5540b8", borderLeft: "4px solid #6d4aff", borderRadius: 10, padding: "14px 16px", fontSize: 16, lineHeight: 1.65, fontWeight: 500, margin: "4px 0 10px" }}>Apna naam aur mobile number daalein. OTP ki zarurat nahi.</p>
       <label>Your Name<input required minLength={2} maxLength={80} value={name} onChange={e => setName(e.target.value)} placeholder="Apna Naam" autoComplete="name" /></label>
       <label>Mobile Number<input required type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+91 98765 43210" /></label>
       <button className="button" disabled={loading || !business}>{loading ? "Submitting..." : "Send Visit Request"}</button>
