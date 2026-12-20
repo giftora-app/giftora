@@ -23,6 +23,9 @@ export default function CustomerPinLogin() {
   const [loading,setLoading]=useState(false);
   const [clockNow,setClockNow]=useState(Date.now());
   const [sessionReady,setSessionReady]=useState(false);
+  const [darkMode,setDarkMode]=useState(false);
+  useEffect(()=>{setDarkMode(localStorage.getItem("giftora_customer_theme")==="dark");},[]);
+  function toggleTheme(){setDarkMode(current=>{const next=!current;localStorage.setItem("giftora_customer_theme",next?"dark":"light");return next;});}
   const awayKey = `giftora_customer_away_${businessId}`;
   const SESSION_TIMEOUT_MS = 2 * 60 * 1000;
   const sessionUrl = `/api/customer-session?businessId=${encodeURIComponent(businessId)}`;
@@ -137,7 +140,7 @@ export default function CustomerPinLogin() {
   const challengeExpired=!!journey && remainingMs<=0;
   const journeyVisits=business && journey ? Math.max(0,Number(business.total_visits||0)-Number(journey.visits_at_start||0)) : 0;
   const currentCycleHistory=business && journey ? business.visit_history.slice(0,journeyVisits) : [];
-  return <main className="giftora-page">
+  return <main className={`giftora-page ${darkMode?"customer-dark":""}`}>
     <style jsx>{`
       .giftora-page{min-height:100vh;background:radial-gradient(ellipse at 15% 0%,#e8d7ff 0%,transparent 38%),linear-gradient(180deg,#f5efff 0%,#fff 48%,#f4edff 100%);color:#211044;padding-bottom:30px}
       .topbar{max-width:980px;margin:auto;padding:16px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -166,9 +169,29 @@ export default function CustomerPinLogin() {
       .login-card{max-width:460px;margin:55px auto;background:white;padding:25px;border:1px solid #e2d2ff;border-radius:24px;box-shadow:0 10px 30px #4b198b18}.login-card h1{color:#35106f}.login-card label{display:grid;gap:7px;color:#4c3472;font-weight:700;font-size:14px}.login-card input{width:100%;box-sizing:border-box;padding:13px;border:1px solid #d8c8ed;border-radius:12px;font-size:16px}.login-button{border:0;background:linear-gradient(90deg,#4c00a0,#8500d6);color:white;border-radius:13px;padding:14px;font-weight:800;font-size:16px}
       @media(max-width:600px){.topbar{padding:14px 13px}.brand-gift{width:32px;height:32px}.brand{font-size:25px}.tagline{font-size:9px}.profile{font-size:10px;gap:6px}.profile-icon{width:29px;height:29px}.logout{padding:8px 11px;font-size:12px}.content{padding:0 12px}.hero{padding:19px 15px;gap:12px;border-radius:22px}.hero-icon{width:70px;height:70px;flex-basis:70px;font-size:37px}.hero:after{display:none}.hero-copy{padding-right:0}.hero-kicker{font-size:10px}.business-name{font-size:clamp(21px,5.8vw,26px)!important;line-height:1.3!important;letter-spacing:0.015em!important;}.hero p,.hero-phone{font-size:12px}.stats{gap:7px}.stat{padding:11px 7px;gap:6px;border-radius:15px;display:block;text-align:center}.stat-icon{font-size:22px}.stat span{font-size:10px}.stat strong{font-size:17px}.stat .date{font-size:11px}.reward-panel,.history{padding:15px;border-radius:21px}.reward-head h2,.history h2{font-size:21px}.reward-head p,.history>p{font-size:12px}.reward-count{font-size:10px;padding:8px}.reward-card{padding:13px}.reward-photo{height:145px}.reward-title h3{font-size:23px}.reward-emoji{font-size:16px!important;width:30px;height:30px;flex-basis:30px}.gift-box{padding:9px 2px 8px;border-radius:13px}.box-number{font-size:11px}.visit-date{font-size:11px}.countdown-number{font-size:20px}}
       @media(max-width:370px){.profile{display:none}.hero-icon{width:58px;height:58px;flex-basis:58px}.hero h1{font-size:19px}.box-grid{gap:5px}}
+
+      .theme-toggle{margin-left:auto;flex:0 0 auto;width:38px;height:38px;border:1px solid #d8c4f5;border-radius:50%;background:#fff;color:#4c159a;font-size:17px;display:grid;place-items:center;cursor:pointer;box-shadow:0 3px 10px #42118a12}
+      .giftora-page.customer-dark{background:linear-gradient(180deg,#171522 0%,#1d1a2b 45%,#171923 100%);color:#eeeaf8}
+      .customer-dark .brand{color:#d8c8ff}.customer-dark .tagline,.customer-dark .profile{color:#b8b1cc}
+      .customer-dark .profile-icon{background:#39334c}.customer-dark .logout,.customer-dark .theme-toggle{background:#242132;border-color:#49415e;color:#eeeaf8}
+      .customer-dark .stat,.customer-dark .reward-panel,.customer-dark .history,.customer-dark .login-card{background:#242132;border-color:#39344c;color:#eeeaf8}
+      .customer-dark .stat span,.customer-dark .reward-head p,.customer-dark .history>p,.customer-dark .description,.customer-dark .visit-date{color:#b8b1cc}
+      .customer-dark .stat strong,.customer-dark .reward-head h2,.customer-dark .history h2,.customer-dark .login-card h1,.customer-dark .login-card label,.customer-dark .progress-label,.customer-dark .progress-number,.customer-dark .visit-name{color:#f1edff}
+      .customer-dark .reward-count,.customer-dark .pill{background:#39304f;color:#d8c8ff}
+      .customer-dark .reward-card{background:linear-gradient(135deg,#2b273b 0%,#302940 65%,#292536 100%);border-color:#49415e}
+      .customer-dark .reward-title h3{color:#f1edff}
+      .customer-dark .gift-box{background:#211f2c;border-color:#49415e;color:#c5bdd6}
+      .customer-dark .gift-box.done{background:linear-gradient(145deg,#44345f,#332c42);border-color:#8062b5;color:#f1e8ff}
+      .customer-dark .track{background:#49415e}.customer-dark .hint{background:#39304f;color:#e5d9ff}
+      .customer-dark .countdown{background:#242132;border-color:#49415e;color:#e5d9ff}
+      .customer-dark .history-row{border-color:#39344c}.customer-dark .check{background:#7442b8}
+      .customer-dark .login-card input{background:#1d1a2b;border-color:#49415e;color:#f4f0ff}
+      .customer-dark .footer{color:#aaa0c1}.customer-dark .footer b{color:#d8c8ff}
+      @media(max-width:600px){.theme-toggle{width:34px;height:34px;font-size:15px;margin-left:auto}}
     `}</style>
     <header className="topbar">
       <div className="brand-wrap"><img className="brand-gift" src="/giftora-icon.svg" alt="GIFTORA"/><div><div className="brand">GIFTORA</div><div className="tagline">VISIT · COLLECT · WIN</div></div></div>
+      <button className="theme-toggle" type="button" onClick={toggleTheme} aria-label={darkMode?"Switch to White Mode":"Switch to Black Mode"} title={darkMode?"White Mode":"Black Mode"}>{darkMode?"☀️":"🌙"}</button>
       {data&&<><div className="profile"><span className="profile-icon">👤</span><span>{data.phone}</span></div><button className="logout" onClick={()=>void logoutCustomer()}>Logout</button></>}
     </header>
     {!data && !sessionReady ? <section className="login-card"><span className="pill">SECURE CUSTOMER LOGIN</span><h1>Customer Login</h1><p>Customer Session Check Ho Raha Hai...</p></section> : !data ? <section className="login-card">
