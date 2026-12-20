@@ -216,7 +216,7 @@ export default function CustomerPinLogin() {
         <article className="stat"><span className="stat-icon">🗓️</span><div><span>Last Visit</span><strong className="date">{prettyDate(currentCycleHistory[0]||null)}</strong></div></article>
         <article className="stat"><span className="stat-icon">🏆</span><div><span>Rewards Ready</span><strong>{business.rewards.filter(r=>Boolean(r.unlocked_at) && !r.expired && journeyVisits>=r.visits_required).length}</strong></div></article>
       </section>
-      {journeyVisits > 0 && <section className="reward-panel">
+      <section className="reward-panel">
         <div className="reward-head"><div><h2>🎁 Your Gift Boxes</h2><p>Har Visit Ke Saath Gift Ke Kareeb Pahunchein.</p></div><span className="reward-count">🎁 {business.rewards[0]?.visits_required||0} Boxes</span></div>
         {business.rewards.length===0?<div className="hint">Is Business Ne Abhi Koi Active Reward Add Nahi Kiya Hai.</div>:business.rewards.map(r=>{
           const total=Math.max(1,r.visits_required);
@@ -224,7 +224,7 @@ export default function CustomerPinLogin() {
           // Ignore any stale reward progress/unlock state left from a redeemed cycle.
           const activeUnlock=Boolean(r.unlocked_at)&&!r.expired&&journeyVisits>=total;
           const progress=activeUnlock?total:Math.min(total,journeyVisits);
-          const rewardClaimed=r.redeemed_count>0&&journeyVisits===0&&!activeUnlock;
+          const rewardClaimed=false;
           const rewardText=(r.reward_name+" "+(r.description||"")).toLowerCase();
            const giftoraVisual=
              /coffee|cappuccino|latte|espresso|chai|tea/.test(rewardText)?{src:"https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=1200&q=85",label:"☕ GIFTORA DRINK REWARD"}:
@@ -246,7 +246,7 @@ export default function CustomerPinLogin() {
             {journey && !rewardClaimed && <p className="description">Challenge Expiry: {prettyDate(journey.expires_at)}</p>}
           </article>;
         })}
-      </section>}
+      </section>
       <section className="history"><h2>◷ Visit History</h2><p>Aapki Is Business Ke Saath Visits.</p>
         {currentCycleHistory.length===0?<p>Abhi Is Reward Cycle Mein Koi Visit Nahi Hai.</p>:currentCycleHistory.map((date,i)=><div className="history-row" key={date+"-"+i}><span className="check">✓</span><span className="visit-name">Visit</span><strong className="visit-date">{prettyDate(date)}</strong></div>)}
       </section>
