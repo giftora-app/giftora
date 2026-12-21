@@ -75,6 +75,7 @@ type ReadyRewardCustomer = { customer_id: string; customer_name: string; custome
 type BusinessOffer = { id: string; offer_name: string; description: string | null; offer_type: string; start_date: string; end_date: string; terms_conditions: string | null; is_active: boolean; created_at: string };
 
 export default function Dashboard() {
+  const [authChecking, setAuthChecking] = useState(true);
   const [email, setEmail] = useState("");
   const [business, setBusiness] = useState<Business | null>(null);
   const [message, setMessage] = useState("");
@@ -363,7 +364,7 @@ export default function Dashboard() {
   useEffect(() => {
     let active = true;
     async function load() {
-      if (!supabase) { setMessage("App Connection Setup Nahi Hai."); return; }
+      if (!supabase) { setMessage("App Connection Setup Nahi Hai."); setAuthChecking(false); return; }
       const { data: { user }, error: userError } = await supabase.auth.getUser();
       if (!active) return;
       if (userError || !user) { window.location.replace("/login"); return; }
@@ -372,6 +373,7 @@ export default function Dashboard() {
       if (roleData?.role === "master_admin") { window.location.replace("/admin"); return; }
       setEmail(user.email ?? "");
       await loadWorkspace(user.id);
+      if (active) setAuthChecking(false);
     }
     load();
     return () => { active = false; };
@@ -821,6 +823,10 @@ export default function Dashboard() {
   async function logout() {
     await supabase?.auth.signOut();
     window.location.href = "/login";
+  }
+
+  if (authChecking) {
+    return <main className="shell dashboard-shell" aria-live="polite" />;
   }
 
   return (
