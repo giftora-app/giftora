@@ -554,10 +554,12 @@ export default function Admin() {
   return (
     <main className={theme === "dark" ? "admin-app theme-dark" : "admin-app"}>
       <aside className="sidebar">
-        <Link href="/" className="brand">
-          <GiftoraMark />
-          <span><b>GIFTORA</b><small>PLATFORM CONTROL</small></span>
-        </Link>
+        <div className="mobile-brand-row">
+          <Link href="/" className="brand">
+            <GiftoraMark />
+            <span><b>GIFTORA</b><small>PLATFORM CONTROL</small></span>
+          </Link>
+        </div>
         <div className="side-label">WORKSPACE</div>
         <button className={activeSection === "overview" ? "side-link active" : "side-link"} onClick={() => selectAdminSection("overview")}><span>▦</span> Overview</button>
         <button className={activeSection === "businesses" ? "side-link active" : "side-link"} onClick={() => selectAdminSection("businesses")}><span>▣</span> Business Management <i>{businesses.length}</i></button>
@@ -790,8 +792,8 @@ export default function Admin() {
         *{box-sizing:border-box}
         body{margin:0;background:#f7f5fb}
         .admin-app{min-height:100vh;background:#f7f5fb;color:#21163f;font-family:Arial,Helvetica,sans-serif;display:flex}
-        .sidebar{width:258px;min-height:100vh;background:#211638;color:#fff;padding:27px 17px 20px;display:flex;flex-direction:column;flex-shrink:0}
-        .brand{display:flex;align-items:center;gap:11px;color:#fff;text-decoration:none;padding:0 8px 35px}
+        .sidebar{width:258px;min-height:100vh;background:#211638;color:#fff;padding:27px 17px 20px;display:flex;flex-direction:column;flex-shrink:0}.mobile-brand-row>.topbar-logout{display:none}
+        .mobile-brand-row{display:flex;align-items:center;justify-content:space-between}.brand{display:flex;align-items:center;gap:11px;color:#fff;text-decoration:none;padding:0 8px 35px}
         .giftora-mark{display:grid;place-items:center;width:43px;height:43px;border-radius:14px;background:linear-gradient(140deg,#7a45d2,#a47cf0);box-shadow:0 7px 20px #09031645;flex-shrink:0}
         .giftora-mark svg{width:33px;height:33px}
         .brand b{display:block;font-size:19px;letter-spacing:2px}
@@ -916,7 +918,7 @@ export default function Admin() {
         .theme-dark .planned-grid article{border-color:#40364f}.theme-dark .planned-grid b{color:#fff}
         .theme-dark .footer{color:#a99dbb}.theme-dark .admin-profile{color:#fff}.theme-dark .text-button{color:#c6a6ff}
         @media(max-width:1100px){.sidebar{width:220px}.content{padding:25px 23px}.topbar{padding:0 23px}.metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-        @media(max-width:760px){.settings-grid{grid-template-columns:1fr}.admin-app{display:block}.sidebar{width:100%;min-height:0;padding:12px 13px;display:block}.brand{padding:0 3px 12px}.brand .giftora-mark{width:36px;height:36px}.brand b{font-size:16px}.side-label,.tools-label{display:none}.sidebar-bottom{display:none}.topbar-logout{display:inline-flex;align-items:center;justify-content:center;gap:5px;margin-left:10px;padding:7px 10px;border:1px solid #e8e0f1;border-radius:8px;background:#fff;color:#6740a7;font-size:10px;font-weight:800;cursor:pointer;white-space:nowrap}.theme-dark .topbar-logout{background:#211c2c;border-color:#40364f;color:#f4efff}.sidebar .side-link{display:inline-flex;width:auto;padding:9px 10px;margin:0 3px 3px 0;font-size:10px;gap:7px}.side-link>span{font-size:14px;width:auto}.side-link i{display:none}.topbar{height:75px;padding:0 16px}.topbar h1{font-size:18px}.admin-profile>div,.online-dot{display:none}.profile-avatar{width:32px;height:32px}.content{padding:16px 13px}.welcome-banner{min-height:150px;padding:23px 20px}.welcome-copy{max-width:75%}.welcome-copy h2{font-size:21px}.welcome-copy p{font-size:10px}.banner-art{right:-35px;opacity:.55}.section-heading{align-items:flex-start;gap:8px}.verified-pill{font-size:8px}.metrics-grid{gap:9px}.metric-card{padding:13px}.metric-value{font-size:23px}.metric-label{font-size:9px}.metric-detail{font-size:8px}.two-column,.analytics-grid{grid-template-columns:1fr}.quick-actions{gap:6px}.quick-actions button{padding:10px 7px}.quick-actions b{font-size:8px}.quick-actions small{font-size:7px}.surface-card{padding:14px}.footer{flex-direction:column;font-size:8px}.planned-grid{grid-template-columns:1fr}.payments-card{padding:27px 17px}}
+        @media(max-width:760px){.settings-grid{grid-template-columns:1fr}.admin-app{display:block}.sidebar{width:100%;min-height:0;padding:12px 13px;display:block}.mobile-brand-row{margin-bottom:8px}.brand{padding:0 3px 0}.brand .giftora-mark{width:36px;height:36px}.brand b{font-size:16px}.topbar-logout{display:inline-flex;align-items:center;justify-content:center;gap:5px;margin:0 3px 0 10px;padding:7px 10px;border:1px solid #e8e0f1;border-radius:8px;background:#fff;color:#6740a7;font-size:10px;font-weight:800;cursor:pointer;white-space:nowrap}.theme-dark .topbar-logout{background:#211c2c;border-color:#40364f;color:#f4efff}.side-label,.tools-label{display:none}.sidebar-bottom{display:none}.topbar-logout{display:inline-flex;align-items:center;justify-content:center;gap:5px;margin-left:10px;padding:7px 10px;border:1px solid #e8e0f1;border-radius:8px;background:#fff;color:#6740a7;font-size:10px;font-weight:800;cursor:pointer;white-space:nowrap}.theme-dark .topbar-logout{background:#211c2c;border-color:#40364f;color:#f4efff}.sidebar .side-link{display:inline-flex;width:auto;padding:9px 10px;margin:0 3px 3px 0;font-size:10px;gap:7px}.side-link>span{font-size:14px;width:auto}.side-link i{display:none}.topbar{height:75px;padding:0 16px}.topbar h1{font-size:18px}.admin-profile>div,.online-dot{display:none}.profile-avatar{width:32px;height:32px}.content{padding:16px 13px}.welcome-banner{min-height:150px;padding:23px 20px}.welcome-copy{max-width:75%}.welcome-copy h2{font-size:21px}.welcome-copy p{font-size:10px}.banner-art{right:-35px;opacity:.55}.section-heading{align-items:flex-start;gap:8px}.verified-pill{font-size:8px}.metrics-grid{gap:9px}.metric-card{padding:13px}.metric-value{font-size:23px}.metric-label{font-size:9px}.metric-detail{font-size:8px}.two-column,.analytics-grid{grid-template-columns:1fr}.quick-actions{gap:6px}.quick-actions button{padding:10px 7px}.quick-actions b{font-size:8px}.quick-actions small{font-size:7px}.surface-card{padding:14px}.footer{flex-direction:column;font-size:8px}.planned-grid{grid-template-columns:1fr}.payments-card{padding:27px 17px}}
         @media(max-width:390px){.welcome-copy{max-width:90%}.banner-art{right:-75px}.verified-pill{max-width:135px;line-height:1.4}.quick-actions{grid-template-columns:1fr}.quick-actions button{display:grid;grid-template-columns:30px 1fr;column-gap:8px;align-items:center}.quick-actions button>span{grid-row:span 2;margin:0}.quick-actions small{margin:2px 0 0}}
       `}</style>
     </main>
