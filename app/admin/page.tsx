@@ -526,6 +526,10 @@ export default function Admin() {
 
   const activeBusinesses = businesses.filter((b) => (b.account_status ?? "active") === "active").length;
   const suspendedBusinesses = businesses.length - activeBusinesses;
+  const recentRegistrationCount = businesses.filter((b) => {
+    const createdAt = new Date(b.created_at).getTime();
+    return Number.isFinite(createdAt) && createdAt >= Date.now() - 7 * 24 * 60 * 60 * 1000;
+  }).length;
 
   if (!authorized) {
     return (
@@ -562,7 +566,7 @@ export default function Admin() {
         </div>
         <div className="side-label">WORKSPACE</div>
         <button className={activeSection === "overview" ? "side-link active" : "side-link"} onClick={() => selectAdminSection("overview")}><span>▦</span> Overview</button>
-        <button className={activeSection === "businesses" ? "side-link active" : "side-link"} onClick={() => selectAdminSection("businesses")}><span>▣</span> Business Management <i>{businesses.length}</i></button>
+        <button className={activeSection === "businesses" ? "side-link active" : "side-link"} onClick={() => selectAdminSection("businesses")}><span>▣</span> Business Management <i>{businesses.length}</i>{recentRegistrationCount > 0 && <b style={{marginLeft:6,padding:"3px 6px",borderRadius:12,background:"#fff1d9",color:"#a66b14",fontSize:9,whiteSpace:"nowrap"}}>{recentRegistrationCount} NEW</b>}</button>
         <button className={activeSection === "analytics" ? "side-link active" : "side-link"} onClick={() => selectAdminSection("analytics")}><span>◷</span> Platform Analytics</button>
         <div className="side-label tools-label">MANAGEMENT</div>
         {[
@@ -616,7 +620,7 @@ export default function Admin() {
                 <div className="activity-list">
                   <div className="activity-row"><span className="activity-icon active-icon">✓</span><div><b>Active Businesses</b><small>Businesses currently able to receive visits</small></div><strong>{activeBusinesses}</strong></div>
                   <div className="activity-row"><span className="activity-icon paused-icon">Ⅱ</span><div><b>Suspended Businesses</b><small>Temporarily paused accounts</small></div><strong>{suspendedBusinesses}</strong></div>
-                  <div className="activity-row"><span className="activity-icon new-icon">✦</span><div><b>Latest Registration</b><small>{businesses[0] ? businesses[0].business_name : "No registrations yet"}</small></div><strong>{businesses[0] ? new Date(businesses[0].created_at).toLocaleDateString() : "—"}</strong></div>
+                  <div className="activity-row"><span className="activity-icon new-icon">✦</span><div><b>New Registrations · Last 7 Days</b><small>Latest: {businesses[0] ? businesses[0].business_name : "No registrations yet"}</small></div><strong>{recentRegistrationCount}</strong></div>
                 </div>
               </section>
               <section className="surface-card">
