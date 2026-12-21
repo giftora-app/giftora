@@ -214,8 +214,6 @@ export default function Dashboard() {
       ctx.fillStyle = "#FFFFFF";
       ctx.font = "bold 35px Arial, sans-serif";
       ctx.fillText("POWERED BY GIFTORA", 500, 1225);
-      ctx.font = "27px Arial, sans-serif";
-      ctx.fillText("giftora-azure.vercel.app", 500, 1280);
 
       const link = document.createElement("a");
       link.href = canvas.toDataURL("image/png");
