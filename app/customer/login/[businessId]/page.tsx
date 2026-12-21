@@ -26,26 +26,16 @@ export default function CustomerPinLogin() {
   const [darkMode,setDarkMode]=useState(false);
   useEffect(()=>{setDarkMode(localStorage.getItem("giftora_customer_theme")==="dark");},[]);
   function toggleTheme(){setDarkMode(current=>{const next=!current;localStorage.setItem("giftora_customer_theme",next?"dark":"light");return next;});}
-  const awayKey = `giftora_customer_away_${businessId}`;
-  const SESSION_TIMEOUT_MS = 2 * 60 * 1000;
   const sessionUrl = `/api/customer-session?businessId=${encodeURIComponent(businessId)}`;
 
   async function logoutCustomer() {
     try { await fetch(sessionUrl,{method:"DELETE",credentials:"same-origin"}); } catch {}
-    sessionStorage.removeItem(awayKey);
     setData(null); setPin(""); setMessage(""); setRewardNotice("");
   }
 
   useEffect(()=>{
     let cancelled=false;
     const restore=async()=>{
-      const awayAt=Number(sessionStorage.getItem(awayKey)||0);
-      sessionStorage.removeItem(awayKey);
-      if(awayAt && Date.now()-awayAt>=SESSION_TIMEOUT_MS){
-        try { await fetch(sessionUrl,{method:"DELETE",credentials:"same-origin"}); } catch {}
-        if(!cancelled) setSessionReady(true);
-        return;
-      }
       try {
         const response=await fetch(sessionUrl,{credentials:"same-origin",cache:"no-store"});
         const result=await response.json();
@@ -57,31 +47,7 @@ export default function CustomerPinLogin() {
     };
     restore();
     return()=>{cancelled=true;};
-  },[sessionUrl,awayKey]);
-
-  useEffect(()=>{
-    const checkAwayTime=()=>{
-      const awayAt=Number(sessionStorage.getItem(awayKey)||0);
-      if(awayAt && Date.now()-awayAt>=SESSION_TIMEOUT_MS) void logoutCustomer();
-      else sessionStorage.removeItem(awayKey);
-    };
-    const handleVisibility=()=>{
-      if(document.visibilityState==="hidden"){
-        if(!sessionStorage.getItem(awayKey)) sessionStorage.setItem(awayKey,String(Date.now()));
-      } else checkAwayTime();
-    };
-    const handlePageHide=()=>{
-      if(!sessionStorage.getItem(awayKey)) sessionStorage.setItem(awayKey,String(Date.now()));
-    };
-    document.addEventListener("visibilitychange",handleVisibility);
-    window.addEventListener("pagehide",handlePageHide);
-    window.addEventListener("pageshow",checkAwayTime);
-    return()=>{
-      document.removeEventListener("visibilitychange",handleVisibility);
-      window.removeEventListener("pagehide",handlePageHide);
-      window.removeEventListener("pageshow",checkAwayTime);
-    };
-  },[awayKey]);
+  },[sessionUrl]);
 
   useEffect(()=>{const timer=window.setInterval(()=>setClockNow(Date.now()),1000);return()=>window.clearInterval(timer);},[]);
   // Refresh through the same-origin server. The PIN remains inside the encrypted HttpOnly session cookie.
