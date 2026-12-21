@@ -867,6 +867,30 @@ export default function Dashboard() {
           </aside>
           <div className="owner-content">
             <div className="owner-section-heading"><div><span className="owner-section-kicker">GIFTORA BUSINESS</span><h2>{({ overview: "Dashboard Overview", customers: "Customer Management", rewards: "Reward Settings", profile: "Business Profile", settings: "Owner Settings", qr: "Your Business QR Code", support: "Support & Notifications", billing: "Plans & Payments" } as Record<string,string>)[activeSection]}</h2><p>{({ overview: "", customers: "Visit Requests, Customer PIN Aur Reward Redemption Manage Karein.", rewards: "Apne Customers Ke Liye Visit-Based Rewards Banayein Aur Manage Karein.", profile: "Business Ki Basic Information Aur Online Details Update Karein.", settings: "Owner Ki Personal Details Aur Dashboard Appearance Manage Karein.", qr: "Customer Is QR Ko Scan Karke Aapke Business Se Connect Honge.", support: "GIFTORA Team Se Help Aur Important Updates Yahan Milega.", billing: "Subscription status, UPI payment aur renewal request yahan manage karein." } as Record<string,string>)[activeSection]}</p></div></div>
+            {activeSection === "overview" && <section className="panel dashboard-panel" style={{maxWidth:"none",marginTop:18,border:"1px solid rgba(112,64,189,.28)"}}>
+              <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",alignItems:"center"}}>
+                <div>
+                  <span style={{fontSize:11,fontWeight:800,letterSpacing:".08em",color:"#8b5cf6"}}>GIFTORA SUBSCRIPTION</span>
+                  <h2 style={{margin:"5px 0 8px"}}>{ownerSubscription?.status === "trial" ? "Free Trial: 3 Days" : "Your Current Plan"}</h2>
+                  <p style={{margin:0,fontSize:13}}>
+                    <b>Status:</b> {ownerSubscription?.status || "Trial details loading"}
+                    {" · "}<b>Expiry:</b> {ownerSubscription?.is_lifetime ? "Lifetime" : (ownerSubscription?.status === "trial" ? ownerSubscription?.trial_ends_at : ownerSubscription?.ends_at) ? new Date(ownerSubscription.status === "trial" ? ownerSubscription.trial_ends_at : ownerSubscription.ends_at).toLocaleDateString("en-IN") : "Not available"}
+                  </p>
+                  {ownerSubscription?.status === "trial" && ownerSubscription?.starts_at && <small style={{display:"block",marginTop:5,opacity:.8}}>Trial started: {new Date(ownerSubscription.starts_at).toLocaleDateString("en-IN")}</small>}
+                </div>
+                <button className="button" type="button" onClick={()=>selectOwnerSection("billing")}>View Plans & Payments</button>
+              </div>
+              <div style={{marginTop:16}}>
+                <b style={{fontSize:13}}>Available Plans</b>
+                {ownerPlans.length ? <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:10,marginTop:9}}>
+                  {ownerPlans.map((p:any)=><article key={p.id} style={{padding:12,border:"1px solid rgba(140,120,170,.28)",borderRadius:12}}>
+                    <b style={{display:"block",fontSize:13}}>{p.plan_name}</b>
+                    <strong style={{display:"block",fontSize:21,marginTop:4}}>₹{Number(p.price_inr).toLocaleString("en-IN")}</strong>
+                    <small style={{opacity:.8}}>{p.is_lifetime ? "Lifetime" : (Number(p.duration_days) === 30 ? "Monthly · 30 Days" : Number(p.duration_days) === 90 ? "3 Months · 90 Days" : Number(p.duration_days)+" Days")}</small>
+                  </article>)}
+                </div> : <p style={{fontSize:13,marginBottom:0}}>Paid plans abhi available nahi hain.</p>}
+              </div>
+            </section>}
             {activeSection === "overview" && <section className="stats dashboard-stats">
           <article><span>Total Customers</span><strong>{stats.customers}</strong></article>
           <article><span>Total Visits</span><strong>{stats.visits}</strong></article>
