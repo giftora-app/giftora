@@ -867,30 +867,6 @@ export default function Dashboard() {
           </aside>
           <div className="owner-content">
             <div className="owner-section-heading"><div><span className="owner-section-kicker">GIFTORA BUSINESS</span><h2>{({ overview: "Dashboard Overview", customers: "Customer Management", rewards: "Reward Settings", profile: "Business Profile", settings: "Owner Settings", qr: "Your Business QR Code", support: "Support & Notifications", billing: "Plans & Payments" } as Record<string,string>)[activeSection]}</h2><p>{({ overview: "", customers: "Visit Requests, Customer PIN Aur Reward Redemption Manage Karein.", rewards: "Apne Customers Ke Liye Visit-Based Rewards Banayein Aur Manage Karein.", profile: "Business Ki Basic Information Aur Online Details Update Karein.", settings: "Owner Ki Personal Details Aur Dashboard Appearance Manage Karein.", qr: "Customer Is QR Ko Scan Karke Aapke Business Se Connect Honge.", support: "GIFTORA Team Se Help Aur Important Updates Yahan Milega.", billing: "Subscription status, UPI payment aur renewal request yahan manage karein." } as Record<string,string>)[activeSection]}</p></div></div>
-            {activeSection === "overview" && <section className="panel dashboard-panel" style={{maxWidth:"none",marginTop:18,border:"1px solid rgba(112,64,189,.28)"}}>
-              <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",alignItems:"center"}}>
-                <div>
-                  <span style={{fontSize:11,fontWeight:800,letterSpacing:".08em",color:"#8b5cf6"}}>GIFTORA SUBSCRIPTION</span>
-                  <h2 style={{margin:"5px 0 8px"}}>{ownerSubscription?.status === "trial" ? "Free Trial: 3 Days" : "Your Current Plan"}</h2>
-                  <p style={{margin:0,fontSize:13}}>
-                    <b>Status:</b> {ownerSubscription?.status || "Trial details loading"}
-                    {" · "}<b>Expiry:</b> {ownerSubscription?.is_lifetime ? "Lifetime" : (ownerSubscription?.status === "trial" ? ownerSubscription?.trial_ends_at : ownerSubscription?.ends_at) ? new Date(ownerSubscription.status === "trial" ? ownerSubscription.trial_ends_at : ownerSubscription.ends_at).toLocaleDateString("en-IN") : "Not available"}
-                  </p>
-                  {ownerSubscription?.status === "trial" && ownerSubscription?.starts_at && <small style={{display:"block",marginTop:5,opacity:.8}}>Trial started: {new Date(ownerSubscription.starts_at).toLocaleDateString("en-IN")}</small>}
-                </div>
-                <button className="button" type="button" onClick={()=>selectOwnerSection("billing")}>View Plans & Payments</button>
-              </div>
-              <div style={{marginTop:16}}>
-                <b style={{fontSize:13}}>Available Plans</b>
-                {ownerPlans.length ? <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:10,marginTop:9}}>
-                  {ownerPlans.map((p:any)=><article key={p.id} style={{padding:12,border:"1px solid rgba(140,120,170,.28)",borderRadius:12}}>
-                    <b style={{display:"block",fontSize:13}}>{p.plan_name}</b>
-                    <strong style={{display:"block",fontSize:21,marginTop:4}}>₹{Number(p.price_inr).toLocaleString("en-IN")}</strong>
-                    <small style={{opacity:.8}}>{p.is_lifetime ? "Lifetime" : (Number(p.duration_days) === 30 ? "Monthly · 30 Days" : Number(p.duration_days) === 90 ? "3 Months · 90 Days" : Number(p.duration_days)+" Days")}</small>
-                  </article>)}
-                </div> : <p style={{fontSize:13,marginBottom:0}}>Paid plans abhi available nahi hain.</p>}
-              </div>
-            </section>}
             {activeSection === "overview" && <section className="stats dashboard-stats">
           <article><span>Total Customers</span><strong>{stats.customers}</strong></article>
           <article><span>Total Visits</span><strong>{stats.visits}</strong></article>
@@ -1075,17 +1051,22 @@ export default function Dashboard() {
           <div style={{border:"1px solid #514765",borderRadius:16,padding:18,background:"rgba(255,255,255,.025)"}}>
           <div style={{padding:"0 0 18px",marginBottom:18,borderBottom:"1px solid rgba(180,165,205,.22)"}}>
             <h3 style={{marginTop:0}}>Current Subscription</h3>
-            {ownerSubscription ? <p><b>Status:</b> {ownerSubscription.status} · <b>Valid Until:</b> {ownerSubscription.is_lifetime?"Lifetime":ownerSubscription.ends_at?new Date(ownerSubscription.ends_at).toLocaleDateString():"—"}</p> : <p>Subscription record abhi available nahi hai. Naye business ke liye 3-day trial start hoga.</p>}
+            {ownerSubscription ? <>
+              <p style={{margin:"0 0 7px"}}><b>Status:</b> {ownerSubscription.status}</p>
+              {ownerSubscription.status === "trial" && ownerSubscription.starts_at && <p style={{margin:"0 0 7px"}}><b>Trial Started:</b> {new Date(ownerSubscription.starts_at).toLocaleDateString("en-IN")}</p>}
+              <p style={{margin:0}}><b>{ownerSubscription.status === "trial" ? "Trial Expires:" : "Valid Until:"}</b> {ownerSubscription.is_lifetime?"Lifetime":(ownerSubscription.status === "trial" ? ownerSubscription.trial_ends_at : ownerSubscription.ends_at)?new Date(ownerSubscription.status === "trial" ? ownerSubscription.trial_ends_at : ownerSubscription.ends_at).toLocaleDateString("en-IN"):"—"}</p>
+            </> : <p>Subscription record abhi available nahi hai. Naye business ke liye 3-day trial start hoga.</p>}
           </div>
           <div style={{padding:"0 0 18px",marginBottom:18,borderBottom:"1px solid rgba(180,165,205,.22)"}}>
             <h3 style={{marginTop:0}}>Choose Your Giftora Plan</h3>
-            <p style={{margin:"0 0 14px",color:"#766b86",fontSize:13}}>Admin ke set kiye hue plans yahan available hain. Apna plan select karein.</p>
-            {ownerPlans.length ? <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:12}}>
-              {ownerPlans.map(p=><button key={p.id} type="button" onClick={()=>setSelectedPaymentPlan(p.id)} aria-pressed={selectedPaymentPlan===p.id} style={{textAlign:"left",padding:16,border:selectedPaymentPlan===p.id?"2px solid #7040bd":"1px solid #e5deef",borderRadius:13,background:selectedPaymentPlan===p.id?"#f5efff":"#fff",color:"#281b3d",cursor:"pointer",boxShadow:selectedPaymentPlan===p.id?"0 0 0 3px #7040bd18":"none"}}>
-                <span style={{display:"block",fontSize:13,fontWeight:800,marginBottom:8}}>{p.plan_name}</span>
-                <strong style={{display:"block",fontSize:26,color:"#6032a0"}}>₹{Number(p.price_inr).toLocaleString("en-IN")}</strong>
-                <span style={{display:"block",fontSize:12,color:"#766b86",marginTop:5}}>{p.is_lifetime?"Lifetime Access":p.duration_days+" Days"}</span>
-                <span style={{display:"inline-block",marginTop:12,fontSize:11,fontWeight:800,color:selectedPaymentPlan===p.id?"#fff":"#7040bd",background:selectedPaymentPlan===p.id?"#7040bd":"#f1eaff",padding:"7px 10px",borderRadius:8}}>{selectedPaymentPlan===p.id?"Selected ✓":"Select Plan"}</span>
+            <p style={{margin:"0 0 12px",color:"#766b86",fontSize:13}}>Admin ke set kiye hue plans mein se apna plan select karein.</p>
+            {ownerPlans.length ? <div style={{border:"1px solid #d8cfe5",borderRadius:12,overflow:"hidden",background:"#fff"}}>
+              {ownerPlans.map((p,i)=><button key={p.id} type="button" onClick={()=>setSelectedPaymentPlan(p.id)} aria-pressed={selectedPaymentPlan===p.id} style={{width:"100%",display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,textAlign:"left",padding:"12px 14px",border:0,borderBottom:i===ownerPlans.length-1?"none":"1px solid #eee8f5",background:selectedPaymentPlan===p.id?"#f3edfc":"#fff",color:"#281b3d",cursor:"pointer"}}>
+                <span style={{display:"flex",alignItems:"center",gap:10,minWidth:0}}>
+                  <span aria-hidden="true" style={{width:18,height:18,flex:"0 0 18px",borderRadius:"50%",border:selectedPaymentPlan===p.id?"5px solid #7040bd":"2px solid #a99bbd",boxSizing:"border-box"}} />
+                  <span><b style={{display:"block",fontSize:14}}>{p.plan_name}</b><small style={{display:"block",fontSize:11,color:"#766b86",marginTop:3}}>{p.is_lifetime?"Lifetime Access":Number(p.duration_days)===30?"Monthly · 30 Days":Number(p.duration_days)===90?"3 Months · 90 Days":p.duration_days+" Days"}</small></span>
+                </span>
+                <strong style={{fontSize:20,color:"#6032a0",whiteSpace:"nowrap"}}>₹{Number(p.price_inr).toLocaleString("en-IN")}</strong>
               </button>)}
             </div> : <p style={{color:"#766b86"}}>Abhi koi active paid plan available nahi hai.</p>}
           </div>
