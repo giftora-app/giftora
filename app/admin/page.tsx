@@ -95,7 +95,6 @@ export default function Admin() {
       ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
       ctx.drawImage(qr, 155, 405, 690, 690);
       ctx.fillStyle = "#FFFFFF"; ctx.font = "bold 35px Arial, sans-serif"; ctx.fillText("POWERED BY GIFTORA", 500, 1225);
-      ctx.font = "27px Arial, sans-serif"; ctx.fillText("giftora-azure.vercel.app", 500, 1280);
       const link = document.createElement("a");
       link.href = canvas.toDataURL("image/png");
       link.download = "giftora-master-admin-install-poster.png";
