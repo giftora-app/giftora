@@ -6,7 +6,6 @@ export const runtime = "nodejs";
 const COOKIE_PREFIX = "giftora_customer_session_";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PIN_RE = /^[0-9]{4}$/;
-const MAX_AGE = 12 * 60 * 60;
 
 function getAdmin() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -73,9 +72,14 @@ export async function POST(request: NextRequest) {
   }
   const result = await loadPortal(admin, businessId, phone, pin);
   if ("error" in result) return secureJson({ error: result.error }, { status: result.status });
-  const token = seal({ businessId, phone, pin, exp: Date.now() + MAX_AGE * 1000 }, admin.key);
+  const now = Date.now();
+  const journeyExpiry = result.journey?.expires_at ? new Date(result.journey.expires_at).getTime() : NaN;
+  const sessionExpiry = Number.isFinite(journeyExpiry) ? journeyExpiry : now + 12 * 60 * 60 * 1000;
+  if (sessionExpiry <= now) return secureJson({ error: "Offer Expire Ho Gaya Hai. Naye Offer Ke Liye QR Scan Karein." }, { status: 401 });
+  const maxAge = Math.max(1, Math.floor((sessionExpiry - now) / 1000));
+  const token = seal({ businessId, phone, pin, exp: sessionExpiry }, admin.key);
   const response = secureJson({ data: result.portal, journey: result.journey });
-  response.cookies.set(COOKIE_PREFIX + businessId, token, cookieOptions(MAX_AGE));
+  response.cookies.set(COOKIE_PREFIX + businessId, token, cookieOptions(maxAge));
   return response;
 }
 export async function GET(request: NextRequest) {
