@@ -820,6 +820,30 @@ export default function Dashboard() {
     setMessage("Reward Successfully Redeem Ho Gaya. Customer Ke Next Reward Cycle Ki Counting Shuru Ho Gayi.");
   }
 
+  async function shareGiftora() {
+    const appUrl = window.location.origin;
+    const shareData = {
+      title: "Giftora",
+      text: "Apne business ke liye Digital Loyalty Programme shuru karein. Giftora se judiye!",
+      url: appUrl,
+    };
+
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+      } else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(appUrl);
+        setMessage("Giftora link copy ho gaya. Ab aap ise WhatsApp par share kar sakte hain.");
+      } else {
+        window.prompt("Giftora link copy karein:", appUrl);
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name !== "AbortError") {
+        setMessage("Giftora link share nahi ho paya. Aap browser se link copy kar sakte hain.");
+      }
+    }
+  }
+
   async function logout() {
     await supabase?.auth.signOut();
     window.location.href = "/login";
@@ -831,7 +855,7 @@ export default function Dashboard() {
 
   return (
     <main className={ownerTheme === "dark" ? "shell dashboard-shell owner-theme-dark" : "shell dashboard-shell"}>
-      <nav className="nav dashboard-nav"><div className="business-brand-wrap"><label className="business-avatar-edit" title="Change Logo" style={{width:44,height:44,minWidth:44,maxWidth:44,flex:"0 0 44px",overflow:"hidden",borderRadius:12,position:"relative",display:"block"}}>{business?.logo_url ? <img src={business.logo_url} alt={business.business_name + " Logo"} style={{display:"block",width:44,height:44,minWidth:44,maxWidth:44,minHeight:44,maxHeight:44,objectFit:"cover",borderRadius:12}} /> : <span className="brand-placeholder" style={{width:44,height:44,minWidth:44,maxWidth:44,borderRadius:12}}>{(business?.business_name || "G").slice(0,1).toUpperCase()}</span>}<span className="avatar-camera">✎</span><input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Change Logo" onChange={e => { const file = e.target.files?.[0]; if (file) uploadLogo(file); e.currentTarget.value = ""; }} /></label><span className="business-brand-text"><strong>{business?.business_name || "GIFTORA"}</strong><small>{business ? "Business Dashboard" : "Loyalty Platform"}</small></span></div><button className="ghost" onClick={logout}>Logout</button></nav>
+      <nav className="nav dashboard-nav"><div className="business-brand-wrap"><label className="business-avatar-edit" title="Change Logo" style={{width:44,height:44,minWidth:44,maxWidth:44,flex:"0 0 44px",overflow:"hidden",borderRadius:12,position:"relative",display:"block"}}>{business?.logo_url ? <img src={business.logo_url} alt={business.business_name + " Logo"} style={{display:"block",width:44,height:44,minWidth:44,maxWidth:44,minHeight:44,maxHeight:44,objectFit:"cover",borderRadius:12}} /> : <span className="brand-placeholder" style={{width:44,height:44,minWidth:44,maxWidth:44,borderRadius:12}}>{(business?.business_name || "G").slice(0,1).toUpperCase()}</span>}<span className="avatar-camera">✎</span><input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Change Logo" onChange={e => { const file = e.target.files?.[0]; if (file) uploadLogo(file); e.currentTarget.value = ""; }} /></label><span className="business-brand-text"><strong>{business?.business_name || "GIFTORA"}</strong><small>{business ? "Business Dashboard" : "Loyalty Platform"}</small></span></div><div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}><button className="ghost" type="button" onClick={shareGiftora}>↗ Share Giftora</button><button className="ghost" onClick={logout}>Logout</button></div></nav>
       <div className="dashhead dashboard-hero">
         <span className="tag">BUSINESS DASHBOARD</span>
         <h1>{business?.business_name ?? "Aapka Business"}</h1>
