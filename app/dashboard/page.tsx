@@ -821,7 +821,7 @@ export default function Dashboard() {
   }
 
   async function shareGiftora() {
-    const appUrl = window.location.origin;
+    const appUrl = "https://giftora-azure.vercel.app";
     const shareData = {
       title: "Giftora",
       text: "Apne business ke liye Digital Loyalty Programme shuru karein. Giftora se judiye!",
