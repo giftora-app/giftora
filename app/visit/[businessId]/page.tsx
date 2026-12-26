@@ -14,7 +14,7 @@ export default function VisitPage() {
   const [phone, setPhone] = useState("");
   const [message, setMessage] = useState("Loading Business...");
   const [loading, setLoading] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
+  const [submitted, setSubmitted] = useState(false);\n  const [sessionReady, setSessionReady] = useState(false);\n  const [returningCustomer, setReturningCustomer] = useState(false);
 
   useEffect(() => {
     let active = true;
