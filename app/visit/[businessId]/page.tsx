@@ -15,6 +15,8 @@ export default function VisitPage() {
   const [message, setMessage] = useState("Loading Business...");
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [sessionReady, setSessionReady] = useState(false);
+  const [returningCustomer, setReturningCustomer] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -27,6 +29,16 @@ export default function VisitPage() {
       setMessage("");
     }
     load();
+    async function restoreCustomer() {
+      try {
+        const response = await fetch(`/api/customer-session?businessId=${encodeURIComponent(businessId)}`, { credentials: "same-origin", cache: "no-store" });
+        const result = await response.json().catch(() => ({}));
+        if (active && response.ok && result?.data?.business) {
+          setReturningCustomer(true);
+        }
+      } catch {} finally { if (active) setSessionReady(true); }
+    }
+    restoreCustomer();
     return () => { active = false; };
   }, [businessId]);
 
@@ -83,11 +95,13 @@ export default function VisitPage() {
       <p>Aapki Gift Journey Shuru Ho Gayi Hai! Reward Ki Validity Business Ki Settings Ke Hisab Se Hogi. Staff Approve Karega Tabhi Ye Visit Count Hogi.</p>
       <p>Apni Visits Aur Rewards Dekhne Ke Liye Staff Se 4-Digit PIN Le Kar Customer Login Karein.</p>
       <Link className="button" href={"/customer/login/" + businessId}>Customer Login</Link>
-    </> : <form onSubmit={submit} style={{ display: "grid", gap: 12 }}>
+    </> : !sessionReady ? <p>Checking Customer Session...</p> : <form onSubmit={submit} style={{ display: "grid", gap: 12 }}>
       <label>Your Name<input required minLength={2} maxLength={80} value={name} onChange={e => setName(e.target.value)} placeholder="Apna Naam" autoComplete="name" /></label>
       <label>Mobile Number<input required type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+91 98765 43210" /></label>
+      {returningCustomer
+        ? <p style={{ textAlign: "center", margin: 0 }}>Welcome Back! Aapka naam aur registered mobile isi phone ke secure session se verify hoga. Staff approval zaroori rahega.</p>
+        : <p style={{ margin: "4px 0 0", textAlign: "center" }}>Already Registered? <Link href={"/customer/login/" + businessId}>Customer Login</Link></p>}
       <button className="button" disabled={loading || !business}>{loading ? "Submitting..." : "Send Visit Request"}</button>
-      <p style={{ margin: "4px 0 0", textAlign: "center" }}>Already Registered? <Link href={"/customer/login/" + businessId}>Customer Login</Link></p>
     </form>}
     {message && <p role="status" aria-live="polite">{message}</p>}
     <Link className="ghost" href="/" style={{ fontSize: 14, padding: "8px 12px", minHeight: 0, width: "fit-content", marginTop: 4 }}>Home</Link>
