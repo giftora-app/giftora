@@ -14,7 +14,9 @@ export default function VisitPage() {
   const [phone, setPhone] = useState("");
   const [message, setMessage] = useState("Loading Business...");
   const [loading, setLoading] = useState(false);
-  const [submitted, setSubmitted] = useState(false);\n  const [sessionReady, setSessionReady] = useState(false);\n  const [returningCustomer, setReturningCustomer] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [sessionReady, setSessionReady] = useState(false);
+  const [returningCustomer, setReturningCustomer] = useState(false);\n  const [sessionReady, setSessionReady] = useState(false);\n  const [returningCustomer, setReturningCustomer] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -27,6 +29,18 @@ export default function VisitPage() {
       setMessage("");
     }
     load();
+    async function restoreCustomer() {
+      try {
+        const response = await fetch(`/api/customer-session?businessId=${encodeURIComponent(businessId)}`, { credentials: "same-origin", cache: "no-store" });
+        const result = await response.json().catch(() => ({}));
+        if (active && response.ok && result?.data?.business) {
+          setPhone(result.data.phone || "");
+          setName("Returning Customer");
+          setReturningCustomer(true);
+        }
+      } catch {} finally { if (active) setSessionReady(true); }
+    }
+    restoreCustomer();
     return () => { active = false; };
   }, [businessId]);
 
@@ -36,8 +50,8 @@ export default function VisitPage() {
     const cleanName = name.trim();
     const cleanPhone = phone.trim();
     const digits = cleanPhone.replace(/\D/g, "");
-    if (cleanName.length < 2) { setMessage("Apna Sahi Naam Dalein."); return; }
-    if (digits.length < 10 || digits.length > 15) { setMessage("Sahi Mobile Number Dalein."); return; }
+    if (!returningCustomer && cleanName.length < 2) { setMessage("Apna Sahi Naam Dalein."); return; }
+    if (!returningCustomer && (digits.length < 10 || digits.length > 15)) { setMessage("Sahi Mobile Number Dalein."); return; }
     setLoading(true); setMessage("");
     try {
       const response = await fetch("/api/visit-request", {
@@ -45,8 +59,7 @@ export default function VisitPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           businessId,
-          customerName: cleanName,
-          customerPhone: cleanPhone
+          ...(returningCustomer ? {} : { customerName: cleanName, customerPhone: cleanPhone })
         })
       });
       const result = await response.json().catch(() => ({}));
@@ -83,11 +96,13 @@ export default function VisitPage() {
       <p>Aapki Gift Journey Shuru Ho Gayi Hai! Reward Ki Validity Business Ki Settings Ke Hisab Se Hogi. Staff Approve Karega Tabhi Ye Visit Count Hogi.</p>
       <p>Apni Visits Aur Rewards Dekhne Ke Liye Staff Se 4-Digit PIN Le Kar Customer Login Karein.</p>
       <Link className="button" href={"/customer/login/" + businessId}>Customer Login</Link>
-    </> : <form onSubmit={submit} style={{ display: "grid", gap: 12 }}>
+    </> : !sessionReady ? <p>Checking Customer Session...</p> : <form onSubmit={submit} style={{ display: "grid", gap: 12 }}>
+      {returningCustomer ? <><p style={{ textAlign: "center", margin: 0 }}>Welcome Back! Aapka registered mobile number: <b>{phone}</b></p><p style={{ textAlign: "center", margin: 0 }}>Visit request bhejne ke baad staff approval zaroori rahega.</p></> : <>
       <label>Your Name<input required minLength={2} maxLength={80} value={name} onChange={e => setName(e.target.value)} placeholder="Apna Naam" autoComplete="name" /></label>
       <label>Mobile Number<input required type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+91 98765 43210" /></label>
-      <button className="button" disabled={loading || !business}>{loading ? "Submitting..." : "Send Visit Request"}</button>
       <p style={{ margin: "4px 0 0", textAlign: "center" }}>Already Registered? <Link href={"/customer/login/" + businessId}>Customer Login</Link></p>
+      </>}
+      <button className="button" disabled={loading || !business}>{loading ? "Submitting..." : "Send Visit Request"}</button>
     </form>}
     {message && <p role="status" aria-live="polite">{message}</p>}
     <Link className="ghost" href="/" style={{ fontSize: 14, padding: "8px 12px", minHeight: 0, width: "fit-content", marginTop: 4 }}>Home</Link>
