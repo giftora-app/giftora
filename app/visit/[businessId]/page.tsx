@@ -16,7 +16,7 @@ export default function VisitPage() {
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [sessionReady, setSessionReady] = useState(false);
-  const [returningCustomer, setReturningCustomer] = useState(false);\n  const [sessionReady, setSessionReady] = useState(false);\n  const [returningCustomer, setReturningCustomer] = useState(false);
+  const [returningCustomer, setReturningCustomer] = useState(false);
 
   useEffect(() => {
     let active = true;
