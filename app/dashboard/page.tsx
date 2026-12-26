@@ -1011,6 +1011,7 @@ export default function Dashboard() {
             <label>Reward Name<input value={rewardName} onChange={e => setRewardName(e.target.value)} placeholder="Example: Free Coffee" required /></label>
             <label>Visit Box Option
               <select value={visitsRequired} onChange={e => setVisitsRequired(e.target.value)}>
+                <option value="4">4 Box</option>
                 <option value="6">6 Box</option>
                 <option value="8">8 Box</option>
               </select>
@@ -1035,7 +1036,7 @@ export default function Dashboard() {
                 <label>Reward Name<input value={editRewardName} onChange={e => setEditRewardName(e.target.value)} required /></label>
                 <label>Visit Box Option
                   <select value={editVisitsRequired} onChange={e => setEditVisitsRequired(e.target.value)}>
-                    <option value="6">6 Box</option><option value="8">8 Box</option>
+                    <option value="4">4 Box</option><option value="6">6 Box</option><option value="8">8 Box</option>
                   </select>
                 </label>
                 <label>Reward Validity (Days) — 1 Se 100 Din
