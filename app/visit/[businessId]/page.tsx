@@ -34,8 +34,6 @@ export default function VisitPage() {
         const response = await fetch(`/api/customer-session?businessId=${encodeURIComponent(businessId)}`, { credentials: "same-origin", cache: "no-store" });
         const result = await response.json().catch(() => ({}));
         if (active && response.ok && result?.data?.business) {
-          setPhone(result.data.phone || "");
-          setName("Returning Customer");
           setReturningCustomer(true);
         }
       } catch {} finally { if (active) setSessionReady(true); }
@@ -50,8 +48,8 @@ export default function VisitPage() {
     const cleanName = name.trim();
     const cleanPhone = phone.trim();
     const digits = cleanPhone.replace(/\D/g, "");
-    if (!returningCustomer && cleanName.length < 2) { setMessage("Apna Sahi Naam Dalein."); return; }
-    if (!returningCustomer && (digits.length < 10 || digits.length > 15)) { setMessage("Sahi Mobile Number Dalein."); return; }
+    if (cleanName.length < 2) { setMessage("Apna Sahi Naam Dalein."); return; }
+    if (digits.length < 10 || digits.length > 15) { setMessage("Sahi Mobile Number Dalein."); return; }
     setLoading(true); setMessage("");
     try {
       const response = await fetch("/api/visit-request", {
@@ -59,7 +57,8 @@ export default function VisitPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           businessId,
-          ...(returningCustomer ? {} : { customerName: cleanName, customerPhone: cleanPhone })
+          customerName: cleanName,
+          customerPhone: cleanPhone
         })
       });
       const result = await response.json().catch(() => ({}));
@@ -97,11 +96,11 @@ export default function VisitPage() {
       <p>Apni Visits Aur Rewards Dekhne Ke Liye Staff Se 4-Digit PIN Le Kar Customer Login Karein.</p>
       <Link className="button" href={"/customer/login/" + businessId}>Customer Login</Link>
     </> : !sessionReady ? <p>Checking Customer Session...</p> : <form onSubmit={submit} style={{ display: "grid", gap: 12 }}>
-      {returningCustomer ? <><p style={{ textAlign: "center", margin: 0 }}>Welcome Back! Aapka registered mobile number: <b>{phone}</b></p><p style={{ textAlign: "center", margin: 0 }}>Visit request bhejne ke baad staff approval zaroori rahega.</p></> : <>
       <label>Your Name<input required minLength={2} maxLength={80} value={name} onChange={e => setName(e.target.value)} placeholder="Apna Naam" autoComplete="name" /></label>
       <label>Mobile Number<input required type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+91 98765 43210" /></label>
-      <p style={{ margin: "4px 0 0", textAlign: "center" }}>Already Registered? <Link href={"/customer/login/" + businessId}>Customer Login</Link></p>
-      </>}
+      {returningCustomer
+        ? <p style={{ textAlign: "center", margin: 0 }}>Welcome Back! Aapka naam aur registered mobile isi phone ke secure session se verify hoga. Staff approval zaroori rahega.</p>
+        : <p style={{ margin: "4px 0 0", textAlign: "center" }}>Already Registered? <Link href={"/customer/login/" + businessId}>Customer Login</Link></p>}
       <button className="button" disabled={loading || !business}>{loading ? "Submitting..." : "Send Visit Request"}</button>
     </form>}
     {message && <p role="status" aria-live="polite">{message}</p>}
