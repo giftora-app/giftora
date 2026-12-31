@@ -46,6 +46,19 @@ BEGIN
     RAISE EXCEPTION 'Reward offer is not currently valid';
   END IF;
 
+  -- Preserve the existing per-business flood guard (120 requests / 10 minutes).
+  PERFORM pg_advisory_xact_lock(
+    hashtextextended('giftora_visit_rate:' || p_business_id::text, 0)
+  );
+
+  IF (
+    SELECT count(*) FROM public.pending_visits pv
+    WHERE pv.business_id = p_business_id
+      AND pv.created_at >= now() - interval '10 minutes'
+  ) >= 120 THEN
+    RAISE EXCEPTION 'Is business par abhi bahut requests aa rahi hain. Kripya 10 minute baad dobara try karein.';
+  END IF;
+
   PERFORM pg_advisory_xact_lock(
     hashtextextended(p_business_id::text || ':' || clean_phone, 0)
   );
