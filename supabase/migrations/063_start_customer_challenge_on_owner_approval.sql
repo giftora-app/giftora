@@ -159,7 +159,7 @@ BEGIN
           expires_at = EXCLUDED.expires_at,
           visits_at_start = EXCLUDED.visits_at_start,
           validity_days = EXCLUDED.validity_days
-      WHERE public.customer_reward_journeys.expires_at <= now();
+      WHERE customer_reward_journeys.expires_at <= now();
 
     INSERT INTO public.visits(business_id, customer_id, visit_date, bill_amount)
     VALUES (pending_row.business_id, customer_row_id, (now() AT TIME ZONE 'Asia/Kolkata')::date, p_bill_amount);
