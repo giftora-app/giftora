@@ -11,8 +11,9 @@ AS $$
 DECLARE
   target_business uuid;
   target_end_date date;
+  target_expiry timestamptz;
 BEGIN
-  target_business := COALESCE(NEW.business_id, OLD.business_id);
+  target_business := NEW.business_id;
 
   SELECT r.end_date
     INTO target_end_date
@@ -23,14 +24,15 @@ BEGIN
   LIMIT 1;
 
   IF target_end_date IS NOT NULL THEN
+    target_expiry := (target_end_date + 1)::timestamp AT TIME ZONE 'Asia/Kolkata' - interval '1 second';
+
     UPDATE public.customer_reward_journeys j
-    SET expires_at = (target_end_date + 1)::timestamp AT TIME ZONE 'Asia/Kolkata' - interval '1 second'
+    SET expires_at = target_expiry
     WHERE j.business_id = target_business
-      AND j.expires_at IS DISTINCT FROM
-          ((target_end_date + 1)::timestamp AT TIME ZONE 'Asia/Kolkata' - interval '1 second');
+      AND j.expires_at IS DISTINCT FROM target_expiry;
   END IF;
 
-  RETURN COALESCE(NEW, OLD);
+  RETURN NEW;
 END;
 $$;
 
@@ -41,9 +43,8 @@ ON public.rewards
 FOR EACH ROW
 EXECUTE FUNCTION public.giftora_sync_customer_journey_reward_dates();
 
--- Repair already-open and expired journeys created before the reward-date
--- synchronization was consistently applied. Preserve their original start
--- date and visit baseline; only correct the expiry timestamp.
+-- Repair existing journeys. Preserve original start date and visit baseline;
+-- only correct expiry to the active reward's configured end date.
 WITH selected_reward AS (
   SELECT DISTINCT ON (r.business_id)
     r.business_id,
