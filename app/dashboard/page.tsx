@@ -863,13 +863,18 @@ export default function Dashboard() {
         <p>{message}</p>
         {needsSetup && <Link className="button" href="/business-setup">Add Business Details →</Link>}
         {business && <div style={{ marginTop: 18, padding: "14px 16px", borderRadius: 16, background: "rgba(255,255,255,.14)", border: "1px solid rgba(255,255,255,.25)", maxWidth: 620 }}>
-          <small style={{ letterSpacing: 1, fontWeight: 700, opacity: .85 }}>LIVE ACTIVE REWARDS</small>
+          <small style={{ letterSpacing: 1, fontWeight: 700, opacity: .85 }}>REWARD STATUS</small>
           {rewards.filter(reward => reward.active).length > 0 ? <div style={{ display: "grid", gap: 8, marginTop: 7 }}>
-            {rewards.filter(reward => reward.active).map(reward => <div key={reward.id}>
-              <h3 style={{ margin: "2px 0 3px", fontSize: 20 }}>{reward.reward_name}</h3>
-              <small>{reward.visits_required} Box • Validity: {reward.validity_days} Days</small>
-              {reward.start_date && reward.end_date && <small style={{ display: "block", marginTop: 3 }}>Validity Dates: {reward.start_date} — {reward.end_date}</small>}
-            </div>)}
+            {rewards.filter(reward => reward.active).map(reward => {
+              const indiaToday = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+              const rewardStatus = reward.start_date && reward.start_date > indiaToday ? "UPCOMING" : reward.end_date && reward.end_date < indiaToday ? "EXPIRED" : "LIVE ACTIVE";
+              return <div key={reward.id}>
+                <small style={{ fontWeight: 800, letterSpacing: .6 }}>{rewardStatus}</small>
+                <h3 style={{ margin: "2px 0 3px", fontSize: 20 }}>{reward.reward_name}</h3>
+                <small>{reward.visits_required} Box • Customer Validity: {reward.validity_days} Days</small>
+                {reward.start_date && reward.end_date && <small style={{ display: "block", marginTop: 3 }}>Offer Dates: {reward.start_date} — {reward.end_date}</small>}
+              </div>;
+            })}
           </div> : <p style={{ margin: "5px 0 0" }}>Abhi Reward Settings Mein Koi Active Reward Nahi Hai.</p>}
         </div>}
       </div>
